@@ -2,9 +2,21 @@ Creating a custom Type Guesser
 ==============================
 
 The Form component can :ref:`guess the type and some options <form-type-guessing>`
-of a form field by using type guessers. The component already includes a type
-guesser using the assertions of the Validation component, but you can also add
-your own custom type guessers.
+of a form field by using type guessers. The component already includes these
+type guessers:
+
+* :class:`Symfony\\Component\\Form\\Extension\\Validator\\ValidatorTypeGuesser`,
+  which uses the constraints of the Validator component;
+* :class:`Symfony\\Component\\Form\\EnumFormTypeGuesser`, which guesses an
+  ``EnumType`` field for properties typed with a PHP enum;
+* :class:`Symfony\\Component\\Form\\TypeInfoFormTypeGuesser`, which guesses
+  the field type from the :ref:`PHP type declared on the property <form-type-guessing>`.
+
+You can also add your own custom type guessers.
+
+.. versionadded:: 8.2
+
+    The ``TypeInfoFormTypeGuesser`` was introduced in Symfony 8.2.
 
 .. sidebar:: Form Type Guessers in the Bridges
 
@@ -191,30 +203,20 @@ and tag it with ``form.type_guesser``:
             App\Form\TypeGuesser\PhpDocTypeGuesser:
                 tags: [form.type_guesser]
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Form\TypeGuesser\PhpDocTypeGuesser">
-                    <tag name="form.type_guesser"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use App\Form\TypeGuesser\PhpDocTypeGuesser;
 
-        $container->register(PhpDocTypeGuesser::class)
-            ->addTag('form.type_guesser')
-        ;
+        return App::config([
+            'services' => [
+                PhpDocTypeGuesser::class => [
+                    'tags' => ['form.type_guesser'],
+                ],
+            ],
+        ]);
 
 .. sidebar:: Registering a Type Guesser in the Component
 

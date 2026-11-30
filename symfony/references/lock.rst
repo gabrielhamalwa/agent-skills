@@ -8,7 +8,7 @@ exclusive access to a shared resource, ensuring that only one process runs a
 critical section of code at any point in time to prevent race conditions.
 Locks are useful for example to ensure that a command is not executed more
 than once at the same time, on the same or different servers (for console
-commands, you can also use the :doc:`LockableTrait </console/lockable_trait>`).
+commands, you can also use the :ref:`LockableTrait <console-lockable>`).
 
 The following example shows a typical usage of the lock::
 
@@ -53,6 +53,7 @@ this behavior by using the ``lock`` key as follows:
             lock: ~
             lock: 'flock'
             lock: 'flock:///path/to/file'
+            lock: 'flock+remove'
             lock: 'semaphore'
             lock: 'memcached://m1.docker'
             lock: ['memcached://m1.docker', 'memcached://m2.docker']
@@ -64,6 +65,7 @@ this behavior by using the ``lock`` key as follows:
             lock: 'zookeeper://localhost01,localhost02:2181'
             lock: 'sqlite:///%kernel.project_dir%/var/lock.db'
             lock: 'mysql:host=127.0.0.1;dbname=app'
+            lock: 'mysql+advisory:host=127.0.0.1;dbname=app'
             lock: 'pgsql:host=127.0.0.1;dbname=app'
             lock: 'pgsql+advisory:host=127.0.0.1;dbname=app'
             lock: 'sqlsrv:server=127.0.0.1;Database=app'
@@ -74,99 +76,40 @@ this behavior by using the ``lock`` key as follows:
             # using an existing service
             lock: 'snc_redis.default'
 
-    .. code-block:: xml
-
-        <!-- config/packages/lock.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:lock>
-                    <framework:resource>flock</framework:resource>
-
-                    <framework:resource>flock:///path/to/file</framework:resource>
-
-                    <framework:resource>semaphore</framework:resource>
-
-                    <framework:resource>memcached://m1.docker</framework:resource>
-
-                    <framework:resource>memcached://m1.docker</framework:resource>
-                    <framework:resource>memcached://m2.docker</framework:resource>
-
-                    <framework:resource>redis://r1.docker</framework:resource>
-
-                    <framework:resource>redis://r1.docker</framework:resource>
-                    <framework:resource>redis://r2.docker</framework:resource>
-
-                    <framework:resource>rediss://r1.docker?ssl[verify_peer]=1&amp;ssl[cafile]=...</framework:resource>
-
-                    <framework:resource>zookeeper://z1.docker</framework:resource>
-
-                    <framework:resource>zookeeper://z1.docker,z2.docker</framework:resource>
-
-                    <framework:resource>zookeeper://localhost01,localhost02:2181</framework:resource>
-
-                    <framework:resource>sqlite:///%kernel.project_dir%/var/lock.db</framework:resource>
-
-                    <framework:resource>mysql:host=127.0.0.1;dbname=app</framework:resource>
-
-                    <framework:resource>pgsql:host=127.0.0.1;dbname=app</framework:resource>
-
-                    <framework:resource>pgsql+advisory:host=127.0.0.1;dbname=app</framework:resource>
-
-                    <framework:resource>sqlsrv:server=127.0.0.1;Database=app</framework:resource>
-
-                    <framework:resource>oci:host=127.0.0.1;dbname=app</framework:resource>
-
-                    <framework:resource>mongodb://127.0.0.1/app?collection=lock</framework:resource>
-
-                    <framework:resource>dynamodb://127.0.0.1/lock</framework:resource>
-
-                    <framework:resource>%env(LOCK_DSN)%</framework:resource>
-
-                    <!-- using an existing service -->
-                    <framework:resource>snc_redis.default</framework:resource>
-                </framework:lock>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/lock.php
-        use Symfony\Config\FrameworkConfig;
-        use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->lock()
-                ->resource('default', ['flock'])
-                ->resource('default', ['flock:///path/to/file'])
-                ->resource('default', ['semaphore'])
-                ->resource('default', ['memcached://m1.docker'])
-                ->resource('default', ['memcached://m1.docker', 'memcached://m2.docker'])
-                ->resource('default', ['redis://r1.docker'])
-                ->resource('default', ['redis://r1.docker', 'redis://r2.docker'])
-                ->resource('default', ['rediss://r1.docker?ssl[verify_peer]=1&ssl[cafile]=...'])
-                ->resource('default', ['zookeeper://z1.docker'])
-                ->resource('default', ['zookeeper://z1.docker,z2.docker'])
-                ->resource('default', ['zookeeper://localhost01,localhost02:2181'])
-                ->resource('default', ['sqlite:///%kernel.project_dir%/var/lock.db'])
-                ->resource('default', ['mysql:host=127.0.0.1;dbname=app'])
-                ->resource('default', ['pgsql:host=127.0.0.1;dbname=app'])
-                ->resource('default', ['pgsql+advisory:host=127.0.0.1;dbname=app'])
-                ->resource('default', ['sqlsrv:server=127.0.0.1;Database=app'])
-                ->resource('default', ['oci:host=127.0.0.1;dbname=app'])
-                ->resource('default', ['mongodb://127.0.0.1/app?collection=lock'])
-                ->resource('default', ['dynamodb://127.0.0.1/lock'])
-                ->resource('default', [env('LOCK_DSN')])
+        return App::config([
+            'framework' => [
+                'lock' => null,
+                'lock' => 'flock',
+                'lock' => 'flock:///path/to/file',
+                'lock' => 'flock+remove',
+                'lock' => 'semaphore',
+                'lock' => 'memcached://m1.docker',
+                'lock' => 'memcached://m1.docker,memcached://m2.docker',
+                'lock' => 'redis://r1.docker',
+                'lock' => 'redis://r1.docker,redis://r2.docker',
+                'lock' => 'rediss://r1.docker?ssl[verify_peer]=1&ssl[cafile]=...',
+                'lock' => 'zookeeper://z1.docker',
+                'lock' => 'zookeeper://z1.docker,z2.docker',
+                'lock' => 'zookeeper://localhost01,localhost02:2181',
+                'lock' => 'sqlite:///%kernel.project_dir%/var/lock.db',
+                'lock' => 'mysql:host=127.0.0.1;dbname=app',
+                'lock' => 'mysql+advisory:host=127.0.0.1;dbname=app',
+                'lock' => 'pgsql:host=127.0.0.1;dbname=app',
+                'lock' => 'pgsql+advisory:host=127.0.0.1;dbname=app',
+                'lock' => 'sqlsrv:server=127.0.0.1;Database=app',
+                'lock' => 'oci:host=127.0.0.1;dbname=app',
+                'lock' => 'mongodb://127.0.0.1/app?collection=lock',
+                'lock' => 'dynamodb://127.0.0.1/lock',
+                'lock' => env('LOCK_DSN'),
                 // using an existing service
-                ->resource('default', ['snc_redis.default'])
-            ;
-        };
+                'lock' => 'snc_redis.default',
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -179,9 +122,16 @@ this behavior by using the ``lock`` key as follows:
         $store = new SemaphoreStore();
         $factory = new LockFactory($store);
 
-.. versionadded:: 7.2
+.. note::
 
-    The option to use an existing service as the lock/semaphore was introduced in Symfony 7.2.
+    The ``flock`` and ``semaphore`` stores are automatically scoped by
+    ``kernel.project_id``, preventing lock collisions between multiple
+    applications running on the same server.
+
+    .. versionadded:: 8.1
+
+        Automatic scoping of ``flock`` and ``semaphore`` stores was introduced
+        in Symfony 8.1.
 
 In addition to the default lock, Symfony applications can define several
 :ref:`named locks <lock-named-locks>` to use different stores for different
@@ -288,6 +238,256 @@ processes asking for the same ``$version``::
         // ...
     }
 
+.. _lock-controller:
+
+Locking a Controller
+--------------------
+
+.. versionadded:: 8.2
+
+    The ``#[Lock]`` attribute was introduced in Symfony 8.2.
+
+Instead of creating the lock yourself, add the
+:class:`Symfony\\Component\\HttpKernel\\Attribute\\Lock` attribute to a
+controller to make sure that only one request at a time runs it. When another
+request holds the lock, Symfony rejects the request with a ``409 Conflict``
+response::
+
+    // src/Controller/OrderController.php
+    namespace App\Controller;
+
+    use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+    use Symfony\Component\ExpressionLanguage\Expression;
+    use Symfony\Component\HttpFoundation\Response;
+    use Symfony\Component\HttpKernel\Attribute\Lock;
+    use Symfony\Component\Routing\Attribute\Route;
+
+    class OrderController extends AbstractController
+    {
+        // all requests share the same lock
+        #[Lock('catalog-import')]
+        #[Route('/catalog/import', methods: ['POST'])]
+        public function importCatalog(): Response
+        {
+            // ...
+        }
+
+        // one lock per order: the key is built from the route parameter
+        #[Lock(new Expression('"order-" ~ request.attributes.get("id")'))]
+        #[Route('/order/{id}/edit')]
+        public function edit(int $id): Response
+        {
+            // ...
+        }
+
+        // use the "invoice" named lock and make the lock expire after 60 seconds
+        #[Lock('invoice-export', factory: 'invoice', ttl: 60)]
+        #[Route('/invoice/export')]
+        public function exportInvoices(): Response
+        {
+            // ...
+        }
+
+        // wait until the lock is released instead of rejecting the request
+        #[Lock(
+            new Expression('"order-" ~ request.attributes.get("id")'),
+            blocking: true,
+        )]
+        #[Route('/order/{id}/pay', methods: ['POST'])]
+        public function pay(int $id): Response
+        {
+            // ...
+        }
+
+        // lock only the requests that use some HTTP methods (here, GET
+        // requests run without acquiring the lock)
+        #[Lock(
+            new Expression('"order-" ~ request.attributes.get("id")'),
+            methods: ['PUT', 'DELETE'],
+        )]
+        #[Route('/order/{id}', methods: ['GET', 'PUT', 'DELETE'])]
+        public function order(int $id): Response
+        {
+            // ...
+        }
+    }
+
+The first argument is the key of the lock: requests that use the same key share
+the same lock. The key is either a string, an
+:class:`Symfony\\Component\\ExpressionLanguage\\Expression` or a closure that
+returns a string, an integer or a ``Stringable`` object. Expressions can use
+the ``request`` variable (the current request), the ``args`` variable (the
+controller arguments) and the ``this`` variable (the controller instance).
+Closures receive the controller arguments, the current request and the
+controller instance, in that order.
+
+.. note::
+
+    Closures in attributes require PHP 8.5 or higher and must be ``static``
+    (arrow functions aren't allowed). On older PHP versions, use an expression.
+
+The attribute also accepts these optional arguments:
+
+``factory`` (default: ``'default'``)
+    The name of the :ref:`named lock <lock-named-locks>` to use.
+
+``ttl`` (default: ``30``)
+    The number of seconds after which the lock expires, or ``null`` to use the
+    TTL of the store (300 seconds by default in the stores that expire locks).
+    Symfony doesn't refresh the lock while the controller runs, so set a TTL
+    longer than the time the controller takes to run, or
+    :ref:`refresh the lock from the controller <lock-controller-argument>`.
+
+``blocking`` (default: ``false``)
+    When ``true``, the request waits until the lock is released instead of
+    being rejected. There is no timeout: the request waits as long as another
+    request holds the lock (or until the lock expires).
+
+``methods`` (default: ``[]``)
+    The HTTP methods of the requests to lock. When empty, all requests are
+    locked. Locking the ``GET`` method also locks the ``HEAD`` method.
+
+``read`` (default: ``false``)
+    When ``true``, the request acquires a :ref:`shared lock <lock-shared-locks>`:
+    several requests can hold the read lock of the same key at the same time,
+    while a request that holds the write lock of that key runs alone. When the
+    store doesn't support shared locks, Symfony acquires a write lock instead.
+
+You can also add the ``#[Lock]`` attribute to the controller class to lock all
+its actions, and you can add several ``#[Lock]`` attributes to the same
+controller to acquire several locks.
+
+Symfony releases the lock right after the controller runs, whether it returns
+a response or throws an exception. When the controller returns a
+:class:`Symfony\\Component\\HttpFoundation\\StreamedResponse`, Symfony releases
+the lock after sending the response content. Sub-requests (e.g. when
+:ref:`rendering an embedded controller <templates-embed-controllers>`) reuse
+the locks held by their main request.
+
+Symfony acquires the lock before resolving the controller arguments and before
+checking other attributes such as ``#[IsGranted]`` (even if you add those
+attributes above ``#[Lock]``). This way, rejected requests don't run any
+:doc:`argument value resolver </controller/value_resolver>` (e.g. one that
+queries the database to get an entity), and requests that waited for the lock
+get their arguments only after acquiring it.
+
+The only exceptions are keys defined with a closure or with an expression that
+uses the ``args`` variable. They need the controller arguments, so Symfony
+acquires those locks after resolving the arguments. If the key only needs a
+route parameter, read it from the request (e.g.
+``request.attributes.get("id")``) instead of reading the related entity from
+``args``.
+
+.. _lock-controller-argument:
+
+To refresh or release the lock from the controller, add an argument
+type-hinted with :class:`Symfony\\Component\\Lock\\LockInterface` or
+:class:`Symfony\\Component\\Lock\\SharedLockInterface`. Symfony injects the
+lock acquired by the ``#[Lock]`` attribute::
+
+    // src/Controller/CatalogController.php
+    namespace App\Controller;
+
+    use App\Catalog\CatalogImporter;
+    use Symfony\Component\HttpFoundation\Response;
+    use Symfony\Component\HttpKernel\Attribute\Lock;
+    use Symfony\Component\Lock\LockInterface;
+    use Symfony\Component\Routing\Attribute\Route;
+
+    class CatalogController
+    {
+        #[Lock('catalog-import', ttl: 60)]
+        #[Route('/catalog/import', methods: ['POST'])]
+        public function import(
+            LockInterface $lock,
+            CatalogImporter $catalogImporter,
+        ): Response {
+            foreach ($catalogImporter->getBatches() as $batch) {
+                $catalogImporter->import($batch);
+                // restart the TTL so the lock doesn't expire during long imports
+                $lock->refresh();
+            }
+
+            // let other requests import the catalog while this one sends the report
+            $lock->release();
+            $catalogImporter->sendReport();
+
+            return new Response('Catalog imported');
+        }
+    }
+
+Symfony only injects the lock acquired by the current request. Make the
+argument nullable to get ``null`` when there is no such lock (e.g. in a
+sub-request that reuses the lock of its main request, or when the ``methods``
+option doesn't include the HTTP method of the request). When the request
+acquires several locks, Symfony can't tell which one to inject, so use a
+single ``#[Lock]`` attribute in the controllers that get their lock as an
+argument.
+
+When a request is rejected, Symfony throws a
+:class:`Symfony\\Component\\HttpKernel\\Exception\\ConcurrentRequestHttpException`.
+To customize the response, listen to the
+:ref:`kernel.exception <component-http-kernel-kernel-exception>` event. This
+exception exposes the ``key`` and ``factory`` of the lock held by the
+concurrent request::
+
+    // src/EventListener/ConcurrentRequestListener.php
+    namespace App\EventListener;
+
+    use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+    use Symfony\Component\HttpFoundation\JsonResponse;
+    use Symfony\Component\HttpKernel\Event\ExceptionEvent;
+    use Symfony\Component\HttpKernel\Exception\ConcurrentRequestHttpException;
+
+    #[AsEventListener]
+    class ConcurrentRequestListener
+    {
+        public function __invoke(ExceptionEvent $event): void
+        {
+            $exception = $event->getThrowable();
+            if (!$exception instanceof ConcurrentRequestHttpException) {
+                return;
+            }
+
+            $event->setResponse(new JsonResponse([
+                'error' => sprintf(
+                    '"%s" is being processed by another request. Try again later.',
+                    $exception->key
+                ),
+            ], 409));
+        }
+    }
+
+To handle the rejection in the controller instead (e.g. to show a message in
+an HTML page), add a nullable argument typed with
+:class:`Symfony\\Component\\Lock\\Exception\\LockConflictedException`.
+Symfony then runs the controller without acquiring the lock::
+
+    use Symfony\Component\Lock\Exception\LockConflictedException;
+    // ...
+
+    #[Lock(new Expression('"order-" ~ request.attributes.get("id")'))]
+    #[Route('/order/{id}/edit')]
+    public function edit(
+        int $id,
+        ?LockConflictedException $lockConflict = null,
+    ): Response {
+        if (null !== $lockConflict) {
+            $this->addFlash('error', 'This order is being edited by someone else.');
+
+            return $this->redirectToRoute('order_show', ['id' => $id]);
+        }
+
+        // ...
+    }
+
+Read more about it in :ref:`controller-attribute-failures`.
+
+.. versionadded:: 8.2
+
+    Passing the lock conflict exception to the controller was introduced in
+    Symfony 8.2.
+
 .. _lock-named-locks:
 
 Naming Locks
@@ -306,68 +506,28 @@ provides :ref:`named locks <reference-lock-resources-name>`:
                 invoice: ['semaphore', 'redis://r2.docker']
                 report: 'semaphore'
 
-    .. code-block:: xml
-
-        <!-- config/packages/lock.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:lock>
-                    <framework:resource name="invoice">semaphore</framework:resource>
-                    <framework:resource name="invoice">redis://r2.docker</framework:resource>
-                    <framework:resource name="report">semaphore</framework:resource>
-                </framework:lock>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/lock.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->lock()
-                ->resource('invoice', ['semaphore', 'redis://r2.docker'])
-                ->resource('report', ['semaphore'])
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'lock' => [
+                    'invoice' => ['semaphore', 'redis://r2.docker'],
+                    'report' => 'semaphore',
+                ],
+            ],
+        ]);
 
-After having configured one or more named locks, you have two ways of injecting
-them in any service or controller:
+After having configured one or more named locks, use the ``#[Target]``
+attribute to inject a specific lock factory in any service or controller.
+Symfony creates a target with the same name as the lock.
 
-**(1) Use a specific argument name**
+For example, to inject the ``invoice`` lock defined earlier::
 
-Type-hint your constructor/method argument with ``LockFactory`` and name the
-argument using this pattern: "lock name in camelCase" + ``LockFactory`` suffix.
-For example, to inject the ``invoice`` package defined earlier::
-
-    use Symfony\Component\Lock\LockFactory;
-
-    class SomeService
-    {
-        public function __construct(
-            private LockFactory $invoiceLockFactory
-        ) {
-            // ...
-        }
-    }
-
-**(2) Use the ``#[Target]`` attribute**
-
-When :ref:`handling multiple implementations of the same type <autowiring-multiple-implementations-same-type>`
-the ``#[Target]`` attribute helps you select which one to inject. Symfony creates
-a target with the same name as the lock.
-
-For example, to select the ``invoice`` lock defined earlier::
-
-    // ...
     use Symfony\Component\DependencyInjection\Attribute\Target;
+    use Symfony\Component\Lock\LockFactory;
 
     class SomeService
     {
@@ -378,14 +538,129 @@ For example, to select the ``invoice`` lock defined earlier::
         }
     }
 
-.. versionadded:: 7.4
-
-    Before Symfony 7.4, the target name had to follow the ``lock.<lock-name>.factory``
-    pattern (e.g. ``#[Target('lock.invoice.factory')]``).
-
 Named locks are only available in Symfony applications. When using the Lock
 component as standalone, create a different ``LockFactory`` for each store
 instead.
+
+.. _lock-advisory-locks:
+
+Advisory Locks on an Existing Connection
+----------------------------------------
+
+The ``mysql+advisory:`` and ``pgsql+advisory:`` DSNs shown in the
+:ref:`lock configuration <lock-configuration>` use advisory locks instead of a
+database table, but they open their own database connection. To use advisory
+locks over a connection that your application already has, define the store as
+an array with the ``service_id`` of that connection and the ``advisory`` option
+set to ``true``:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/lock.yaml
+        framework:
+            lock:
+                service_id: 'doctrine.dbal.default_connection'
+                advisory: true
+
+    .. code-block:: php
+
+        // config/packages/lock.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'lock' => [
+                    'service_id' => 'doctrine.dbal.default_connection',
+                    'advisory' => true,
+                ],
+            ],
+        ]);
+
+    .. code-block:: php-standalone
+
+        use Symfony\Component\Lock\Store\StoreFactory;
+
+        // when using the component in standalone PHP applications, pass the
+        // existing connection to the store factory and set its second argument to
+        // true (otherwise, it returns a table-based PdoStore or DoctrineDbalStore)
+
+        // returns a PostgreSqlStore or a MysqlStore depending on the PDO driver
+        $store = StoreFactory::createStore($pdoConnection, true);
+
+        // returns a DoctrineDbalPostgreSqlStore or a DoctrineDbalMysqlStore
+        // depending on the database platform
+        $store = StoreFactory::createStore($dbalConnection, true);
+
+.. versionadded:: 8.2
+
+    The ``service_id`` and ``advisory`` options and the ``$advisory`` argument
+    of ``StoreFactory::createStore()`` were introduced in Symfony 8.2.
+
+The service must be a ``PDO`` instance or a Doctrine DBAL ``Connection``.
+Symfony creates the store based on the database of that connection:
+
+* PostgreSQL: :ref:`PostgreSqlStore <lock-store-pgsql>` for ``PDO`` and
+  :ref:`DoctrineDbalPostgreSqlStore <lock-store-dbal-pgsql>` for Doctrine DBAL;
+* MySQL and MariaDB: :ref:`MysqlStore <lock-store-mysql>` for ``PDO`` and
+  :ref:`DoctrineDbalMysqlStore <lock-store-dbal-mysql>` for Doctrine DBAL.
+
+Other databases don't support advisory locks, so Symfony throws an exception
+when creating the store. This happens at runtime, not when compiling the
+container.
+
+When using a Doctrine DBAL connection without the ``serverVersion`` option,
+Symfony connects to the database to detect its platform.
+
+The ``advisory`` option is ``false`` by default. In that case, Symfony creates
+a :ref:`PdoStore <lock-store-pdo>` or a
+:ref:`DoctrineDbalStore <lock-store-dbal>`, which store locks in a database
+table. This is the same as passing the service id as a string.
+
+You can also use this array in the list of stores of a
+:ref:`named lock <lock-named-locks>`, together with DSNs and store names:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/lock.yaml
+        framework:
+            lock:
+                invoice:
+                    - 'flock'
+                    - service_id: 'doctrine.dbal.default_connection'
+                      advisory: true
+
+    .. code-block:: php
+
+        // config/packages/lock.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'lock' => [
+                    'invoice' => [
+                        'flock',
+                        [
+                            'service_id' => 'doctrine.dbal.default_connection',
+                            'advisory' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+.. warning::
+
+    Advisory locks belong to the database session. If the connection is closed,
+    reconnected or lost (e.g. because of the server idle timeout), the database
+    releases all the locks of that session without notifying the application.
+    Other parts of the application can close the default Doctrine connection
+    (e.g. the ``doctrine_close_connection`` Messenger middleware), so consider
+    using a separate Doctrine connection only for locks (e.g. a ``lock``
+    connection, whose service id is ``doctrine.dbal.lock_connection``).
 
 .. _lock-blocking-locks:
 
@@ -530,6 +805,8 @@ for 3600 seconds or until ``Lock::release()`` is called::
         3600, // ttl
         false // autoRelease
     );
+
+.. _lock-shared-locks:
 
 Shared Locks
 ------------
@@ -710,11 +987,6 @@ Locks can be serialized using both the native PHP serialization system
 and its :phpfunction:`serialize` function, or using the Serializer
 component.
 
-.. versionadded:: 7.4
-
-    The support for serializing locks with the Serializer component was
-    introduced in Symfony 7.4.
-
 .. _lock-stores:
 
 Available Stores
@@ -729,12 +1001,14 @@ The component includes the following built-in store types:
 ==========================================================  ======  ========  ======== ======= =============
 Store                                                       Scope   Blocking  Expiring Sharing Serialization
 ==========================================================  ======  ========  ======== ======= =============
+:ref:`DoctrineDbalMysqlStore <lock-store-dbal-mysql>`       remote  yes       no       no      no
 :ref:`DoctrineDbalPostgreSqlStore <lock-store-dbal-pgsql>`  remote  yes       no       yes     no
 :ref:`DoctrineDbalStore <lock-store-dbal>`                  remote  retry     yes      no      yes
 :ref:`DynamoDbStore <lock-store-dynamodb>`                  remote  retry     yes      no      yes
 :ref:`FlockStore <lock-store-flock>`                        local   yes       no       yes     no
 :ref:`MemcachedStore <lock-store-memcached>`                remote  retry     yes      no      yes
 :ref:`MongoDbStore <lock-store-mongodb>`                    remote  retry     yes      no      yes
+:ref:`MysqlStore <lock-store-mysql>`                        remote  yes       no       no      no
 :ref:`PdoStore <lock-store-pdo>`                            remote  retry     yes      no      yes
 :ref:`PostgreSqlStore <lock-store-pgsql>`                   remote  yes       no       yes     no
 :ref:`RedisStore <lock-store-redis>`                        remote  retry     yes      yes     yes
@@ -754,10 +1028,6 @@ the lock to avoid stalled locks.
 
     * ``InMemoryStore`` (``LOCK_DSN=in-memory``), which saves locks in memory during a process;
     * ``NullStore`` (``LOCK_DSN=null``) which doesn't persist anything.
-
-.. versionadded:: 7.2
-
-    The :class:`Symfony\\Component\\Lock\\Store\\NullStore` was introduced in Symfony 7.2.
 
 The following sections show how to create each store when using the component
 as standalone. In Symfony applications, select the store to use with a DSN in
@@ -779,6 +1049,41 @@ when the PHP process ends)::
     // the argument is the path of the directory where the locks are created
     // if none is given, sys_get_temp_dir() is used internally.
     $store = new FlockStore('/var/stores');
+
+.. note::
+
+    When the Lock component is used in a full Symfony application, the ``FlockStore``
+    is automatically scoped to a project-specific subdirectory (based on ``kernel.project_id``)
+    to prevent lock collisions between multiple applications on the same server.
+
+.. versionadded:: 8.1
+
+    Automatic project-scoped lock directories for ``FlockStore`` were introduced
+    in Symfony 8.1.
+
+By default, the lock file of each resource stays on disk after the lock is
+released, so the next lock on the same resource reuses it. If your application
+locks many distinct resources (for example, one per database row), this leaves
+lots of files in the lock directory. Use the ``removeOnRelease`` argument to
+remove the file when an exclusive lock is released::
+
+    $store = new FlockStore('/var/stores', removeOnRelease: true);
+
+In a Symfony application, use the ``flock+remove`` DSN (which uses the same
+project-scoped directory as ``flock``) or ``flock+remove:///path/to/dir``.
+
+This option makes locking the same resource repeatedly slower, because the file
+is created on each acquisition and processes waiting for a removed file must
+retry. Shared locks always keep their file.
+
+All processes sharing a lock directory must use the same setting. A process
+that keeps the files doesn't detect that another process removed them, so both
+could hold the same lock at the same time.
+
+.. versionadded:: 8.2
+
+    The ``removeOnRelease`` argument of ``FlockStore`` and the ``flock+remove``
+    DSN were introduced in Symfony 8.2.
 
 .. warning::
 
@@ -937,6 +1242,48 @@ meaning the collection's settings will take effect. ``readPreference`` is
 ``primary`` for all queries. Read more about
 `Replica Set Read and Write Semantics`_ in MongoDB.
 
+.. _lock-store-mysql:
+
+MysqlStore
+~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    ``MysqlStore`` was introduced in Symfony 8.2.
+
+The MysqlStore uses `MySQL user-level locks`_ (also known as advisory locks). It
+requires a `PDO`_ connection or a `Data Source Name (DSN)`_. It supports native
+blocking, but not sharing locks::
+
+    use Symfony\Component\Lock\Store\MysqlStore;
+
+    // a PDO instance or DSN for lazy connecting through PDO
+    $databaseConnectionOrDSN = 'mysql:host=localhost;port=5634;dbname=app';
+    $store = new MysqlStore($databaseConnectionOrDSN, ['db_username' => 'myuser', 'db_password' => 'mypassword']);
+
+Unlike the ``PdoStore``, the ``MysqlStore`` does not need a table to store locks
+and it does not expire. Locks are bound to the database connection that acquired
+them, so they are automatically released at the end of the session in case the
+client cannot unlock for any reason. These locking functions are also available
+in MariaDB, which uses the same ``mysql`` PDO driver.
+
+If the MySQL service or the machine hosting it restarts, every lock would be
+lost without notifying the running processes. If the TCP connection is lost,
+MySQL may release locks without notifying the application.
+
+.. note::
+
+    This store requires MySQL 5.7.5 or MariaDB 10.0.2 or newer. Older versions
+    only allow one user-level lock per session, so acquiring a lock releases the
+    previously held one.
+
+.. note::
+
+    This store only supports the PDO DSN syntax
+    (``mysql+advisory:host=127.0.0.1;dbname=app``). The URL syntax
+    (``mysql+advisory://user:password@host/db``) creates a
+    :ref:`DoctrineDbalMysqlStore <lock-store-dbal-mysql>` instead.
+
 .. _lock-store-pdo:
 
 PdoStore
@@ -1050,6 +1397,36 @@ a `Doctrine DBAL URL`_. It supports native blocking, as well as sharing locks::
 The same behavior and reliability considerations as for the
 :ref:`PostgreSqlStore <lock-store-pgsql>` apply to this store.
 
+.. _lock-store-dbal-mysql:
+
+DoctrineDbalMysqlStore
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    ``DoctrineDbalMysqlStore`` was introduced in Symfony 8.2.
+
+The DoctrineDbalMysqlStore uses `MySQL user-level locks`_ (also known as
+advisory locks). It's identical to MysqlStore but requires a
+`Doctrine DBAL Connection`_ or a `Doctrine DBAL URL`_. It supports native
+blocking, but not sharing locks::
+
+    use Symfony\Component\Lock\Store\DoctrineDbalMysqlStore;
+
+    // a Doctrine DBAL connection or DSN
+    $connectionOrURL = 'mysql+advisory://myuser:mypassword@127.0.0.1:3306/app';
+    $store = new DoctrineDbalMysqlStore($connectionOrURL);
+
+Unlike the ``DoctrineDbalStore``, the ``DoctrineDbalMysqlStore`` does not need a
+table to store locks and it does not expire. Locks are bound to the database
+connection that acquired them.
+
+.. note::
+
+    This store requires MySQL 5.7.5 or MariaDB 10.0.2 or newer. Older versions
+    only allow one user-level lock per session, so acquiring a lock releases the
+    previously held one.
+
 .. _lock-store-redis:
 
 RedisStore
@@ -1065,10 +1442,6 @@ implementing the ``\Redis``, ``\RedisArray``, ``\RedisCluster``, ``\Relay\Relay`
     $redis->connect('localhost');
 
     $store = new RedisStore($redis);
-
-.. versionadded:: 7.3
-
-    Support for ``Relay\Cluster`` was introduced in Symfony 7.3.
 
 Redis stores its items in memory, so locks are not persisted and may disappear
 by mistake at any time. If the Redis service or the machine hosting it
@@ -1094,6 +1467,14 @@ The SemaphoreStore uses the `PHP semaphore functions`_ to create the locks::
     use Symfony\Component\Lock\Store\SemaphoreStore;
 
     $store = new SemaphoreStore();
+
+    // optionally, pass a project identifier to scope locks and avoid
+    // collisions between multiple applications on the same server
+    $store = new SemaphoreStore($projectId);
+
+.. versionadded:: 8.1
+
+    The ``$projectId`` parameter was introduced in Symfony 8.1.
 
 Semaphores are handled by the kernel, so all concurrent processes must run on
 the same machine, virtual machine or container. Be careful when updating a
@@ -1201,10 +1582,6 @@ The DynamoDbStore saves locks on an Amazon DynamoDB table. Install it by running
 
     $ composer require symfony/amazon-dynamo-db-lock
 
-.. versionadded:: 7.4
-
-    The ``DynamoDbStore`` was introduced in Symfony 7.4.
-
 It requires a `DynamoDbClient`_ instance or a `Data Source Name (DSN)`_::
 
     use Symfony\Component\Lock\Bridge\DynamoDb\Store\DynamoDbStore;
@@ -1212,6 +1589,19 @@ It requires a `DynamoDbClient`_ instance or a `Data Source Name (DSN)`_::
     // a DynamoDbClient instance or DSN
     $dynamoDbClientOrDSN = 'dynamodb://default/lock';
     $store = new DynamoDbStore($dynamoDbClientOrDSN);
+
+When the DSN defines a host other than ``default``, requests are sent to it over
+HTTPS. Set the ``ssl`` option to ``false`` to use plain HTTP instead, for
+example to store the locks in a local DynamoDB server::
+
+    $store = new DynamoDbStore('dynamodb://localhost:8000/lock?ssl=false');
+
+The legacy ``sslmode=disable`` option still works, but ``ssl`` takes precedence
+when both are set.
+
+.. versionadded:: 8.2
+
+    The ``ssl`` option was introduced in Symfony 8.2.
 
 The table where values are stored is created automatically on the first call to
 the :method:`Symfony\\Component\\Lock\\Bridge\\DynamoDb\\Store\\DynamoDbStore::save` method.
@@ -1304,6 +1694,7 @@ configuration are still running.
 .. _`MongoDB Connection String`: https://docs.mongodb.com/manual/reference/connection-string/
 .. _`mongodb/mongodb`: https://packagist.org/packages/mongodb/mongodb
 .. _`MongoDBClient::__construct`: https://docs.mongodb.com/php-library/current/reference/method/MongoDBClient__construct/
+.. _`MySQL user-level locks`: https://dev.mysql.com/doc/refman/en/locking-functions.html
 .. _`PDO`: https://www.php.net/pdo
 .. _`PHP semaphore functions`: https://www.php.net/manual/en/book.sem.php
 .. _`Replica Set Read and Write Semantics`: https://docs.mongodb.com/manual/applications/replication/

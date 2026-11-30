@@ -48,10 +48,6 @@ as the second and third parameters::
         ?MarshallerInterface $marshaller = null
     );
 
-.. versionadded:: 7.3
-
-    Support for ``Relay\Cluster`` was introduced in Symfony 7.3.
-
 Configure the Connection
 ------------------------
 
@@ -65,11 +61,6 @@ helper method allows creating and configuring the Redis client class instance us
     $client = RedisAdapter::createConnection(
         'redis://localhost'
     );
-
-.. versionadded:: 7.3
-
-    Starting in Symfony 7.3, when using Valkey servers you can use the
-    ``valkey[s]:`` scheme instead of the ``redis[s]:`` one in your DSNs.
 
 The DSN can specify either an IP/host (and an optional port) or a socket path, as well as a
 username, password and a database index. To enable TLS for connections, the scheme ``redis``
@@ -156,11 +147,6 @@ master credentials in the DSN userinfo and the sentinel credentials via the
         'redis://master-password@?host[redis1:26379]&host[redis2:26379]&redis_sentinel=mymaster',
         ['auth' => ['sentinel-user', 'sentinel-pass']]
     );
-
-.. versionadded:: 7.4
-
-    Support for separate sentinel and master authentication was introduced in
-    Symfony 7.4.
 
 .. note::
 
@@ -294,15 +280,6 @@ Available Options
             ],
         ];
 
-.. versionadded:: 7.1
-
-    The option ``sentinel_master`` as an alias for ``redis_sentinel`` was introduced
-    in Symfony 7.1.
-
-.. versionadded:: 7.3
-
-    The ``relay_cluster_context`` option was introduced in Symfony 7.3.
-
 .. note::
 
     When using the `Predis`_ library some additional Predis-specific options are available.
@@ -349,6 +326,16 @@ performance when using tag-based invalidation::
     in the Redis ``maxmemory-policy`` eviction policy.
 
 Read more about this topic in the official `Redis LRU Cache Documentation`_.
+
+The Sets that relate tags and cache items keep referencing the items that Redis
+expired or evicted. Call
+:method:`Symfony\\Component\\Cache\\PruneableInterface::prune` to
+:ref:`remove those stale references <component-cache-cache-pool-prune>` and the
+Sets that don't reference any existing item anymore.
+
+.. versionadded:: 8.2
+
+    Support for pruning ``RedisTagAwareAdapter`` was introduced in Symfony 8.2.
 
 Working with Marshallers
 ------------------------

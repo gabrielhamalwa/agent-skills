@@ -134,10 +134,6 @@ The ``debug:asset-map`` command provides several options to filter results:
     # you can also combine all filters (e.g. find bold web fonts in your own asset dirs)
     $ php bin/console debug:asset-map bold --no-vendor --ext=woff2
 
-.. versionadded:: 7.2
-
-    The options to filter ``debug:asset-map`` results were introduced in Symfony 7.2.
-
 .. _importmaps-javascript:
 
 Importmaps & Writing JavaScript
@@ -211,6 +207,42 @@ filename. The result: importing ``./duck.js`` works!
 The ``importmap()`` function also outputs an `ES module shim`_ so that
 `older browsers <https://caniuse.com/import-maps>`_ understand importmaps
 (see the :ref:`polyfill config <config-importmap-polyfill>`).
+
+.. _importmap-integrity:
+
+Adding Integrity Metadata to Importmaps
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``importmap_integrity_algorithms`` option was introduced in Symfony 8.2.
+
+The ``importmap()`` function can add `Subresource Integrity`_ metadata to the
+rendered importmap, so browsers can verify that the JavaScript and CSS files
+they fetch have not been tampered with. Enable it by setting the
+``importmap_integrity_algorithms`` option to one or more of the supported hash
+algorithms (``sha256``, ``sha384`` and ``sha512``):
+
+.. code-block:: yaml
+
+    # config/packages/asset_mapper.yaml
+    framework:
+        asset_mapper:
+            importmap_integrity_algorithms: ['sha384']
+
+When enabled, the importmap includes an ``integrity`` entry for each asset, and
+the preloaded module and stylesheet tags get an ``integrity`` attribute:
+
+.. code-block:: html
+
+    <script type="importmap">{
+        "imports": {
+            "app": "/assets/app-4e986c1a.js"
+        },
+        "integrity": {
+            "/assets/app-4e986c1a.js": "sha384-n1V95umnU..."
+        }
+    }</script>
 
 .. _app-entrypoint:
 
@@ -323,10 +355,6 @@ to add any `npm package`_:
     Add the ``--dry-run`` option to simulate package installation without actually
     making any changes (e.g. ``php bin/console importmap:require bootstrap --dry-run``)
 
-    .. versionadded:: 7.3
-
-        The ``--dry-run`` option was introduced in Symfony 7.3.
-
 This adds the ``bootstrap`` package to your ``importmap.php`` file::
 
     // importmap.php
@@ -391,6 +419,42 @@ also shows how you can require multiple packages at once:
 
     $ php bin/console importmap:require highlight.js/lib/core highlight.js/lib/languages/javascript
 
+Requiring Non-ESM Packages
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``--no-esm`` option was introduced in Symfony 8.2.
+
+By default, remote packages are downloaded as the ESM build that the ``jsDelivr``
+CDN generates for them. If that build is broken for some package, use the ``--no-esm``
+option to download the original file published by the package instead. When using
+this option, you must pass the exact path of the file to download:
+
+.. code-block:: terminal
+
+    $ php bin/console importmap:require "fullcalendar/index.global.js=fullcalendar" --no-esm
+
+This downloads the original ``index.global.js`` file and adds the following to
+``importmap.php``::
+
+    // importmap.php
+    return [
+        // ...
+        'fullcalendar' => [
+            'version' => '7.0.0',
+            'package_specifier' => 'fullcalendar/index.global.js',
+            'esm' => false,
+        ],
+    ];
+
+The downloaded file is not modified in any way, and the ``esm`` flag is
+preserved when running ``importmap:update``. Relative imports inside the
+file (e.g. ``import "./chunk/calendar.js"``) are downloaded next to it and
+added to the import map, so they keep working. However, bare imports (e.g.
+``import { h } from "preact"``) are not resolved; you must require those
+packages yourself.
+
 Updating 3rd Party Packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -406,6 +470,57 @@ You can update your third-party packages to their current versions by running:
     # you can also run the commands only for the given list of packages
     $ php bin/console importmap:update bootstrap lodash
     $ php bin/console importmap:outdated bootstrap lodash
+
+.. _asset-mapper-minimum-release-age:
+
+Delaying Updates to Recent Versions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``minimum_release_age`` option was introduced in Symfony 8.2.
+
+Supply chain attacks usually land in freshly published npm versions. To give
+maintainers time to spot and unpublish a compromised release before your
+project picks it up, set the ``minimum_release_age`` option:
+
+.. code-block:: yaml
+
+    # config/packages/asset_mapper.yaml
+    framework:
+        asset_mapper:
+            # in seconds; 0 (the default) disables this check
+            minimum_release_age: 604800
+
+The ``importmap:update`` command then ignores the versions younger than that,
+as well as prereleases and versions above the ``latest`` tag of the package. It
+pins the newest remaining version, or keeps the installed one if there's none.
+
+The ``importmap:outdated`` command shows the versions kept out of reach in a
+``Withheld`` column (or a ``withheld`` key when using ``--format=json``):
+
+.. code-block:: terminal
+
+    $ php bin/console importmap:outdated
+
+      ----------- --------- -------- ----------
+      Package     Current   Latest   Withheld
+      ----------- --------- -------- ----------
+      bootstrap   5.3.1     5.3.2    5.3.3
+      ----------- --------- -------- ----------
+
+.. note::
+
+    This option doesn't affect ``importmap:require``, so you can still run
+    ``importmap:require package@latest`` to install a recent version (e.g. to
+    apply an urgent security fix).
+
+.. warning::
+
+    When this option is enabled, update checks download the full npm metadata
+    of each package instead of the abbreviated one, because only the full
+    metadata includes the publication date of each version. This response is
+    much larger for popular packages.
 
 Run Security Audits on Your Dependencies
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -623,10 +738,6 @@ will also be downloaded asynchronously.
 Importing JSON files
 --------------------
 
-.. versionadded:: 7.4
-
-    Support for importing JSON assets was introduced in Symfony 7.4.
-
 Modern browsers support importing JSON files using the
 ``import data from './foo.json' with { type: 'json' }`` syntax, but browser
 support is still limited. AssetMapper provides a compatible alternative that
@@ -734,8 +845,8 @@ both ``app`` and ``checkout``:
         {{ importmap(['app', 'checkout']) }}
     {% endblock %}
 
-The ``importmap()`` function always includes the full import map to ensure all
-module definitions are available on the page. It also adds a ``<script type="module">``
+By default, the ``importmap()`` function includes the full import map to ensure
+all module definitions are available on the page. It also adds a ``<script type="module">``
 tag to load the specific JavaScript entry files you pass to it (in the example
 above, the ``app.js`` file *and* the ``checkout.js`` file).
 
@@ -747,6 +858,12 @@ above, the ``app.js`` file *and* the ``checkout.js`` file).
 If you want to execute *only* ``checkout.js`` (and not ``app.js``), call
 ``{{ importmap('checkout') }}``. In this case, the full import map will still be
 included in the page, but only the ``checkout.js`` file will actually be loaded.
+
+.. note::
+
+    To leave the entries of the other entrypoints out of the page, set the
+    :ref:`importmap_entries <asset-mapper-importmap-entries>` option to
+    ``reachable``.
 
 Integrations
 ------------
@@ -971,7 +1088,9 @@ When you're ready to deploy, "compile" your assets by running this command:
 
 This will write all your versioned asset files into the ``public/assets/`` directory,
 along with a few JSON files (``manifest.json``, ``importmap.json``, etc.) so that
-the ``importmap`` can be rendered lightning fast.
+the ``importmap`` can be rendered lightning fast. Only PHP reads those JSON
+files, so you can use the :ref:`metadata_dir <asset-mapper-metadata-dir>`
+option to write them outside the public assets directory.
 
 .. warning::
 
@@ -1062,10 +1181,6 @@ Symfony will add a ``Link`` header in the response to preload the CSS files.
 
 Pre-Compressing Assets
 ~~~~~~~~~~~~~~~~~~~~~~
-
-.. versionadded:: 7.3
-
-    Support for pre-compressing assets was introduced in Symfony 7.3.
 
 Although most web servers (Caddy, Nginx, Apache, FrankenPHP) and services like Cloudflare
 provide asset compression features, AssetMapper also allows you to compress all
@@ -1409,6 +1524,53 @@ This option is enabled by default.
 
 .. _config-importmap-polyfill:
 
+.. _asset-mapper-importmap-entries:
+
+``framework.asset_mapper.importmap_entries``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``importmap_entries`` option was introduced in Symfony 8.2.
+
+By default (``all``), the ``importmap()`` Twig function renders every entry of
+the import map (the entries of ``importmap.php`` and the files they import).
+This means that all the entrypoints of the project and their dependencies are
+listed on every page, even the pages that don't use them.
+
+Set this option to ``reachable`` to render only the entries that are reachable
+from the entrypoints passed to ``importmap()``. Both regular and lazy (dynamic)
+imports are followed and the configured polyfill is always kept:
+
+.. code-block:: yaml
+
+    framework:
+        asset_mapper:
+            importmap_entries: 'reachable'
+
+This option doesn't change which files are preloaded: only the entrypoints and
+their non-lazy imports are preloaded. Lazily-imported files (e.g. lazy Stimulus
+controllers) stay in the map but are not preloaded.
+
+In production, run the ``asset-map:compile`` command again after changing this
+option. When the option is set to ``reachable``, the command stores the
+reachable entries of each entrypoint in an ``entrypoint.reachable.<name>.json``
+file. Without those files, the entries are computed on each request. When the
+option is set back to ``all``, the next compilation removes those files.
+
+.. warning::
+
+    The reachable entries are found by tracing the ``import`` statements of your
+    JavaScript files. A fully dynamic specifier such as ``import(someVariable)``
+    cannot be traced. If you rely on one, keep the default ``all`` value; otherwise,
+    that import fails at runtime because its entry is missing from the map.
+
+.. note::
+
+    This option only filters what the rendered page lists, not what the server
+    exposes: the compiled ``importmap.json`` and ``manifest.json`` files keep
+    listing every entry of the asset map.
+
 ``framework.asset_mapper.importmap_polyfill``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1449,6 +1611,40 @@ rendered by the ``{{ importmap() }}`` Twig function:
             importmap_script_attributes:
                 crossorigin: 'anonymous'
 
+.. _asset-mapper-metadata-dir:
+
+``framework.asset_mapper.metadata_dir``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``metadata_dir`` option was introduced in Symfony 8.2.
+
+The ``asset-map:compile`` command writes the ``manifest.json``,
+``importmap.json`` and ``entrypoint.*.json`` files to the public assets
+directory (``public/assets/`` by default), where anyone can download them.
+Only PHP reads those files, so you can store them in a directory that isn't
+public:
+
+.. code-block:: yaml
+
+    framework:
+        asset_mapper:
+            metadata_dir: '%kernel.project_dir%/var/assets'
+
+The command still writes the versioned asset files to the public assets
+directory. If you compiled your assets before setting this option, delete the
+old JSON files from the public assets directory, because anyone can still
+download them.
+
+.. warning::
+
+    Don't use a directory that the ``cache:clear`` command removes, such as
+    ``%kernel.cache_dir%`` or ``%kernel.build_dir%``. If those metadata files
+    are removed, AssetMapper computes the asset paths and the import map at
+    runtime. This doesn't show any error, but it slows down every page that
+    renders assets.
+
 .. _latest asset-mapper recipe: https://github.com/symfony/recipes/tree/main/symfony/asset-mapper
 .. _import statement: https://caniuse.com/es6-module-dynamic-import
 .. _ES6: https://caniuse.com/es6
@@ -1485,3 +1681,4 @@ rendered by the ``{{ importmap() }}`` Twig function:
 .. _`brotli PHP extension`: https://pecl.php.net/package/brotli
 .. _`zstd PHP extension`: https://pecl.php.net/package/zstd
 .. _`zlib PHP extension`: https://www.php.net/manual/en/book.zlib.php
+.. _`Subresource Integrity`: https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity

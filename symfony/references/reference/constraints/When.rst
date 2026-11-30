@@ -192,22 +192,43 @@ applied but the constraints defined in the ``otherwise`` option (if provided) wi
 ``value``
     Either the object being validated (when the constraint is applied to a class),
     the value of the property being validated (when applied to a property),
-    or the :doc:`raw value </validation/raw_values>`.
+    or the :ref:`raw value <validation-raw-values>`.
 ``context``
     The :class:`Symfony\\Component\\Validator\\Context\\ExecutionContextInterface`
     object that provides information such as the currently validated class, the
     name of the currently validated property, the list of violations, etc.
 
-.. versionadded:: 7.2
+The expression can also use the same
+:ref:`security functions <reference-constraint-expression-security-functions>`
+as the ``Expression`` constraint. This allows you to apply some constraints only
+to some users::
 
-    The ``context`` variable in expressions was introduced in Symfony 7.2.
+    // src/Model/Discount.php
+    namespace App\Model;
+
+    use Symfony\Component\Validator\Constraints as Assert;
+
+    class Discount
+    {
+        #[Assert\When(
+            expression: 'not is_granted("ROLE_ADMIN")',
+            constraints: [new Assert\LessThanOrEqual(50)],
+        )]
+        private ?int $value;
+
+        // ...
+    }
+
+.. versionadded:: 8.2
+
+    The support for security functions in validator expressions was introduced
+    in Symfony 8.2.
 
 **When using a closure**, the first argument is the object being validated.
 
-.. versionadded:: 7.3
+.. note::
 
-    The support for closures in the ``expression`` option was introduced in Symfony 7.3
-    and requires PHP 8.5.
+    The support for closures in the ``expression`` option requires PHP 8.5.
 
 .. configuration-block::
 
@@ -322,10 +343,6 @@ One or multiple constraints that are applied if the expression returns true.
 **type**: ``array|Constraint``
 
 One or multiple constraints that are applied if the expression returns false.
-
-.. versionadded:: 7.3
-
-    The ``otherwise`` option was introduced in Symfony 7.3.
 
 .. include:: /reference/constraints/_groups-option.rst.inc
 

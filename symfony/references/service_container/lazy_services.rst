@@ -54,20 +54,6 @@ Use the ``lazy`` option to mark a service as lazy:
             App\Twig\AppExtension:
                 lazy: true
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Twig\AppExtension" lazy="true"/>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -75,11 +61,13 @@ Use the ``lazy`` option to mark a service as lazy:
 
         use App\Twig\AppExtension;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set(AppExtension::class)->lazy();
-        };
+        return App::config([
+            'services' => [
+                AppExtension::class => [
+                    'lazy' => true,
+                ],
+            ],
+        ]);
 
 In PHP classes, you can also use the ``#[Lazy]`` attribute, which is a shorter
 equivalent of ``#[Autoconfigure(lazy: true)]``::
@@ -95,10 +83,6 @@ equivalent of ``#[Autoconfigure(lazy: true)]``::
     {
         // ...
     }
-
-.. versionadded:: 7.1
-
-    The ``#[Lazy]`` attribute was introduced in Symfony 7.1.
 
 From now on, when injecting this service into other services or when getting it
 directly from the container, a lazy `ghost object`_ with the same signature as
@@ -118,27 +102,67 @@ Making Only Specific Injections Lazy
 Marking a service as lazy makes it lazy everywhere it's injected. If you prefer
 to keep it as a regular service, you can make it lazy only for some specific
 injections. To do so, add the ``#[Lazy]`` attribute to the argument where the
-service is injected::
+service is injected. In YAML files, prefix the service reference with ``@~``
+instead of ``@``; in PHP files, use the ``lazy_proxy()`` function:
 
-    // src/Service/MessageGenerator.php
-    namespace App\Service;
+.. configuration-block::
 
-    use Symfony\Component\DependencyInjection\Attribute\Lazy;
-    use Twig\Extension\ExtensionInterface;
+    .. code-block:: php-attributes
 
-    class MessageGenerator
-    {
-        public function __construct(
-            #[Lazy]
-            ExtensionInterface $extension,
-        ) {
-            // ...
+        // src/Service/MessageGenerator.php
+        namespace App\Service;
+
+        use Symfony\Component\DependencyInjection\Attribute\Lazy;
+        use Twig\Extension\ExtensionInterface;
+
+        class MessageGenerator
+        {
+            public function __construct(
+                #[Lazy]
+                ExtensionInterface $extension,
+            ) {
+                // ...
+            }
         }
-    }
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\Service\MessageGenerator:
+                arguments:
+                    # this is equivalent to: !lazy_proxy '@App\Twig\AppExtension'
+                    - '@~App\Twig\AppExtension'
+
+                    # combine it with the '?' prefix to inject null when the
+                    # service doesn't exist:
+                    # - '@~?App\Twig\AppExtension'
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Service\MessageGenerator;
+        use App\Twig\AppExtension;
+
+        return App::config([
+            'services' => [
+                MessageGenerator::class => [
+                    'arguments' => [
+                        lazy_proxy(AppExtension::class),
+
+                        // call ignoreOnInvalid() to inject null when the
+                        // service doesn't exist:
+                        // lazy_proxy(AppExtension::class)->ignoreOnInvalid(),
+                    ],
+                ],
+            ],
+        ]);
 
 The ``lazy`` argument of the ``#[Autowire]`` attribute produces the same
-result. Use that attribute instead when you also need some of its other
-features, such as selecting the service to inject::
+result as ``#[Lazy]``. Use that attribute instead when you also need some of
+its other features, such as selecting the service to inject::
 
     // src/Service/MessageGenerator.php
     namespace App\Service;
@@ -156,6 +180,11 @@ features, such as selecting the service to inject::
             // ...
         }
     }
+
+.. versionadded:: 8.2
+
+    The ``@~`` prefix, the ``!lazy_proxy`` YAML tag and the ``lazy_proxy()``
+    function were introduced in Symfony 8.2.
 
 .. _lazy-services-interface-proxifying:
 
@@ -202,26 +231,6 @@ but the proxy generated for it only implements ``ExtensionInterface``:
                 # tags:
                 #     - { name: 'proxy', interface: 'Twig\Extension\ExtensionInterface' }
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Twig\AppExtension" lazy="Twig\Extension\ExtensionInterface"/>
-
-                <!-- alternatively, use the complete definition:
-                <service id="App\Twig\AppExtension" lazy="true">
-                    <tag name="proxy" interface="Twig\Extension\ExtensionInterface"/>
-                </service>
-                -->
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -230,19 +239,19 @@ but the proxy generated for it only implements ``ExtensionInterface``:
         use App\Twig\AppExtension;
         use Twig\Extension\ExtensionInterface;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
+        return App::config([
+            'services' => [
+                AppExtension::class => [
+                    'lazy' => ExtensionInterface::class,
 
-            $services->set(AppExtension::class)
-                ->lazy(ExtensionInterface::class)
-            ;
-
-            // alternatively, use the complete definition:
-            // $services->set(AppExtension::class)
-            //     ->lazy()
-            //     ->tag('proxy', ['interface' => ExtensionInterface::class])
-            // ;
-        };
+                    // alternatively, use the complete definition:
+                    // 'lazy' => true,
+                    // 'tags' => [
+                    //     ['proxy' => ['interface' => ExtensionInterface::class]],
+                    // ],
+                ],
+            ],
+        ]);
 
 The virtual `proxy`_ injected into other services will only implement the
 specified interfaces and will not extend the original service class, allowing you
@@ -263,26 +272,65 @@ new "proxy" tags.
 To restrict the proxy only for some specific injections, pass the interface as
 the value of the ``#[Lazy]`` attribute (or of the ``lazy`` argument of the
 ``#[Autowire]`` attribute). This is required when the argument uses a union
-type::
+type. In YAML files, use the ``!lazy_proxy`` tag with the ``interface`` option;
+in PHP files, pass the interface as the second argument of ``lazy_proxy()``:
 
-    // src/Service/MessageGenerator.php
-    namespace App\Service;
+.. configuration-block::
 
-    use App\Formatter\HtmlFormatterInterface;
-    use App\Formatter\TextFormatterInterface;
-    use Symfony\Component\DependencyInjection\Attribute\Lazy;
+    .. code-block:: php-attributes
 
-    class MessageGenerator
-    {
-        public function __construct(
-            // to autowire a union type, all its types must be aliases of the
-            // same service; the proxy only implements TextFormatterInterface
-            #[Lazy(TextFormatterInterface::class)]
-            TextFormatterInterface|HtmlFormatterInterface $formatter,
-        ) {
-            // ...
+        // src/Service/MessageGenerator.php
+        namespace App\Service;
+
+        use App\Formatter\HtmlFormatterInterface;
+        use App\Formatter\TextFormatterInterface;
+        use Symfony\Component\DependencyInjection\Attribute\Lazy;
+
+        class MessageGenerator
+        {
+            public function __construct(
+                // to autowire a union type, all its types must be aliases of the
+                // same service; the proxy only implements TextFormatterInterface
+                #[Lazy(TextFormatterInterface::class)]
+                TextFormatterInterface|HtmlFormatterInterface $formatter,
+            ) {
+                // ...
+            }
         }
-    }
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\Service\MessageGenerator:
+                arguments:
+                    - !lazy_proxy
+                        service: '@App\Formatter\MessageFormatter'
+                        # use an array to implement more than one interface
+                        interface: 'App\Formatter\TextFormatterInterface'
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Formatter\MessageFormatter;
+        use App\Formatter\TextFormatterInterface;
+        use App\Service\MessageGenerator;
+
+        return App::config([
+            'services' => [
+                MessageGenerator::class => [
+                    'arguments' => [
+                        lazy_proxy(
+                            MessageFormatter::class,
+                            // use an array to implement more than one interface
+                            TextFormatterInterface::class,
+                        ),
+                    ],
+                ],
+            ],
+        ]);
 
 .. _`ghost object`: https://en.wikipedia.org/wiki/Lazy_loading#Ghost
 .. _`final`: https://php.net/manual/language.oop5.final

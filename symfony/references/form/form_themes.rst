@@ -86,10 +86,11 @@ No CSS framework
 `Bootstrap`_
     ``bootstrap_5_layout.html.twig`` / ``bootstrap_5_horizontal_layout.html.twig``
     for the most recent Bootstrap 5 version. Read more about
-    :doc:`how to use the Bootstrap form theme </form/bootstrap5>`.
+    :doc:`how to use the Bootstrap form theme </form/bootstrap>`.
 
     There are also form themes for legacy Bootstrap versions: ``bootstrap_4_layout.html.twig``
-    / ``bootstrap_4_horizontal_layout.html.twig`` for :doc:`Bootstrap 4 integration </form/bootstrap4>`
+    / ``bootstrap_4_horizontal_layout.html.twig`` for
+    :ref:`Bootstrap 4 integration <forms-bootstrap4-theme>`
     and ``bootstrap_3_layout.html.twig`` / ``bootstrap_3_horizontal_layout.html.twig``
     for Bootstrap 3.
 
@@ -100,6 +101,13 @@ No CSS framework
 `Tailwind CSS`_
     ``tailwind_2_layout.html.twig`` (minimal styles). Read more about
     :doc:`how to use the TailwindCSS form theme </form/tailwindcss>`.
+
+    ``daisyui_5_layout.html.twig`` for `daisyUI`_ 5, a component library based
+    on Tailwind CSS.
+
+    .. versionadded:: 8.1
+
+        The daisyUI form theme was introduced in Symfony 8.1.
 
 .. _forms-theming-global:
 .. _forms-theming-twig:
@@ -118,31 +126,16 @@ To use a theme for all forms in your application, configure it in
         twig:
             form_themes: ['bootstrap_5_layout.html.twig']
 
-    .. code-block:: xml
-
-        <!-- config/packages/twig.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:twig="http://symfony.com/schema/dic/twig"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/twig
-                https://symfony.com/schema/dic/twig/twig-1.0.xsd">
-
-            <twig:config>
-                <twig:form-theme>bootstrap_5_layout.html.twig</twig:form-theme>
-            </twig:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/twig.php
-        use Symfony\Config\TwigConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (TwigConfig $twig): void {
-            $twig->formThemes(['bootstrap_5_layout.html.twig']);
-        };
+        return App::config([
+            'twig' => [
+                'form_themes' => ['bootstrap_5_layout.html.twig'],
+            ],
+        ]);
 
 **Using Multiple Themes**
 
@@ -161,40 +154,20 @@ it finds a matching block:
                 - 'bootstrap_5_layout.html.twig'     # checked second
                 - 'form/my_customizations.html.twig' # checked first
 
-    .. code-block:: xml
-
-        <!-- config/packages/twig.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:twig="http://symfony.com/schema/dic/twig"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/twig
-                https://symfony.com/schema/dic/twig/twig-1.0.xsd">
-
-            <twig:config>
-                <!-- last fallback -->
-                <twig:form-theme>form_div_layout.html.twig</twig:form-theme>
-                <!-- checked second -->
-                <twig:form-theme>bootstrap_5_layout.html.twig</twig:form-theme>
-                <!-- checked first -->
-                <twig:form-theme>form/my_customizations.html.twig</twig:form-theme>
-            </twig:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/twig.php
-        use Symfony\Config\TwigConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (TwigConfig $twig): void {
-            $twig->formThemes([
-                'form_div_layout.html.twig',        // last fallback
-                'bootstrap_5_layout.html.twig',     // checked second
-                'form/my_customizations.html.twig', // checked first
-            ]);
-        };
+        return App::config([
+            'twig' => [
+                'form_themes' => [
+                    'form_div_layout.html.twig',        // last fallback
+                    'bootstrap_5_layout.html.twig',     // checked second
+                    'form/my_customizations.html.twig', // checked first
+                ],
+            ],
+        ]);
 
 This layering approach lets you override only the specific blocks you need.
 Your custom theme can define a single block, and Symfony handles the rest using
@@ -217,6 +190,25 @@ Your theme only needs to define the blocks you want to customize. Symfony
 combines your theme with the globally configured themes: it first looks for
 blocks in your theme, then falls back to the global themes for anything not
 defined. This means a theme with a single block is perfectly valid.
+
+.. note::
+
+    When warming up the cache, Symfony only compiles the built-in form themes
+    listed in ``twig.form_themes`` or named anywhere in your templates (even
+    in a comment), plus the themes they use or extend. A theme chosen at
+    runtime (e.g. passed as a variable to ``form_theme``) is compiled the first
+    time it's rendered. If your cache directory is read-only, name that theme
+    in any template to have it warmed up:
+
+    .. code-block:: twig
+
+        {# this form can also use bootstrap_5_layout.html.twig #}
+        {% form_theme form theme_name %}
+
+    .. versionadded:: 8.2
+
+        Warming up only the reachable built-in form themes was introduced in
+        Symfony 8.2.
 
 Multiple themes for one form
 ............................
@@ -691,11 +683,12 @@ Display an asterisk next to required field labels:
 Learn More
 ----------
 
-* :doc:`Bootstrap 5 theme with switches, floating labels, input groups </form/bootstrap5>`
+* :doc:`Bootstrap 5 theme with switches, floating labels, input groups </form/bootstrap>`
 * :doc:`Tailwind CSS theme customization </form/tailwindcss>`
 * :doc:`Creating reusable custom form types </form/create_custom_field_type>`
 * :doc:`Complete reference of all built-in form types </reference/forms/types>`
 
 .. _`Bootstrap`: https://getbootstrap.com
+.. _`daisyUI`: https://daisyui.com/
 .. _`Foundation CSS framework`: https://get.foundation/
 .. _`Tailwind CSS`: https://tailwindcss.com/

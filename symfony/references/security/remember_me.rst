@@ -26,63 +26,28 @@ the session lasts using a cookie with the ``remember_me`` firewall option:
                         # following line to always enable it.
                         #always_remember_me: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-
-                    <!-- secret: defaults to "%kernel.secret%"
-                         lifetime: 604800 is 1 week in seconds -->
-                    <remember-me
-                        secret="%kernel.secret%"
-                        lifetime="604800"
-                    />
-                    <!-- by default, the feature is enabled by checking a checkbox
-                         in the login form (see below), add always-remember-me="true"
-                         to always enable it. -->
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-            $security->firewall('main')
+        return App::config([
+            'security' => [
                 // ...
-                ->rememberMe()
-                    ->secret('%kernel.secret%')
-                    ->lifetime(604800) // 1 week in seconds
-
-                    // by default, the feature is enabled by checking a
-                    // checkbox in the login form (see below), uncomment
-                    // the following line to always enable it.
-                    // ->alwaysRememberMe(true)
-            ;
-        };
-
-.. versionadded:: 7.2
-
-    The ``secret`` option defaults to ``%kernel.secret%`` and no longer
-    needs to be set explicitly. However, the ``APP_SECRET`` environment
-    variable **must** still be defined in your environment (especially in
-    production), as it is used as the value for ``kernel.secret``.
+                'firewalls' => [
+                    'main' => [
+                        'remember_me' => [
+                            'secret' => param('kernel.secret'),
+                            'lifetime' => 604800, // 1 week in seconds
+                            // by default, the feature is enabled by checking a
+                            // checkbox in the login form (see below), uncomment the
+                            // following line to always enable it.
+                            // 'always_remember_me' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 After enabling the ``remember_me`` system in the configuration, there are a
 couple more things to do before remember me works correctly:
@@ -177,45 +142,23 @@ allow users to opt out. In these cases, you can use the
                         # ...
                         always_remember_me: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-
-                    <remember-me
-                        always-remember-me="true"
-                    />
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
+        return App::config([
+            'security' => [
             // ...
-            $security->firewall('main')
-                // ...
-                ->rememberMe()
-                    // ...
-                    ->alwaysRememberMe(true)
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'remember_me' => [
+                            'always_remember_me' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Now, no request parameter is checked and each successful authentication
 will produce a remember me cookie.
@@ -338,46 +281,22 @@ are fetched from the user object using the
                         # ...
                         signature_properties: ['password', 'updatedAt']
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-
-                    <remember-me>
-                        <signature-property>password</signature-property>
-                        <signature-property>updatedAt</signature-property>
-                    </remember-me>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-            $security->firewall('main')
-                // ...
-                ->rememberMe()
-                    // ...
-                    ->signatureProperties(['password', 'updatedAt'])
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'remember_me' => [
+                            'signature_properties' => ['password', 'updatedAt'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 In this example, the remember me cookie will no longer be considered valid
 if the ``updatedAt``, password or user identifier for this user changes.
@@ -389,6 +308,63 @@ if the ``updatedAt``, password or user identifier for this user changes.
     ``forceReloginAt`` field to your user and to the signature properties.
     This way, you can invalidate all remember me tokens of a user by
     changing this timestamp.
+
+.. _security-remember-me-secret-rotation:
+
+Rotating the Secret of Remember Me Cookies
+..........................................
+
+By default, remember me cookies are signed with the ``kernel.secret``
+parameter. To sign them with another secret without logging out your users,
+list the new secret first and the previous one after it in the ``secret``
+option:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/security.yaml
+        security:
+            # ...
+
+            firewalls:
+                main:
+                    # ...
+                    remember_me:
+                        # the first secret signs new cookies, all of them verify
+                        secret: ['%env(REMEMBER_ME_SECRET)%', '%kernel.secret%']
+
+    .. code-block:: php
+
+        // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'security' => [
+                // ...
+                'firewalls' => [
+                    'main' => [
+                        // ...
+                        'remember_me' => [
+                            // the first secret signs new cookies, all of them verify
+                            'secret' => [
+                                env('REMEMBER_ME_SECRET'),
+                                param('kernel.secret'),
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+Each time a cookie logs a user in, Symfony replaces it with a new cookie signed
+with the first secret. Remove the previous secret once the ``lifetime`` of the
+cookies signed with it has passed.
+
+.. versionadded:: 8.2
+
+    Passing a list of secrets to the ``secret`` option was introduced in
+    Symfony 8.2.
 
 .. _security-remember-me-persistent:
 
@@ -421,47 +397,24 @@ You can enable the Doctrine token provider using the ``doctrine`` setting:
                         token_provider:
                             doctrine: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-
-                    <remember-me>
-                        <token-provider doctrine="true"/>
-                    </remember-me>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-            $security->firewall('main')
-                // ...
-                ->rememberMe()
-                    // ...
-                    ->tokenProvider([
-                        'doctrine' => true,
-                    ])
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'remember_me' => [
+                            'token_provider' => [
+                                'doctrine' => true,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 This also instructs Doctrine to create a table for the remember me tokens.
 If you use the DoctrineMigrationsBundle, you can create a new migration for
@@ -508,48 +461,27 @@ Then, configure the service ID of your custom token provider as ``service``:
                         token_provider:
                             service: App\Security\RememberMe\CustomTokenProvider
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-
-                    <remember-me>
-                        <token-provider service="App\Security\RememberMe\CustomTokenProvider"/>
-                    </remember-me>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use App\Security\RememberMe\CustomTokenProvider;
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-            $security->firewall('main')
+        use App\Security\RememberMe\CustomTokenProvider;
+
+        return App::config([
+            'security' => [
                 // ...
-                ->rememberMe()
-                    // ...
-                    ->tokenProvider([
-                        'service' => CustomTokenProvider::class,
-                    ])
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'remember_me' => [
+                            'token_provider' => [
+                                'service' => CustomTokenProvider::class,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. _security-remember-me-authorization:
 
@@ -582,7 +514,7 @@ users to change their password. You can do this by using a few
     {
         // require the user to log in during *this* session
         // if they were only logged in via a remember me cookie, they
-        // will be redirected to the login page
+        // must authenticate again
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
 
         // ...
@@ -592,6 +524,29 @@ users to change their password. You can do this by using a few
 
     There is also an ``IS_REMEMBERED`` attribute that grants access *only*
     when the user is authenticated via the remember me mechanism.
+
+If the firewall has a
+:ref:`re-authentication entry point <security-re-authentication>`, users
+logged in with a remember me cookie authenticate again with it. For example,
+``form_login`` sends these users to the login form with their identifier
+already filled in, so they only have to type their password.
+
+.. note::
+
+    After typing their password again, users stay remembered only if they
+    check the ``_remember_me`` checkbox again. Typing a wrong password removes
+    the remember me cookie. To check this box by default for remembered users,
+    use the ``IS_REMEMBERED`` attribute in the template of the login form:
+
+    .. code-block:: html+twig
+
+        {# templates/login/index.html.twig #}
+        <input type="checkbox" name="_remember_me"
+            {{ is_granted('IS_REMEMBERED') ? 'checked' }}>
+
+Users have ``IS_AUTHENTICATED_FULLY`` for the whole session, no matter how
+long ago they logged in. To also require that they authenticated a short time
+ago, read :ref:`security-recent-authentication`.
 
 Customizing the Remember Me Cookie
 ----------------------------------

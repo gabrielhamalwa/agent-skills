@@ -81,10 +81,10 @@ This will generate your new entity class::
 
 .. tip::
 
-    Starting in `MakerBundle`_: v1.57.0 - You can pass either ``--with-uuid`` or
-    ``--with-ulid`` to ``make:entity``. Using Symfony's :doc:`Uid Component </components/uid>`,
-    this generates an entity with the ``id`` type as :ref:`Uuid <uuid>`
-    or :ref:`Ulid <ulid>` instead of ``int``.
+    You can pass either ``--with-uuid`` or ``--with-ulid`` to ``make:entity``.
+    Using Symfony's :doc:`Uid Component </components/uid>`, this generates
+    an entity with the ``id`` type as :ref:`Uuid <uuid>` or :ref:`Ulid <ulid>`
+    instead of ``int``.
 
 Mapping the ManyToOne Relationship
 ----------------------------------
@@ -637,4 +637,3 @@ entities or a :doc:`collection of forms </form/form_collections>` to edit them.
 .. _`orphanRemoval`: https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/working-with-associations.html#orphan-removal
 .. _`Mastering Doctrine Relations`: https://symfonycasts.com/screencast/doctrine-relations
 .. _`ArrayCollection`: https://www.doctrine-project.org/projects/doctrine-collections/en/1.6/index.html
-.. _`MakerBundle`: https://symfony.com/doc/current/bundles/SymfonyMakerBundle/index.html

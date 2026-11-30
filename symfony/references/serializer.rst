@@ -143,14 +143,17 @@ Using the Serializer in Twig Templates
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 You can also serialize objects in any Twig template using the ``serialize``
-filter:
+filter, or normalize them with the ``normalize`` filter when another helper
+encodes the value itself:
 
 .. code-block:: twig
 
     {{ person|serialize(format = 'json') }}
+    {{ person|normalize(context = { groups: 'profile' }) }}
 
 See the :ref:`twig reference <reference-twig-filter-serialize>` for more
-information.
+information about the ``serialize`` filter and the
+:ref:`normalize filter <reference-twig-filter-normalize>`.
 
 Deserializing an Object
 -----------------------
@@ -323,51 +326,42 @@ instance to disallow extra fields while deserializing:
                 default_context:
                     allow_extra_attributes: false
 
-    .. code-block:: xml
-
-        <!-- config/packages/serializer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:serializer>
-                    <framework:default-context>
-                        <framework:allow-extra-attributes>false</framework:allow-extra-attributes>
-                    </framework:default-context>
-                </framework:serializer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/serializer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->serializer()
-                ->defaultContext([
-                    'allow_extra_attributes' => false,
-                ])
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'serializer' => [
+                    'default_context' => [
+                        'allow_extra_attributes' => false,
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
-        use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
+        use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
+        use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
         use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+        use Symfony\Component\Serializer\Serializer;
 
         // ...
+        $classMetadataFactory = new ClassMetadataFactory(new AttributeLoader());
         $normalizers = [
-            new ObjectNormalizer(null, null, null, null, null, null, [
+            new ObjectNormalizer($classMetadataFactory, null, null, null, null, null, [
                 'allow_extra_attributes' => false,
             ]),
         ];
         $serializer = new Serializer($normalizers, $encoders);
+
+.. tip::
+
+    When extra attributes are disallowed and the payload contains nested objects,
+    only the first object with extra attributes is reported. See
+    :ref:`serializer-collecting-extra-attributes-errors` to collect all of them at once.
 
 .. _serializer-context-while-serializing-deserializing:
 
@@ -398,7 +392,7 @@ validation, and documentation of context options::
 
     use Symfony\Component\Serializer\Context\Normalizer\DateTimeNormalizerContextBuilder;
 
-    $contextBuilder = (new DateTimeNormalizerContextBuilder())
+    $contextBuilder = new DateTimeNormalizerContextBuilder()
         ->withFormat('Y-m-d H:i:s');
     $serializer->serialize($something, 'json', $contextBuilder->toArray());
 
@@ -413,21 +407,101 @@ complex (de)serialization context, you can chain them using the
         'custom_key' => 'custom_value',
     ];
 
-    $contextBuilder = (new ObjectNormalizerContextBuilder())
+    $contextBuilder = new ObjectNormalizerContextBuilder()
         ->withContext($initialContext)
         ->withGroups(['group1', 'group2']);
 
-    $contextBuilder = (new CsvEncoderContextBuilder())
+    $contextBuilder = new CsvEncoderContextBuilder()
         ->withContext($contextBuilder)
         ->withDelimiter(';');
 
     $serializer->serialize($something, 'csv', $contextBuilder->toArray());
 
-.. seealso::
+.. _serializer-custom-context-builders:
 
-    You can also :doc:`create your own context builders </serializer/custom_context_builders>`
-    to have autocompletion, validation, and documentation for your custom
-    context values.
+Creating Custom Context Builders
+""""""""""""""""""""""""""""""""
+
+The built-in context builders only define the context options of the built-in
+normalizers and encoders. Create your own context builder to have
+autocompletion, validation and documentation for the context values of your
+:doc:`custom normalizers </serializer/custom_normalizer>`.
+
+For example, imagine that some dates come from a legacy system that stores
+empty dates as ``0000-00-00`` and you want to convert them to ``null`` during
+denormalization. First, create a custom denormalizer that is only applied when
+a ``zero_datetime_to_null`` context option is enabled::
+
+    // src/Serializer/ZeroDateTimeDenormalizer.php
+    namespace App\Serializer;
+
+    use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
+    use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
+    use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
+
+    final class ZeroDateTimeDenormalizer implements DenormalizerInterface, DenormalizerAwareInterface
+    {
+        use DenormalizerAwareTrait;
+
+        public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
+        {
+            if ('0000-00-00' === $data) {
+                return null;
+            }
+
+            unset($context['zero_datetime_to_null']);
+
+            return $this->denormalizer->denormalize($data, $type, $format, $context);
+        }
+
+        public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
+        {
+            return true === ($context['zero_datetime_to_null'] ?? false)
+                && is_a($type, \DateTimeInterface::class, true);
+        }
+
+        public function getSupportedTypes(?string $format): array
+        {
+            // the result depends on the context, so it can't be cached
+            return [\DateTimeInterface::class => false];
+        }
+    }
+
+Now you can convert zero dates to ``null`` during denormalization::
+
+    $legacyData = '{"updatedAt": "0000-00-00"}';
+    $serializer->deserialize($legacyData, Product::class, 'json', [
+        'zero_datetime_to_null' => true,
+    ]);
+
+To avoid having to remember the ``zero_datetime_to_null`` context key, create
+a dedicated context builder::
+
+    // src/Serializer/LegacyContextBuilder.php
+    namespace App\Serializer;
+
+    use Symfony\Component\Serializer\Context\ContextBuilderInterface;
+    use Symfony\Component\Serializer\Context\ContextBuilderTrait;
+
+    final class LegacyContextBuilder implements ContextBuilderInterface
+    {
+        use ContextBuilderTrait;
+
+        public function withLegacyDates(bool $legacy): static
+        {
+            return $this->with('zero_datetime_to_null', $legacy);
+        }
+    }
+
+Finally, use it to build the deserialization context::
+
+    $legacyData = '{"updatedAt": "0000-00-00"}';
+
+    $context = (new LegacyContextBuilder())
+        ->withLegacyDates(true)
+        ->toArray();
+
+    $serializer->deserialize($legacyData, Product::class, 'json', $context);
 
 Configure Context on a Specific Property
 ........................................
@@ -505,10 +579,6 @@ property. For instance, to configure the datetime format:
         App\Model\Person:
             attributes:
                 # your IDE will now provide autocompletion here...
-
-    .. versionadded:: 7.4
-
-        The JSON schema for serializer mapping files was introduced in Symfony 7.4.
 
 You can also specify a context specific to normalization or denormalization:
 
@@ -971,6 +1041,86 @@ You can now choose which groups to use when serializing::
     );
     // $json contains {"name":"Jane Doe","age":32,"sportsperson":false,"email":"jane.doe@example.com"}
 
+.. _serializer-default-groups:
+
+Including Properties Without Groups
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``enable_default_groups`` context option was introduced in Symfony 8.2.
+
+When you define the ``groups`` option, properties without any group (like
+``email`` in the previous example) are always excluded. If you want to select
+them by group too, enable the ``enable_default_groups`` context option. It
+adds those properties to two implicit groups: ``Default`` and the short name
+of their class, the same convention used by
+:doc:`validation groups </validation/groups>`::
+
+    use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+    // ...
+
+    $json = $serializer->serialize($person, 'json', [
+        AbstractNormalizer::GROUPS => ['Default'],
+        AbstractNormalizer::ENABLE_DEFAULT_GROUPS => true,
+    ]);
+    // $json contains {"email":"jane.doe@example.com"}
+    // (using 'Person' as the group gives the same result)
+
+The implicit groups only apply when the ``groups`` option contains nothing
+but ``Default`` and the class short name. When you request any other group,
+properties without groups are excluded as usual::
+
+    $json = $serializer->serialize($person, 'json', [
+        AbstractNormalizer::GROUPS => ['public-view', 'Default'],
+        AbstractNormalizer::ENABLE_DEFAULT_GROUPS => true,
+    ]);
+    // $json contains {"name":"Jane Doe","sportsperson":false}
+
+The implicit groups also work with the ``ignored_groups`` option (e.g. ignoring
+the ``Default`` group excludes all properties without groups) and when
+:ref:`using different serialized names per group <serializer-name-per-group>`.
+
+To enable this option in the entire application, add it to the
+:ref:`default context <serializer-default-context>` of the serializer.
+
+Excluding Specific Groups
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``ignored_groups`` context option was introduced in Symfony 8.2.
+
+Sometimes the same property must be included in one context and excluded in
+another. For example, the ``age`` property of the previous example belongs to
+the ``admin-view`` group, and you may want to hide it in public API responses
+but keep it when storing the object. The ``#[Ignore]`` attribute can't do that
+because it always excludes the property. Use the ``ignored_groups`` context
+option instead to exclude all the properties of the given groups::
+
+    use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+    // ...
+
+    $json = $serializer->serialize($person, 'json', [
+        AbstractNormalizer::IGNORED_GROUPS => ['admin-view'],
+    ]);
+    // $json contains {"name":"Jane Doe","sportsperson":false,"email":"jane.doe@example.com"}
+
+When you don't define the ``groups`` option, the serializer includes all the
+other properties, including those without groups. You can combine both options
+too. Ignored groups always take precedence, so a property that belongs to an
+allowed group and to an ignored group is excluded::
+
+    $json = $serializer->serialize($person, 'json', [
+        AbstractNormalizer::GROUPS => ['public-view', 'admin-view'],
+        AbstractNormalizer::IGNORED_GROUPS => ['admin-view'],
+    ]);
+    // $json contains {"name":"Jane Doe","sportsperson":false}
+
+This is also true when using the special ``*`` value in the ``groups`` option:
+the properties of the ignored groups are excluded even if ``*`` includes all
+the other groups.
+
 Using the Serialization Context
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1051,6 +1201,127 @@ For nested classes, you have to add a PHPDoc type to the property, constructor o
     ``phpstan/phpdoc-parser`` and ``phpdocumentor/reflection-docblock``
     packages are installed (these are part of the ``symfony/serializer-pack``).
 
+Deserializing Into Collection Classes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    Support for denormalizing into collection classes was introduced in
+    Symfony 8.2.
+
+Some models store lists of objects in a collection class (e.g. Doctrine's
+``ArrayCollection``) instead of a PHP array. When a constructor argument,
+setter or property is typed with a collection class, the Serializer
+denormalizes each element and then builds an instance of that class with them.
+As with arrays, define the type of the elements with a PHPDoc type::
+
+    // src/Model/UserGroup.php
+    namespace App\Model;
+
+    use Doctrine\Common\Collections\ArrayCollection;
+    use Doctrine\Common\Collections\Collection;
+
+    class UserGroup
+    {
+        /**
+         * @param Collection<int, Person> $members
+         */
+        public function __construct(
+            public Collection $members = new ArrayCollection(),
+        ) {
+        }
+    }
+
+The Serializer builds the collection depending on the declared type:
+
+* **Concrete classes** (e.g. ``ArrayCollection``): the Serializer instantiates
+  the class passing the array of elements as the first constructor argument.
+  All other constructor arguments must be optional.
+* **Interfaces** (e.g. ``Collection``): the Serializer delegates to a
+  denormalizer that supports the interface. The ``key_type`` and ``value_type``
+  context entries hold the types of the keys and the elements. The Doctrine
+  bridge provides the
+  :class:`Symfony\\Bridge\\Doctrine\\Serializer\\Normalizer\\CollectionDenormalizer`,
+  which supports the ``Collection`` interface and builds an ``ArrayCollection``
+  by default. Register it as a service tagged with
+  :ref:`serializer.normalizer <reference-dic-tags-serializer-normalizer>`
+  to use it.
+
+The Serializer passes a plain array of elements instead of a collection when:
+
+* the constructor argument, setter or property accepts an ``array``;
+* the value is written through an adder method (e.g. ``addMember()``);
+* the type is missing or is ``iterable`` or ``mixed``;
+* the collection class is not an interface and its constructor can't take the
+  array of elements.
+
+Arrays of Union Types
+~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    Support for denormalizing arrays of union types was introduced in
+    Symfony 8.2.
+
+When a collection mixes different types (e.g. a list of contacts where each
+entry is either a person or a company), declare its element type as a union.
+The Serializer denormalizes each element into one of the union members::
+
+    // src/Model/Contacts.php
+    namespace App\Model;
+
+    class Contacts
+    {
+        /**
+         * @param array<Person|Company|null> $entries
+         */
+        public function __construct(
+            public array $entries = [],
+        ) {
+        }
+    }
+
+The Serializer tries the union members one by one and keeps the first one that
+denormalizes the element without errors (e.g. without missing constructor
+arguments). ``null`` elements are kept as ``null`` when the union is nullable,
+as in the example above.
+
+The members are not tried in the order declared in the PHPDoc. If the same
+data is valid for more than one member, the resulting type is unpredictable.
+In that case, use a
+:ref:`discriminator map <serializer_interfaces-and-abstract-classes>` instead
+of a union.
+
+If no member accepts an element, or if a key doesn't match the declared key
+type, the Serializer throws a
+:class:`Symfony\\Component\\Serializer\\Exception\\NotNormalizableValueException`::
+
+    // src/Model/Prices.php
+    namespace App\Model;
+
+    class Prices
+    {
+        /**
+         * @param array<string, int|string> $values
+         */
+        public function __construct(
+            public array $values = [],
+        ) {
+        }
+    }
+
+    // throws an exception because 1.5 is neither an int nor a string
+    $serializer->denormalize(['values' => ['regular' => 1.5]], Prices::class);
+
+    // throws an exception because 0 is not a string key
+    $serializer->denormalize(['values' => [0 => 10]], Prices::class);
+
+.. note::
+
+    Unions are only resolved for the direct elements of an array. Nested
+    collections such as ``array<array<Person|Company>>`` and ``iterable``
+    types such as ``iterable<Person|Company>`` keep their raw data.
+
 .. _serializer-nested-structures:
 
 Deserializing Nested Structures
@@ -1127,8 +1398,8 @@ using :doc:`valid PropertyAccess syntax </components/property_access>`:
 
 .. warning::
 
-    The ``SerializedPath`` cannot be used in combination with a
-    ``SerializedName`` for the same property.
+    A property can't use both ``SerializedPath`` and ``SerializedName`` for
+    the same :ref:`serialization groups <serializer-name-per-group>`.
 
 The ``#[SerializedPath]`` attribute also applies to the serialization of a
 PHP object::
@@ -1230,10 +1501,88 @@ deserializing objects:
         $json = $serializer->serialize($person, 'json');
         // $json contains {"customer_name":"Jane Doe", ...}
 
-.. seealso::
+When deserializing, the data must use the serialized name (``customer_name``
+in the example above) instead of the PHP property name (``name``). This applies
+to all name converters and to the type property of discriminator maps.
 
-    You can also create a custom name converter class. Read more about this
-    in :doc:`/serializer/custom_name_converter`.
+.. deprecated:: 8.2
+
+    Deserializing a property from its PHP name when a name converter maps it
+    to another key was deprecated in Symfony 8.2 and that key will be handled
+    as an :ref:`extra attribute <serializer-collecting-extra-attributes-errors>`
+    in Symfony 9.0.
+
+.. _serializer-name-per-group:
+
+Using a Different Name per Group
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``groups`` option of ``#[SerializedName]`` and ``#[SerializedPath]``
+    was introduced in Symfony 8.2.
+
+A property can use a different serialized name depending on the
+:ref:`serialization groups <serializer-groups-attribute>` used when
+serializing and deserializing. Repeat the ``#[SerializedName]`` attribute and
+pass the groups as its second argument:
+
+.. configuration-block::
+
+    .. code-block:: php-attributes
+
+        // src/Model/Person.php
+        namespace App\Model;
+
+        use Symfony\Component\Serializer\Attribute\SerializedName;
+
+        class Person
+        {
+            // used when none of the other declarations matches the current groups
+            #[SerializedName('customer_name')]
+            // used when the 'public-view' group is included in the current groups
+            #[SerializedName('name', ['public-view'])]
+            private string $name;
+
+            // ...
+        }
+
+    .. code-block:: yaml
+
+        # config/serializer/person.yaml
+        App\Model\Person:
+            attributes:
+                name:
+                    serialized:
+                        - name: customer_name
+                        - name: name
+                          groups: [public-view]
+
+    .. code-block:: xml
+
+        <!-- config/serializer/person.xml -->
+        <?xml version="1.0" encoding="UTF-8" ?>
+        <serializer xmlns="http://symfony.com/schema/dic/serializer-mapping"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:schemaLocation="http://symfony.com/schema/dic/serializer-mapping
+                https://symfony.com/schema/dic/serializer-mapping/serializer-mapping-1.0.xsd"
+        >
+            <class name="App\Model\Person">
+                <attribute name="name">
+                    <serialized name="customer_name"/>
+                    <serialized name="name">
+                        <group>public-view</group>
+                    </serialized>
+                </attribute>
+            </class>
+        </serializer>
+
+When the current groups match more than one declaration, the serializer uses
+the first one in declaration order (the order of the groups in the context
+doesn't matter).
+
+``#[SerializedPath]`` works the same way. In YAML and XML, use ``path``
+instead of ``name`` in the ``serialized`` entries.
 
 .. _using-camelized-method-names-for-underscored-attributes:
 
@@ -1259,34 +1608,18 @@ setting the ``name_converter`` setting to
             serializer:
                 name_converter: 'serializer.name_converter.camel_case_to_snake_case'
 
-    .. code-block:: xml
-
-        <!-- config/packages/serializer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:serializer
-                    name-converter="serializer.name_converter.camel_case_to_snake_case"
-                />
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/serializer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->serializer()
-                ->nameConverter('serializer.name_converter.camel_case_to_snake_case')
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'serializer' => [
+                    'name_converter' => 'serializer.name_converter.camel_case_to_snake_case',
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -1320,34 +1653,18 @@ setting the ``name_converter`` setting to
             serializer:
                 name_converter: 'serializer.name_converter.snake_case_to_camel_case'
 
-    .. code-block:: xml
-
-        <!-- config/packages/serializer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:serializer
-                    name-converter="serializer.name_converter.snake_case_to_camel_case"
-                />
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/serializer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->serializer()
-                ->nameConverter('serializer.name_converter.snake_case_to_camel_case')
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'serializer' => [
+                    'name_converter' => 'serializer.name_converter.snake_case_to_camel_case',
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -1360,9 +1677,196 @@ setting the ``name_converter`` setting to
         ];
         $serializer = new Serializer($normalizers, $encoders);
 
-.. versionadded:: 7.2
+.. _serializer-custom-name-converters:
 
-    The snake_case to CamelCase converter was introduced in Symfony 7.2.
+Creating Custom Name Converters
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If none of the built-in name converters fits your needs, create your own. For
+example, consider the following class::
+
+    // src/Model/Company.php
+    namespace App\Model;
+
+    class Company
+    {
+        public function __construct(
+            public string $name,
+            public string $address,
+        ) {
+        }
+    }
+
+Its serialized form must prefix all attributes with ``org_``:
+
+.. code-block:: json
+
+    {"org_name": "Acme Inc.", "org_address": "123 Main Street, Big City"}
+
+A custom name converter can handle such cases::
+
+    // src/Serializer/OrgPrefixNameConverter.php
+    namespace App\Serializer;
+
+    use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
+
+    class OrgPrefixNameConverter implements NameConverterInterface
+    {
+        public function normalize(string $propertyName, ?string $class = null, ?string $format = null, array $context = []): string
+        {
+            // during normalization, add the prefix
+            return 'org_'.$propertyName;
+        }
+
+        public function denormalize(string $propertyName, ?string $class = null, ?string $format = null, array $context = []): string
+        {
+            // during denormalization, remove the prefix
+            return str_starts_with($propertyName, 'org_')
+                ? substr($propertyName, 4)
+                : $propertyName;
+        }
+    }
+
+Then, configure the serializer to use your name converter:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/serializer.yaml
+        framework:
+            serializer:
+                # pass the service ID of your name converter
+                name_converter: 'App\Serializer\OrgPrefixNameConverter'
+
+    .. code-block:: php
+
+        // config/packages/serializer.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Serializer\OrgPrefixNameConverter;
+
+        return App::config([
+            'framework' => [
+                'serializer' => [
+                    // pass the service ID of your name converter
+                    'name_converter' => OrgPrefixNameConverter::class,
+                ],
+            ],
+        ]);
+
+Now the serializer prefixes all attributes with ``org_``::
+
+    // ...
+    $company = new Company('Acme Inc.', '123 Main Street, Big City');
+
+    $json = $serializer->serialize($company, 'json');
+    // {"org_name":"Acme Inc.","org_address":"123 Main Street, Big City"}
+
+    $companyCopy = $serializer->deserialize($json, Company::class, 'json');
+    // $companyCopy contains the same data as $company
+
+.. _serializer-property-path:
+
+Serializing Properties of Related Objects
+-----------------------------------------
+
+Sometimes the serialized data needs a single property of a related object
+instead of the whole object. For example, the serialized person might include
+only the name of their company instead of the full company. In the YAML and XML
+mapping, use a :doc:`property path </components/property_access>` as the
+attribute name to do this.
+
+Consider a ``Person`` that belongs to a ``Company``::
+
+    // src/Model/Person.php
+    namespace App\Model;
+
+    class Person
+    {
+        private string $name;
+        private ?Company $company = null;
+
+        // ... getters and setters
+    }
+
+    // src/Model/Company.php
+    namespace App\Model;
+
+    class Company
+    {
+        private string $name;
+
+        // ... getters and setters
+    }
+
+Map the ``company?.name`` property path and give it a serialized name:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/serializer/person.yaml
+        App\Model\Person:
+            attributes:
+                name:
+                    groups: ['public-view']
+                # the "?" returns null when the person has no company
+                company?.name:
+                    # without serialized_name, the key is "company?.name"
+                    serialized_name: company_name
+                    groups: ['public-view']
+
+    .. code-block:: xml
+
+        <!-- config/serializer/person.xml -->
+        <?xml version="1.0" encoding="UTF-8" ?>
+        <serializer xmlns="http://symfony.com/schema/dic/serializer-mapping"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:schemaLocation="http://symfony.com/schema/dic/serializer-mapping
+                https://symfony.com/schema/dic/serializer-mapping/serializer-mapping-1.0.xsd"
+        >
+            <class name="App\Model\Person">
+                <attribute name="name">
+                    <group>public-view</group>
+                </attribute>
+                <!-- the "?" returns null when the person has no company;
+                     without serialized-name, the key is "company?.name" -->
+                <attribute name="company?.name" serialized-name="company_name">
+                    <group>public-view</group>
+                </attribute>
+            </class>
+        </serializer>
+
+The name of the company now appears at the root of the serialized person::
+
+    // property paths are only serialized when using groups
+    $json = $serializer->serialize($person, 'json', [
+        'groups' => 'public-view',
+    ]);
+    // $json contains {"name":"Jane Doe","company_name":"Acme Inc."}
+    // when the person has no company: {"name":"John Doe","company_name":null}
+
+You must use :ref:`groups <serializer-groups-attribute>`, as in the example
+above. Without groups, the serializer only looks at the properties and getters
+of the object, so ``company_name`` doesn't appear in the result.
+
+Property paths only work with the
+:class:`Symfony\\Component\\Serializer\\Normalizer\\ObjectNormalizer`, which
+is the normalizer that Symfony uses by default for objects. They can't be
+defined with PHP attributes; instead, add a getter that returns the value (e.g.
+``getCompanyName()``) and :ref:`rename it <serializer-name-conversion>` with
+``#[SerializedName]``.
+
+.. warning::
+
+    When deserializing, the related object must already exist (e.g. when
+    :ref:`deserializing into an existing object
+    <serializer-populate-existing-object>`) because the serializer doesn't
+    create it. Otherwise, ``company?.name`` is
+    ignored and ``company.name`` (without ``?``) throws an exception. The value
+    is also written as is, without denormalizing it (e.g. a date string isn't
+    turned into a ``DateTimeImmutable`` object).
 
 .. _serializer-built-in-normalizers:
 
@@ -1412,14 +1916,6 @@ normalizers (in order of priority):
     context option ``DateTimeNormalizer::CAST_KEY`` to ``int`` or
     ``float``.
 
-    .. versionadded:: 7.1
-
-        The ``DateTimeNormalizer::CAST_KEY`` context option was introduced in Symfony 7.1.
-
-    .. versionadded:: 7.4
-
-        The ``DateTimeNormalizer::FORCE_TIMEZONE_KEY`` context option was introduced in Symfony 7.4.
-
 :class:`Symfony\\Component\\Serializer\\Normalizer\\ConstraintViolationListNormalizer`
     This normalizer converts objects that implement
     :class:`Symfony\\Component\\Validator\\ConstraintViolationListInterface`
@@ -1458,10 +1954,6 @@ normalizers (in order of priority):
 :class:`Symfony\\Component\\Serializer\\Normalizer\\NumberNormalizer`
     This normalizer converts between :phpclass:`BcMath\\Number` or :phpclass:`GMP` objects and
     strings or integers.
-
-.. versionadded:: 7.3
-
-    The ``NumberNormalizer`` was introduced in Symfony 7.3.
 
 :class:`Symfony\\Component\\Serializer\\Normalizer\\DataUriNormalizer`
     This normalizer converts between :phpclass:`SplFileInfo` objects and a
@@ -1531,9 +2023,43 @@ normalizers (in order of priority):
     transforming the first letter to lowercase (e.g. ``getFirstName()`` ->
     ``firstName``).
 
-    .. versionadded:: 7.4
+    If the methods of a property don't follow these naming conventions, you
+    can define them explicitly using the
+    :ref:`#[WithAccessors] attribute <property-info-with-accessors>` from the
+    PropertyInfo component::
 
-        Support for the ``can`` prefix was introduced in Symfony 7.4.
+        use Symfony\Component\PropertyInfo\Attribute\WithAccessors;
+
+        class Person
+        {
+            #[WithAccessors(getter: 'retrieveName', setter: 'renameTo')]
+            private string $name = '';
+
+            public function retrieveName(): string
+            {
+                return $this->name;
+            }
+
+            public function renameTo(string $name): void
+            {
+                $this->name = $name;
+            }
+        }
+
+        $person = new Person();
+        $person->renameTo('Jane');
+
+        // the retrieveName() method is used to get the value of the property
+        $serializer->serialize($person, 'json'); // {"name":"Jane"}
+
+        // the renameTo() method is used to set the value of the property
+        $person = $serializer->deserialize('{"name":"John"}', Person::class, 'json');
+        $person->retrieveName(); // 'John'
+
+    .. versionadded:: 8.2
+
+        Support for the ``#[WithAccessors]`` attribute was introduced in
+        Symfony 8.2.
 
     During denormalization, it supports using the constructor as well as
     the discovered methods.
@@ -1570,28 +2096,6 @@ like:
                     # register the normalizer with a high priority (called earlier)
                     - { name: 'serializer.normalizer', priority: 500 }
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <!-- ... -->
-
-                <!-- if you're using autoconfigure, the tag will be automatically applied -->
-                <service id="Symfony\Component\Serializer\Normalizer\CustomNormalizer">
-                    <!-- register the normalizer with a high priority (called earlier) -->
-                    <tag name="serializer.normalizer"
-                        priority="500"
-                    />
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -1599,17 +2103,17 @@ like:
 
         use Symfony\Component\Serializer\Normalizer\CustomNormalizer;
 
-        return function(ContainerConfigurator $container) {
-            // ...
-
-            // if you're using autoconfigure, the tag will be automatically applied
-            $services->set(CustomNormalizer::class)
-                // register the normalizer with a high priority (called earlier)
-                ->tag('serializer.normalizer', [
-                    'priority' => 500,
-                ])
-            ;
-        };
+        return App::config([
+            'services' => [
+                // if you're using autoconfigure, the tag will be automatically applied
+                CustomNormalizer::class => [
+                    'tags' => [
+                        // register the normalizer with a high priority (called earlier)
+                        ['serializer.normalizer' => ['priority' => 500]],
+                    ],
+                ],
+            ],
+        ]);
 
 :class:`Symfony\\Component\\Serializer\\Normalizer\\CustomNormalizer`
     This normalizer calls a method on the PHP object when normalizing. The
@@ -1654,12 +2158,10 @@ like:
             PropertyNormalizer::NORMALIZE_VISIBILITY => PropertyNormalizer::NORMALIZE_PUBLIC | PropertyNormalizer::NORMALIZE_PROTECTED,
         ]);
 
+.. _serializer-named-serializers:
+
 Named Serializers
 -----------------
-
-.. versionadded:: 7.2
-
-    Named serializers were introduced in Symfony 7.2.
 
 Sometimes, you may need multiple configurations for the serializer, such as
 different default contexts, name converters, or sets of normalizers and encoders,
@@ -1685,62 +2187,35 @@ the ``named_serializers`` option:
                         default_context:
                             enable_max_depth: false
 
-    .. code-block:: xml
-
-        <!-- config/packages/serializer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:serializer>
-
-                    <framework:named-serializer
-                        name="api_client1"
-                        name-converter="serializer.name_converter.camel_case_to_snake_case"
-                    >
-                        <framework:default-context>
-                            <framework:enable_max_depth>true</framework:enable_max_depth>
-                        </framework:default-context>
-                    </framework:named-serializer>
-
-                    <framework:named-serializer name="api_client2">
-                        <framework:default-context>
-                            <framework:enable_max_depth>false</framework:enable_max_depth>
-                        </framework:default-context>
-                    </framework:named-serializer>
-
-                </framework:serializer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/serializer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->serializer()
-                ->namedSerializer('api_client1')
-                    ->nameConverter('serializer.name_converter.camel_case_to_snake_case')
-                    ->defaultContext([
-                        'enable_max_depth' => true,
-                    ])
-            ;
-            $framework->serializer()
-                ->namedSerializer('api_client2')
-                    ->defaultContext([
-                        'enable_max_depth' => false,
-                    ])
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'serializer' => [
+                    'named_serializers' => [
+                        'api_client1' => [
+                            'name_converter' => 'serializer.name_converter.camel_case_to_snake_case',
+                            'default_context' => [
+                                'enable_max_depth' => true,
+                            ],
+                        ],
+                        'api_client2' => [
+                            'default_context' => [
+                                'enable_max_depth' => false,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
-You can inject these different serializer instances
-using :ref:`named aliases <autowiring-multiple-implementations-same-type>`::
+Each named serializer is registered as a service whose ID is ``serializer.``
+followed by its name (e.g. ``serializer.api_client1``). You can inject these
+different serializer instances using
+:ref:`named aliases <autowiring-multiple-implementations-same-type>`::
 
     namespace App\Controller;
 
@@ -1783,32 +2258,6 @@ or :ref:`serializer.encoder <reference-dic-tags-serializer-encoder>` tags:
                     # add this normalizer to all serializers, including the default one
                     - serializer.normalizer: { serializer: '*' }
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <!-- ... -->
-
-                <service id="Symfony\Component\Serializer\Normalizer\CustomNormalizer">
-                    <!-- add this normalizer only to a specific named serializer -->
-                    <tag name="serializer.normalizer" serializer="api_client1"/>
-
-                    <!-- add this normalizer to several named serializers -->
-                    <tag name="serializer.normalizer" serializer="api_client1"/>
-                    <tag name="serializer.normalizer" serializer="api_client2"/>
-
-                    <!-- add this normalizer to all serializers, including the default one -->
-                    <tag name="serializer.normalizer" serializer="*"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -1816,25 +2265,22 @@ or :ref:`serializer.encoder <reference-dic-tags-serializer-encoder>` tags:
 
         use Symfony\Component\Serializer\Normalizer\CustomNormalizer;
 
-        return function(ContainerConfigurator $container) {
-            // ...
-
-            $services->set(CustomNormalizer::class)
-                // add this normalizer only to a specific named serializer
-                ->tag('serializer.normalizer', ['serializer' => 'api_client1'])
-                // add this normalizer to several named serializers
-                ->tag('serializer.normalizer', ['serializer' => ['api_client1', 'api_client2']])
-                // add this normalizer to all serializers, including the default one
-                ->tag('serializer.normalizer', ['serializer' => '*'])
-            ;
-        };
-
-.. versionadded:: 7.3
-
-    Before Symfony 7.3, named serializer normalizers were added automatically
-    to the default serializer, so you had to set their ``autoconfigure``
-    option to ``false`` to disable them. As of Symfony 7.3, they are no longer
-    registered by default.
+        return App::config([
+            'services' => [
+                CustomNormalizer::class => [
+                    // prevent this normalizer from being automatically added to the default serializer
+                    'autoconfigure' => false,
+                    'tags' => [
+                        // add this normalizer only to a specific named serializer
+                        ['serializer.normalizer' => ['serializer' => 'api_client1']],
+                        // add this normalizer to several named serializers
+                        ['serializer.normalizer' => ['serializer' => ['api_client1', 'api_client2']]],
+                        // add this normalizer to all serializers, including the default one
+                        ['serializer.normalizer' => ['serializer' => '*']],
+                    ],
+                ],
+            ],
+        ]);
 
 When the ``serializer`` attribute is not set, the service is registered only with
 the default serializer.
@@ -1863,42 +2309,23 @@ named serializer by setting the ``include_built_in_normalizers`` and
                         include_built_in_normalizers: false
                         include_built_in_encoders: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/serializer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:serializer>
-
-                    <framework:named-serializer
-                        name="api_client1"
-                        include-built-in-normalizers="false"
-                        include-built-in-encoders="true"
-                    />
-
-                </framework:serializer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/serializer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->serializer()
-                ->namedSerializer('api_client1')
-                    ->includeBuiltInNormalizers(false)
-                    ->includeBuiltInEncoders(true)
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'serializer' => [
+                    'named_serializers' => [
+                        'api_client1' => [
+                            'include_built_in_normalizers' => false,
+                            'include_built_in_encoders' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Debugging the Serializer
 ------------------------
@@ -2246,6 +2673,8 @@ property. This can be used instead of
 Advanced Deserialization
 ------------------------
 
+.. _serializer-require-all-properties:
+
 Require all Properties
 ~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2288,7 +2717,7 @@ at once, and to get the object partially denormalized::
         $violations = new ConstraintViolationList();
 
         /** @var NotNormalizableValueException $exception */
-        foreach ($e->getErrors() as $exception) {
+        foreach ($e->getNotNormalizableValueErrors() as $exception) {
             $message = sprintf('The type must be one of "%s" ("%s" given).', implode(', ', $exception->getExpectedTypes()), $exception->getCurrentType());
             $parameters = [];
             if ($exception->canUseMessageForUser()) {
@@ -2303,6 +2732,111 @@ at once, and to get the object partially denormalized::
 The ``#[MapRequestPayload]`` and ``#[MapQueryString]``
 :ref:`controller attributes <controller-mapping-request-payload>` already
 collect these errors and return them as a validation error response.
+
+.. deprecated:: 8.1
+
+    The ``PartialDenormalizationException::getErrors()`` method is deprecated since
+    Symfony 8.1. Use ``getNotNormalizableValueErrors()`` instead.
+
+.. _serializer-collecting-extra-attributes-errors:
+
+Collecting Extra Attributes Errors While Denormalizing
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.1
+
+    The ``DenormalizerInterface::COLLECT_EXTRA_ATTRIBUTES_ERRORS`` context option
+    was introduced in Symfony 8.1.
+
+When ``allow_extra_attributes`` is set to ``false``, denormalizing a payload that
+contains unknown attributes throws an
+:class:`Symfony\\Component\\Serializer\\Exception\\ExtraAttributesException` as soon as
+the first object with extra attributes is found. If the payload contains nested
+objects, the extra attributes of those nested objects are never reported.
+
+Use the ``COLLECT_EXTRA_ATTRIBUTES_ERRORS`` option to collect all the extra
+attributes at once, and to get the object partially denormalized::
+
+    try {
+        $person = $serializer->deserialize($jsonString, Person::class, 'json', [
+            AbstractNormalizer::ALLOW_EXTRA_ATTRIBUTES => false,
+            DenormalizerInterface::COLLECT_EXTRA_ATTRIBUTES_ERRORS => true,
+        ]);
+    } catch (PartialDenormalizationException $e) {
+        $violations = new ConstraintViolationList();
+
+        if (null !== $extraAttributesError = $e->getExtraAttributesError()) {
+            foreach ($extraAttributesError->getExtraAttributes() as $extraAttribute) {
+                $violations->add(new ConstraintViolation('This attribute is not allowed.', '', [], null, $extraAttribute, null));
+            }
+        }
+
+        // ... return violation list to the user
+    }
+
+The ``getExtraAttributesError()`` method returns a single ``ExtraAttributesException``
+containing all the unexpected attributes found in the payload, or ``null`` if there
+were none. Each attribute is reported using its full path in the payload (e.g.
+``address.unknownField`` or ``phones[0].unknownField``).
+
+You can combine this option with ``COLLECT_DENORMALIZATION_ERRORS`` to report both
+type errors and extra attributes. Both are available in the same
+``PartialDenormalizationException``::
+
+    $person = $serializer->deserialize($jsonString, Person::class, 'json', [
+        AbstractNormalizer::ALLOW_EXTRA_ATTRIBUTES => false,
+        DenormalizerInterface::COLLECT_DENORMALIZATION_ERRORS => true,
+        DenormalizerInterface::COLLECT_EXTRA_ATTRIBUTES_ERRORS => true,
+    ]);
+
+.. _serializer-skip-invalid-attributes:
+
+Skipping Invalid Attributes While Denormalizing
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``AbstractNormalizer::SKIP_INVALID_ATTRIBUTES`` context option was
+    introduced in Symfony 8.2.
+
+By default, a single value that can't be denormalized (e.g. a string that isn't
+a number for an ``int`` property) makes the whole denormalization fail, even
+when the class defines a default value for that attribute. Set the
+``AbstractNormalizer::SKIP_INVALID_ATTRIBUTES`` context option to ``true`` to
+handle those attributes as if they were missing from the input::
+
+    use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+
+    class SearchQuery
+    {
+        public function __construct(
+            public int $page = 1,
+            public string $sort = 'date',
+        ) {
+        }
+    }
+
+    // ...
+    $data = ['page' => 'last', 'sort' => 'price'];
+    $query = $serializer->denormalize($data, SearchQuery::class, null, [
+        AbstractNormalizer::SKIP_INVALID_ATTRIBUTES => true,
+    ]);
+    // $query->page is 1 (its default value) and $query->sort is 'price'
+
+A skipped constructor argument gets the same value as a missing one: the value
+defined in the ``default_constructor_arguments``
+:ref:`context option <serializer-default-constructor-arguments>`, then its
+default value and then ``null`` if it's nullable (unless
+:ref:`all properties are required <serializer-require-all-properties>`). If none
+of them applies, the denormalization fails as if the argument were missing.
+
+Other skipped attributes aren't set, so they keep the value assigned by the
+constructor (or stay uninitialized). Invalid items of a variadic constructor
+argument are removed from the list.
+
+When combined with ``COLLECT_DENORMALIZATION_ERRORS``, skipped attributes aren't
+reported as errors, but all other errors (e.g. missing constructor arguments)
+are still collected.
 
 .. _serializer-populate-existing-object:
 
@@ -2534,9 +3068,249 @@ Now it deserializes like this:
         $invoiceLine = $serializer->deserialize('{"invoiceItem":{...},...}', InvoiceLine::class, 'json');
         // $invoiceLine contains new InvoiceLine(new Product(...))
 
-.. versionadded:: 7.3
+Preserving Discriminator Aliases When Serializing
+.................................................
 
-    The ``defaultType`` parameter was added in Symfony 7.3.
+.. versionadded:: 8.2
+
+    Support for reading the discriminator property value when several discriminator
+    map entries point to the same class was introduced in Symfony 8.2.
+
+Several discriminator map entries can point to the same class. This is useful
+when your API accepts legacy type names or aliases for the same model:
+
+ .. configuration-block::
+
+    .. code-block:: php-attributes
+
+        // src/Model/InvoiceItemInterface.php
+        namespace App\Model;
+
+        use Symfony\Component\Serializer\Attribute\DiscriminatorMap;
+
+        #[DiscriminatorMap(
+            typeProperty: 'type',
+            mapping: [
+                'product' => Product::class,
+                'legacy_product' => Product::class,
+                'shipping' => Shipping::class,
+            ],
+        )]
+        interface InvoiceItemInterface
+        {
+            // ...
+        }
+
+    .. code-block:: yaml
+
+        App\Model\InvoiceItemInterface:
+            discriminator_map:
+                type_property: type
+                mapping:
+                    product: 'App\Model\Product'
+                    legacy_product: 'App\Model\Product'
+                    shipping: 'App\Model\Shipping'
+
+    .. code-block:: xml
+
+        <?xml version="1.0" encoding="UTF-8" ?>
+        <serializer xmlns="http://symfony.com/schema/dic/serializer-mapping"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:schemaLocation="http://symfony.com/schema/dic/serializer-mapping
+                https://symfony.com/schema/dic/serializer-mapping/serializer-mapping-1.0.xsd"
+        >
+            <class name="App\Model\InvoiceItemInterface">
+                <discriminator-map type-property="type">
+                    <mapping type="product" class="App\Model\Product"/>
+                    <mapping type="legacy_product" class="App\Model\Product"/>
+                    <mapping type="shipping" class="App\Model\Shipping"/>
+                </discriminator-map>
+            </class>
+        </serializer>
+
+When serializing an object whose class appears more than once in the mapping,
+the serializer reads the ``type`` property of the object and uses its value
+when it matches one of the entries mapped to the object's class::
+
+    // src/Model/Product.php
+    namespace App\Model;
+
+    class Product implements InvoiceItemInterface
+    {
+        public string $type = 'legacy_product';
+
+        // ...
+    }
+
+.. code-block:: php
+
+    $jsonString = $serializer->serialize(new Product(), 'json');
+    // $jsonString contains {"type":"legacy_product",...}
+
+If the discriminator property is not initialized or contains a value that is
+not present in the mapping, the serializer falls back to the first entry
+declared for the object's class. The discriminator property can also be a
+backed enum, in which case the serializer uses the enum case's value.
+
+.. _serializer-extensible-discriminator-map:
+
+Extending a Discriminator Map from Child Classes
+................................................
+
+.. versionadded:: 8.2
+
+    The ``#[DiscriminatorMapType]`` attribute was introduced in Symfony 8.2.
+
+The previous examples list all the classes of the discriminator map in its
+``mapping`` option. This doesn't work when those classes aren't known in advance
+(e.g. in a bundle that lets applications define their own invoice item types).
+In those cases, omit the ``mapping`` option of ``#[DiscriminatorMap]``::
+
+    // src/Model/InvoiceItemInterface.php
+    namespace App\Model;
+
+    use Symfony\Component\Serializer\Attribute\DiscriminatorMap;
+
+    #[DiscriminatorMap(typeProperty: 'type')]
+    interface InvoiceItemInterface
+    {
+        // ...
+    }
+
+Then, add the ``#[DiscriminatorMapType]`` attribute to each class that must be
+part of the map::
+
+    // src/Model/Product.php
+    namespace App\Model;
+
+    use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
+
+    // the first argument is the type name of this class in the map and the
+    // second one is the class or interface that declares the map
+    #[DiscriminatorMapType('product', InvoiceItemInterface::class)]
+    class Product implements InvoiceItemInterface
+    {
+        // ...
+    }
+
+This attribute is repeatable, so a class can add itself to several maps (e.g.
+one for each interface it implements). The types added this way are merged
+with the types defined in the ``mapping`` option (if any), no matter if the map
+is defined with attributes, YAML or XML. The ``defaultType`` option can also
+refer to any of these added types.
+
+In Symfony applications, these classes are found when compiling the container,
+so they must be in a directory loaded as services and not excluded from it
+(see :ref:`serializer-compile-time-attribute-metadata`). When using the
+Serializer component in other PHP applications, pass the list of added types
+as the third argument of the attribute loader::
+
+    use App\Model\InvoiceItemInterface;
+    use App\Model\Product;
+    use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
+
+    // keys are the classes or interfaces declaring the maps; values are
+    // the types added to each map and the classes they point to
+    $discriminatorMapTypes = [
+        InvoiceItemInterface::class => ['product' => Product::class],
+    ];
+    $loader = new AttributeLoader(true, [], $discriminatorMapTypes);
+
+.. _serializer-generic-types:
+
+Deserializing Generic Types
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    Support for generic types during deserialization was introduced in
+    Symfony 8.2.
+
+Some classes hold values whose type changes from one usage to another, such as
+a paginated result or a wrapper around an API response. These classes use a
+``@template`` tag to declare a placeholder for that type::
+
+    // src/Model/Page.php
+    namespace App\Model;
+
+    /**
+     * @template T
+     */
+    class Page
+    {
+        /** @var list<T> */
+        public array $items = [];
+
+        public int $total = 0;
+    }
+
+Serializing these objects needs no extra configuration, because the serializer
+reads the type from the values themselves. Deserializing them does: the decoded
+data only contains arrays, so the serializer must know which class ``T`` stands
+for. Declare it in the PHPDoc of the property that holds the object::
+
+    // src/Model/Catalog.php
+    namespace App\Model;
+
+    class Catalog
+    {
+        /** @var Page<Product> */
+        public Page $products;
+    }
+
+The serializer then replaces ``T`` with ``Product`` in every property of
+``Page``::
+
+    $jsonData = '{"products":{"items":[{"name":"Wireless Mouse"}],"total":1}}';
+    $catalog = $serializer->deserialize($jsonData, Catalog::class, 'json');
+    // $catalog->products->items is a list of Product objects
+
+As with :ref:`array types <serializer-handling-arrays>`, the serializer reads
+generic types from PHPDoc, so you need to install the ``phpstan/phpdoc-parser``
+package.
+
+Templates are also resolved in nullable types, collections, unions and
+constructor arguments. Generic types can also be nested and can declare several
+templates::
+
+    // src/Model/Catalog.php
+    namespace App\Model;
+
+    class Catalog
+    {
+        // ...
+
+        /** @var ?Page<Product> */
+        public ?Page $discountedProducts = null;
+
+        /** @var list<Page<Product>> */
+        public array $archivedPages = [];
+
+        /** @var Page<Page<Product>> */
+        public Page $pagedProducts;
+
+        // Pair declares two templates (@template K and @template V)
+        /** @var Pair<Product, Customer> */
+        public Pair $bestSeller;
+    }
+
+When a property doesn't give a type for some template (e.g. ``Pair<Product>``
+or ``public Page $products;``), that template keeps the bound of its
+``@template`` tag (e.g. ``@template T of Product``). If the tag doesn't declare
+a bound, the serializer keeps the data as an array.
+
+The serializer can't resolve templates in these cases:
+
+* A class that binds the templates of its parent with ``@extends``, as in
+  ``/** @extends Page<Product> */ class ProductPage extends Page {}``. Declare
+  the generic type on the property instead.
+* Templates declared by the class that a
+  :ref:`discriminator map <serializer_interfaces-and-abstract-classes>` resolves
+  to. The property only gives types for the templates of its declared class, so
+  the templates added by the mapped class keep their bound.
+* The class passed to ``deserialize()``, because a class name can't include
+  generic types. Deserialize a wrapper class that declares the generic type on
+  one of its properties instead.
 
 .. _serializer-unwrapping-denormalizer:
 
@@ -2559,6 +3333,8 @@ and "unwrap" the input data::
 
 The ``unwrap_path`` is a :ref:`property path <property-access-reading-arrays>`
 of the PropertyAccess component, applied on the denormalized array.
+
+.. _serializer-default-constructor-arguments:
 
 Handling Constructor Arguments
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2584,6 +3360,8 @@ define default values for the missing parameters::
     ]);
     // $person is Person(name: 'Jane Doe', age: 39, sportsperson: true);
 
+.. _serializer-recursive-denormalization-type-safety:
+
 Recursive Denormalization and Type Safety
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2596,12 +3374,39 @@ will be thrown. The type enforcement of the properties can be disabled by
 setting the serializer context option
 ``ObjectNormalizer::DISABLE_TYPE_ENFORCEMENT`` to ``true``.
 
+Converting Scalar Types During Denormalization
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.1
+
+    The ``AbstractObjectNormalizer::ENABLE_TYPE_CONVERSION`` context option
+    was introduced in Symfony 8.1.
+
+Some formats encode every value as a string (XML, CSV, HTTP query strings,
+etc.). When deserializing payloads coming from these formats, the normalizer can
+cast string values to the scalar type expected by the target property (``int``,
+``float`` or ``bool``) instead of failing with an ``UnexpectedValueException``
+(see :ref:`the previous section <serializer-recursive-denormalization-type-safety>`).
+
+This conversion is enabled by default for the ``xml`` and ``csv`` formats. For
+any other format whose decoded data contains string-encoded scalars, enable it
+through the ``AbstractObjectNormalizer::ENABLE_TYPE_CONVERSION`` context option::
+
+    use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
+    // ...
+
+    $data = ['age' => '39', 'sportsperson' => '1'];
+    $person = $serializer->denormalize($data, Person::class, context: [
+        AbstractObjectNormalizer::ENABLE_TYPE_CONVERSION => true,
+    ]);
+    // $person->age is 39 (int), $person->sportsperson is true (bool)
+
+Set the option to ``false`` to disable the conversion, even for the ``xml``
+and ``csv`` formats. This option is also available through the
+:ref:`context builders <serializer-using-context-builders>`.
+
 Handling Boolean Values
 ~~~~~~~~~~~~~~~~~~~~~~~
-
-.. versionadded:: 7.1
-
-    The ``AbstractNormalizer::FILTER_BOOL`` context option was introduced in Symfony 7.1.
 
 PHP considers many different values as true or false. For example, the
 strings ``true``, ``1``, and ``yes`` are considered true, while
@@ -2674,25 +3479,18 @@ Otherwise, a ``MappingException`` is thrown during container compilation.
 You can use any serialization attribute on the source class properties, including
 ``#[Groups]``, ``#[SerializedName]``, ``#[MaxDepth]``, ``#[Ignore]``, and others.
 
-.. versionadded:: 7.4
-
-    The ``#[ExtendsSerializationFor]`` attribute was introduced in Symfony 7.4.
+.. _serializer-compile-time-attribute-metadata:
 
 Compile-Time Attribute Metadata
 ...............................
 
-.. versionadded:: 7.4
-
-    Compile-time discovery of classes using serializer attributes was introduced
-    in Symfony 7.4.
-
 When using the Symfony framework with :ref:`autoconfiguration <services-autoconfigure>`,
 classes that use serializer attributes (such as ``#[Groups]``,
 ``#[SerializedName]``, ``#[MaxDepth]``, ``#[Ignore]``, ``#[Context]``,
-``#[SerializedPath]`` or ``#[DiscriminatorMap]``) are automatically discovered
-at compile time. This allows the attribute loader to only process the classes
-that are known to have serializer attributes, improving performance in
-production.
+``#[SerializedPath]``, ``#[DiscriminatorMap]`` or ``#[DiscriminatorMapType]``)
+are automatically discovered at compile time. This allows the attribute loader
+to only process the classes that are known to have serializer attributes,
+improving performance in production.
 
 If you need to explicitly register a class that uses serializer attributes
 (e.g. from a third-party library that is not part of your service
@@ -2707,11 +3505,6 @@ definitions), tag it with ``serializer.attribute_metadata`` and
             tags:
                 - { name: container.excluded }
                 - { name: serializer.attribute_metadata }
-
-.. deprecated:: 7.4
-
-    The ``ClassMetadataFactoryCompiler`` class is deprecated in Symfony 7.4
-    in favor of compile-time attribute metadata discovery.
 
 .. _serializer-enabling-metadata-cache:
 

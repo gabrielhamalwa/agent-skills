@@ -35,6 +35,7 @@ Topics
     html_sanitizer
     http_cache
     http_client
+    key_management
     lock
     logging
     mailer
@@ -54,6 +55,7 @@ Topics
     service_container
     testing
     translation
+    tui
     validation
     web_link
     webhook

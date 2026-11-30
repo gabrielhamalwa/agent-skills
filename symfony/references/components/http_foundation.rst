@@ -121,37 +121,6 @@ methods to retrieve and update their data:
 :method:`Symfony\\Component\\HttpFoundation\\ParameterBag::remove`
     Removes a parameter.
 
-The :class:`Symfony\\Component\\HttpFoundation\\ParameterBag` instance also
-has some methods to filter the input values:
-
-:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getAlpha`
-    Returns the alphabetic characters of the parameter value;
-
-:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getAlnum`
-    Returns the alphabetic characters and digits of the parameter value;
-
-:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getBoolean`
-    Returns the parameter value converted to a boolean;
-
-:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getDigits`
-    Returns the digits of the parameter value;
-
-:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getInt`
-    Returns the parameter value converted to an integer;
-
-:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getEnum`
-    Returns the parameter value converted to a PHP enum;
-
-:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getString`
-    Returns the parameter value as a string;
-
-:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::filter`
-    Filters the parameter by using the PHP :phpfunction:`filter_var` function.
-    If invalid values are found, a
-    :class:`Symfony\\Component\\HttpKernel\\Exception\\BadRequestHttpException`
-    is thrown. The ``FILTER_NULL_ON_FAILURE`` flag can be used to ignore invalid
-    values.
-
 All getters take up to two arguments: the first one is the parameter name
 and the second one is the default value to return if the parameter does not
 exist::
@@ -218,6 +187,77 @@ wrapping this data::
 In Symfony applications, you can also
 :ref:`map the request payload to an object <controller-mapping-request-payload>`
 and validate it.
+
+Filtering Request Data
+~~~~~~~~~~~~~~~~~~~~~~
+
+The :class:`Symfony\\Component\\HttpFoundation\\ParameterBag` instance also
+has some methods to filter the input values:
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getAlpha`
+    Returns the alphabetic characters of the parameter value;
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getAlnum`
+    Returns the alphabetic characters and digits of the parameter value;
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getBoolean`
+    Returns the parameter value converted to a boolean;
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getDigits`
+    Returns the digits of the parameter value;
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getInt`
+    Returns the parameter value converted to an integer;
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getEnum`
+    Returns the parameter value converted to a PHP enum;
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::getString`
+    Returns the parameter value as a string;
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::filter`
+    Filters the parameter by using the PHP :phpfunction:`filter_var` function.
+    If invalid values are found, a
+    :class:`Symfony\\Component\\HttpKernel\\Exception\\BadRequestHttpException`
+    is thrown. The ``FILTER_NULL_ON_FAILURE`` flag can be used to ignore invalid
+    values.
+
+:method:`Symfony\\Component\\HttpFoundation\\ParameterBag::filterCallback`
+    Filters the parameter through a callback.
+
+Use the ``filterCallback()`` method to filter a parameter value with your own
+callback, which must be a ``Closure`` (e.g. created with PHP's first-class
+callable syntax)::
+
+    // the query string is '?name=jane'
+
+    $request->query->filterCallback('name', strtoupper(...));
+    // returns 'JANE'
+
+    // the optional third argument is the default value (also passed through the callback)
+    $request->query->filterCallback('this-key-does-not-exist', strtoupper(...), 'anonymous');
+    // returns 'ANONYMOUS'
+
+Filtering uses the PHP :phpfunction:`filter_var` function, so returning ``null``
+from the callback counts as a failure::
+
+    $request->query->filterCallback('name', fn () => null);
+    // throws a BadRequestException
+
+    $request->query->filterCallback('name', fn () => null, null, \FILTER_NULL_ON_FAILURE);
+    // returns null instead of throwing an exception
+
+Pass the ``FILTER_REQUIRE_ARRAY`` flag to filter array values; each entry goes
+through the callback::
+
+    // the query string is '?tags[]=a&tags[]=b'
+
+    $request->query->filterCallback('tags', strtoupper(...), null, \FILTER_REQUIRE_ARRAY);
+    // returns ['A', 'B']
+
+.. versionadded:: 8.2
+
+    The ``filterCallback()`` method was introduced in Symfony 8.2.
 
 Identifying a Request
 ~~~~~~~~~~~~~~~~~~~~~
@@ -380,11 +420,6 @@ anonymized depending on the IP address format::
     $anonymousIpv6 = IpUtils::anonymize($ipv6, 3, 10);
     // $anonymousIpv6 = '2a01:198:603::'
 
-.. versionadded:: 7.2
-
-    The ``v4Bytes`` and ``v6Bytes`` parameters of the ``anonymize()`` method
-    were introduced in Symfony 7.2.
-
 Check If an IP Belongs to a CIDR Subnet
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -419,6 +454,54 @@ use the ``isPrivateIp()`` method from the
     $ipv6 = '2a01:198:603:10:396e:4789:8e99:890f';
     $isPrivate = IpUtils::isPrivateIp($ipv6);
     // $isPrivate = false
+
+The list of private subnets is defined in the ``PRIVATE_SUBNETS`` constant of
+the :class:`Symfony\\Component\\HttpFoundation\\IpUtils` class. It's the same
+list used by the ``private_ranges`` value of the :doc:`trusted_proxies option </deployment/proxies>`:
+
+===================  ==========================================================
+Subnet               Description
+===================  ==========================================================
+``0.0.0.0/8``        Current network (RFC 5735)
+``10.0.0.0/8``       Private networks (RFC 1918)
+``100.64.0.0/10``    Shared address space for carrier-grade NAT (RFC 6598)
+``127.0.0.0/8``      Loopback (RFC 1700)
+``169.254.0.0/16``   Link-local (RFC 3927)
+``172.16.0.0/12``    Private networks (RFC 1918)
+``192.0.0.0/24``     IETF protocol assignments (RFC 6890)
+``192.0.2.0/24``     Documentation, TEST-NET-1 (RFC 5737)
+``192.88.99.0/24``   6to4 relay anycast, deprecated (RFC 7526)
+``192.168.0.0/16``   Private networks (RFC 1918)
+``198.18.0.0/15``    Benchmarking (RFC 2544)
+``198.51.100.0/24``  Documentation, TEST-NET-2 (RFC 5737)
+``203.0.113.0/24``   Documentation, TEST-NET-3 (RFC 5737)
+``224.0.0.0/4``      Multicast (RFC 5771)
+``240.0.0.0/4``      Reserved for future use (RFC 1112)
+``198.18.0.0/15``    Benchmarking (RFC 2544)
+``198.51.100.0/24``  Documentation, TEST-NET-2 (RFC 5737)
+``203.0.113.0/24``   Documentation, TEST-NET-3 (RFC 5737)
+``224.0.0.0/4``      Multicast (RFC 5771)
+``240.0.0.0/4``      Reserved for future use (RFC 1112)
+``::/128``           Unspecified address (RFC 4291)
+``::/96``            IPv4-compatible IPv6 addresses (RFC 4291, section 2.5.5.1)
+``::1/128``          Loopback (RFC 4291)
+``::ffff:0:0/96``    IPv4-mapped IPv6 addresses (RFC 4291, section 2.5.5.2)
+``64:ff9b::/96``     NAT64 well-known prefix (RFC 6052)
+``64:ff9b:1::/48``   NAT64 local-use prefix (RFC 8215)
+``100::/64``         Discard prefix (RFC 6666)
+``2001::/32``        Teredo tunneling (RFC 4380)
+``2001:0002::/48``   Benchmarking (RFC 5180)
+``2001:db8::/32``    Documentation (RFC 3849)
+``2002::/16``        6to4 (RFC 3056)
+``fc00::/7``         Unique local addresses (RFC 4193)
+``fe80::/10``        Link-local addresses (RFC 4291)
+``ff00::/8``         Multicast (RFC 4291)
+===================  ==========================================================
+
+.. versionadded:: 8.2
+
+    The ``192.0.0.0/24``, ``192.88.99.0/24``, ``224.0.0.0/4``, ``100::/64`` and
+    ``ff00::/8`` ranges were introduced in Symfony 8.2.
 
 Matching a Request Against a Set of Rules
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -475,11 +558,6 @@ You can use them individually or combine them using the
     if ($matcher->matches($request)) {
         // ...
     }
-
-.. versionadded:: 7.1
-
-    The ``HeaderRequestMatcher`` and ``QueryParameterRequestMatcher`` were
-    introduced in Symfony 7.1.
 
 Accessing other Data
 ~~~~~~~~~~~~~~~~~~~~
@@ -718,6 +796,10 @@ To redirect the client to another URL, you can use the
 
     $response = new RedirectResponse('http://example.com/');
 
+.. seealso::
+
+    Read :ref:`how redirect responses are cached <controller-redirect-caching>`.
+
 .. _streaming-response:
 
 Streaming a Response
@@ -763,10 +845,6 @@ a PHP callable::
 
         // disables FastCGI buffering in nginx only for this response
         $response->headers->set('X-Accel-Buffering', 'no');
-
-.. versionadded:: 7.3
-
-    Support for using string iterables was introduced in Symfony 7.3.
 
 Streaming a JSON Response
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -876,10 +954,6 @@ Streaming Server-Sent Events
 The :class:`Symfony\\Component\\HttpFoundation\\EventStreamResponse` class
 allows you to implement `Server-Sent Events (SSE)`_, a standard for pushing
 real-time updates from the server to the client over HTTP.
-
-.. versionadded:: 7.3
-
-    The ``EventStreamResponse`` and ``ServerEvent`` classes were introduced in Symfony 7.3.
 
 Basic usage with a generator::
 
@@ -1025,11 +1099,6 @@ and that will be automatically deleted after the response is sent::
     $file->rewind();
 
     $response = new BinaryFileResponse($file);
-
-.. versionadded:: 7.1
-
-    The support for ``\SplTempFileObject`` in ``BinaryFileResponse``
-    was introduced in Symfony 7.1.
 
 If the size of the served file is unknown (e.g. because it's being generated dynamically,
 or because a PHP stream filter is registered on it, etc.), you can pass a ``Stream``

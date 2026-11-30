@@ -35,39 +35,23 @@ and ``signature_properties`` (explained below):
                         check_route: login_check
                         signature_properties: ['id']
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <firewall name="main">
-                    <login-link check-route="login_check">
-                        <signature-property>id</signature-property>
-                    </login-link>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->firewall('main')
-                ->loginLink()
-                    ->checkRoute('login_check')
-                    ->signatureProperties(['id'])
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'login_link' => [
+                            'check_route' => 'login_check',
+                            'signature_properties' => ['id'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 The ``signature_properties`` are used to create a signed URL. This must
 contain at least one property of your ``User`` object that uniquely
@@ -106,29 +90,14 @@ intercept requests to this route:
         login_check:
             path: /login_check
 
-    .. code-block:: xml
-
-        <!-- config/routes.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <routes xmlns="http://symfony.com/schema/routing"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/routing
-                https://symfony.com/schema/routing/routing-1.0.xsd">
-
-            <!-- ... -->
-            <route id="login_check" path="/login_check"/>
-        </routes>
-
     .. code-block:: php
 
         // config/routes.php
-        use App\Controller\DefaultController;
-        use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+        namespace Symfony\Component\Routing\Loader\Configurator;
 
-        return function (RoutingConfigurator $routes): void {
-            // ...
-            $routes->add('login_check', '/login_check');
-        };
+        return Routes::config([
+            'login_check' => ['path' => '/login_check'],
+        ]);
 
 2) Generate the Login Link
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -348,41 +317,24 @@ seconds). You can customize this using the ``lifetime`` option:
                         # lifetime in seconds
                         lifetime: 300
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <firewall name="main">
-                    <!-- lifetime: lifetime in seconds -->
-                    <login-link check-route="login_check"
-                        lifetime="300"
-                    />
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->firewall('main')
-                ->loginLink()
-                    ->checkRoute('login_check')
-                    // lifetime in seconds
-                    ->lifetime(300)
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'login_link' => [
+                            'check_route' => 'login_check',
+                            // lifetime in seconds
+                            'lifetime' => 300,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. tip::
 
@@ -433,40 +385,23 @@ You can add more properties to the ``hash`` by using the
                         check_route: login_check
                         signature_properties: [id, email]
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <firewall name="main">
-                    <login-link check-route="login_check">
-                        <signature-property>id</signature-property>
-                        <signature-property>email</signature-property>
-                    </login-link>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->firewall('main')
-                ->loginLink()
-                    ->checkRoute('login_check')
-                    ->signatureProperties(['id', 'email'])
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'login_link' => [
+                            'check_route' => 'login_check',
+                            'signature_properties' => ['id', 'email'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 The properties are fetched from the user object using the
 :doc:`PropertyAccess component </components/property_access>` (e.g. using
@@ -491,6 +426,39 @@ The properties are fetched from the user object using the
     ``requestLoginLink()`` controller, you can invalidate all login links
     whenever a user requests a new link.
 
+Signature properties can be **enum values** (both ``UnitEnum`` and backed enums).
+Changing the enum case automatically invalidates existing login links. A common
+use case is to invalidate all existing login links when a user's security-related
+state changes (for example after requesting a password reset).
+
+For example, you can include an enum value in the signature properties::
+
+    enum LoginState: string
+    {
+        case ACTIVE = 'active';
+        case PASSWORD_RESET = 'password_reset';
+    }
+
+    class User
+    {
+        private LoginState $loginState;
+
+
+        public function getLoginLinkSignatureProperties(): array
+        {
+            return [
+                'login_state' => $this->loginState,
+            ];
+        }
+    }
+
+When the ``LoginState`` changes (e.g. from ``ACTIVE`` to ``PASSWORD_RESET``),
+all previously generated login links for that user become invalid automatically.
+
+.. versionadded:: 8.1
+
+    Support for enums in login links was introduced in Symfony 8.1.
+
 Configure a Maximum Use of a Link
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -514,47 +482,27 @@ cache. Enable this support by setting the ``max_uses`` option:
                         # optionally, configure the cache pool
                         #used_link_cache: 'cache.redis'
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <firewall name="main">
-                    <!-- max-uses: only allow the link to be used 3 times
-                         used-link-cache: optionally, configure the cache pool -->
-                    <login-link check-route="login_check"
-                        max-uses="3"
-                        used-link-cache="cache.redis"
-                    />
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->firewall('main')
-                ->loginLink()
-                    ->checkRoute('login_check')
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'login_link' => [
+                            'check_route' => 'login_check',
+                            // only allow the link to be used 3 times
+                            'max_uses' => 3,
 
-                    // only allow the link to be used 3 times
-                    ->maxUses(3)
-
-                    // optionally, configure the cache pool
-                    //->usedLinkCache('cache.redis')
-            ;
-        };
+                            // optionally, configure the cache pool
+                            // 'used_link_cache' => 'cache.redis',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Make sure there is enough space left in the cache; otherwise, invalid links
 can no longer be stored (so they become valid again). Expired invalid
@@ -589,41 +537,24 @@ the authenticator only handle HTTP POST methods:
                         check_post_only: true
                         max_uses: 1
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <firewall name="main">
-                    <login-link check-route="login_check"
-                        check-post-only="true"
-                        max-uses="1"
-                    />
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->firewall('main')
-                ->loginLink()
-                    ->checkRoute('login_check')
-                    ->checkPostOnly(true)
-                    ->maxUses(1)
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'login_link' => [
+                            'check_route' => 'login_check',
+                            'check_post_only' => true,
+                            'max_uses' => 1,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Then, use the ``check_route`` controller to render a page that lets the
 user create this POST request (e.g. by clicking a button)::
@@ -685,9 +616,21 @@ date of the link, the values of the configured signature properties and the
 user identifier. The hashing algorithm used is SHA-256.
 
 Once this first hash is processed and encoded in Base64, a new one is created
-from the first hash value and the ``kernel.secret`` container parameter. This
+from the first hash value and the ``secret`` option of the ``login_link``
+firewall setting (the ``kernel.secret`` container parameter by default). This
 allows Symfony to sign this final hash, which is contained in the login URL.
 The final hash is also a Base64-encoded SHA-256 hash.
+
+To change the secret without breaking the links that were already sent, pass a
+list of secrets to the ``secret`` option: the first secret signs new links and
+all of them verify the signatures. This works the same as for
+:ref:`remember me cookies <security-remember-me-secret-rotation>`. Remove the
+previous secret once the ``lifetime`` of the links signed with it has passed.
+
+.. versionadded:: 8.2
+
+    Passing a list of secrets to the ``secret`` option was introduced in
+    Symfony 8.2.
 
 .. _login-link_customize-success-handler:
 
@@ -734,45 +677,27 @@ Then, configure this service ID as the ``success_handler``:
                         max_uses: 1
                         success_handler: App\Security\Authentication\AuthenticationSuccessHandler
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <firewall name="main">
-                    <login-link check-route="login_check"
-                        check-post-only="true"
-                        max-uses="1"
-                        lifetime="600"
-                        success-handler="App\Security\Authentication\AuthenticationSuccessHandler"
-                    />
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use App\Security\Authentication\AuthenticationSuccessHandler;
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->firewall('main')
-                ->loginLink()
-                    ->checkRoute('login_check')
-                    ->lifetime(600)
-                    ->maxUses(1)
-                    ->successHandler(AuthenticationSuccessHandler::class)
-            ;
-        };
+        use App\Security\Authentication\AuthenticationSuccessHandler;
+
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'login_link' => [
+                            'check_route' => 'login_check',
+                            'lifetime' => 600,
+                            'max_uses' => 1,
+                            'success_handler' => AuthenticationSuccessHandler::class,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. tip::
 
@@ -829,3 +754,34 @@ but you can change the lifetime per link using the third argument of the
     // the third optional argument is the lifetime in seconds
     $loginLinkDetails = $loginLinkHandler->createLoginLink($user, null, 60);
     $loginLink = $loginLinkDetails->getUrl();
+
+Adding Extra Signed Query Parameters
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use the fourth argument of the ``createLoginLink()`` method to add extra
+query string parameters to the generated link (e.g. to redirect the user
+to some specific page after logging in)::
+
+    $loginLinkDetails = $loginLinkHandler->createLoginLink($user, parameters: [
+        '_return_to' => '/account/settings',
+    ]);
+    $loginLink = $loginLinkDetails->getUrl();
+
+These parameters are covered by the link signature, together with the list
+of their names, which is added to the link as a ``hash_parameters``
+parameter. Changing any of their values, removing one of them or altering
+the ``hash_parameters`` list makes the login link invalid.
+
+Parameter names must only contain letters, digits, ``_``, ``.`` and ``-``,
+and the names used internally by the login link (``user``, ``expires``,
+``hash`` and ``hash_parameters``) are reserved.
+
+Extra query parameters that are not part of the signed list are tolerated
+and ignored when the link is consumed. This is on purpose: e-mail security
+products and clients routinely append their own tracking parameters to
+URLs, which must not invalidate the login link.
+
+.. versionadded:: 8.2
+
+    The ``$parameters`` argument of ``createLoginLink()`` was introduced in
+    Symfony 8.2.

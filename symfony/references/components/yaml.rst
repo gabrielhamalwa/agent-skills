@@ -415,11 +415,6 @@ giving the enumeration FQCN::
     $parameters = Yaml::parse($yaml, Yaml::PARSE_CONSTANT);
     // $parameters = ['bar' => ['foo', 'bar']];
 
-.. versionadded:: 7.1
-
-    The support for using the enum FQCN without specifying a case
-    was introduced in Symfony 7.1.
-
 Parsing and Dumping of Binary Data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -458,6 +453,22 @@ objects, they are automatically transformed into YAML tags::
     $dumped = Yaml::dump($data);
     // $dumped = '!my_tag { foo: bar }'
 
+The parser also accepts documents whose root node is a block scalar, tagged or
+not. This lets you parse back a tagged multi-line string dumped with the
+``DUMP_MULTI_LINE_LITERAL_BLOCK`` flag::
+
+    $data = new TaggedValue('my_tag', "first line\nsecond line\n");
+    $dumped = Yaml::dump($data, 2, 4, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
+    // $dumped = "!my_tag |\n    first line\n    second line\n"
+
+    $parsed = Yaml::parse($dumped, Yaml::PARSE_CUSTOM_TAGS);
+    // $parsed = TaggedValue('my_tag', "first line\nsecond line\n")
+
+.. versionadded:: 8.2
+
+    Support for parsing a block scalar as the root node of a document was
+    introduced in Symfony 8.2.
+
 Dumping Null Values
 ~~~~~~~~~~~~~~~~~~~
 
@@ -476,10 +487,6 @@ use the ``DUMP_NULL_AS_EMPTY`` flag to dump null values as empty strings::
 
     $dumped = Yaml::dump(['foo' => null], 2, 4, Yaml::DUMP_NULL_AS_EMPTY);
     // foo:
-
-.. versionadded:: 7.3
-
-    The ``DUMP_NULL_AS_EMPTY`` flag was introduced in Symfony 7.3.
 
 Dumping Numeric Keys as Strings
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -510,10 +517,6 @@ if they are reserved words or contain newlines and spaces). Use the
     ], 2, 4, Yaml::DUMP_FORCE_DOUBLE_QUOTES_ON_VALUES);
     // "foo": "bar", "some foo": "some bar", "x": 3.14, "y": true, "z": null
 
-.. versionadded:: 7.3
-
-    The ``Yaml::DUMP_FORCE_DOUBLE_QUOTES_ON_VALUES`` flag was introduced in Symfony 7.3.
-
 Dumping Collections of Maps
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -541,10 +544,6 @@ use the ``Yaml::DUMP_COMPACT_NESTED_MAPPING`` flag:
       - name: Jupiter
         distance: 778500000
 
-.. versionadded:: 7.3
-
-    The ``Yaml::DUMP_COMPACT_NESTED_MAPPING`` flag was introduced in Symfony 7.3.
-
 Syntax Validation
 ~~~~~~~~~~~~~~~~~
 
@@ -563,7 +562,7 @@ Create a console application with ``lint:yaml`` as its only command::
     use Symfony\Component\Console\Application;
     use Symfony\Component\Yaml\Command\LintCommand;
 
-    (new Application('yaml/lint'))
+    new Application('yaml/lint')
         ->add(new LintCommand())
         ->getApplication()
         ->setDefaultCommand('lint:yaml', true)
@@ -604,7 +603,79 @@ Add the ``--format`` option to get the output in JSON format:
     YAML files. This may for example be useful for recognizing deprecations of
     contents of YAML files during automated tests.
 
+Schema Validation
+~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The validation of YAML files against a JSON Schema was introduced in
+    Symfony 8.2.
+
+Besides checking the syntax, the linter validates the contents of the files
+against a `JSON Schema`_. This validation requires the ``opis/json-schema``
+library. If it's not installed, the linter only checks the syntax:
+
+.. code-block:: terminal
+
+    $ composer require opis/json-schema
+
+By default, the linter validates each file against the schema declared in the
+file itself:
+
+.. code-block:: terminal
+
+    # validate each file against the schema declared in the file itself
+    $ php lint.php path/to/directory
+
+    # validate all files against the given schema
+    $ php lint.php path/to/directory --schema=path/to/schema.json
+
+    # only check the syntax, without validating the contents
+    $ php lint.php path/to/directory --no-check-schema
+
+    # add the -v option to display the schema used for each file
+    $ php lint.php path/to/directory -v
+
+A file declares its schema in a comment placed before any YAML content. This is
+the same header used by editors that support the `YAML language server`_:
+
+.. code-block:: yaml
+
+    # yaml-language-server: $schema=path/to/schema.json
+
+    some_config:
+        # ...
+
+The shorter ``# $schema: path/to/schema.json`` header also works. Relative paths
+are resolved from the directory of the linted file and remote schemas (URLs) are
+not supported. Encode spaces in paths as ``%20`` (e.g.
+``path/to/my%20schema.json``). Set the schema to ``none`` (e.g.
+``# $schema: none``) to skip the validation of a file. Files that don't declare
+a schema are reported as valid.
+
+The linter skips the schemas that it can't load (e.g. missing files or remote
+URLs). Add the ``--check-schema`` option to make the validation mandatory. Then,
+the command fails if the ``opis/json-schema`` library is not installed or if a
+schema can't be loaded. The ``--schema`` option also makes the validation
+mandatory, so you can't combine it with the ``--no-check-schema`` option.
+
+In Symfony applications, the ``lint:yaml`` command also knows the schemas of the
+config files that follow the Symfony conventions, so they don't need a header:
+
+.. code-block:: terminal
+
+    $ php bin/console lint:yaml config/
+
+Files in ``config/packages/`` are validated against ``config/schema.json``, a
+file that Symfony generates in debug mode with the config options of all
+installed bundles. Routing, service, serializer and validator config files are
+validated against the schema of their component, even when they are stored
+inside bundles. The rest of the files are reported as valid. Files that only
+contain comments are not validated.
+
 .. _`YAML`: https://yaml.org/
 .. _`ISO-8601`: https://www.iso.org/iso-8601-date-and-time-format.html
 .. _`PHP enumerations`: https://www.php.net/manual/en/language.types.enumerations.php
 .. _`YAML anchors`: https://yaml.org/spec/1.2.2/#692-node-anchors
+.. _`JSON Schema`: https://json-schema.org/
+.. _`YAML language server`: https://github.com/redhat-developer/yaml-language-server

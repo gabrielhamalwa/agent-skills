@@ -7,8 +7,8 @@ The PHPUnit Bridge
 
 It comes with the following features:
 
-* Sets by default a consistent locale (``C``) for your tests (if you
-  create locale-sensitive tests, use PHPUnit's ``setLocale()`` method);
+* Sets by default a consistent locale (``C``) for your tests (you can
+  :ref:`change this locale <phpunit-bridge-locale>` if needed);
 
 * Auto-registers ``class_exists`` to load Doctrine annotations (when used);
 
@@ -387,6 +387,102 @@ time. This can be disabled with the ``debug-class-loader`` option.
         </listener>
     </listeners>
 
+Namespace Remapping for DebugClassLoader
+........................................
+
+.. versionadded:: 8.1
+
+    The namespace remapping feature was introduced in Symfony 8.1.
+
+By default, ``DebugClassLoader`` uses the first namespace segment (e.g.
+``Acme\``) to determine vendor boundaries. Deprecation notices between classes
+that share the same vendor prefix are silently suppressed.
+
+This can be a problem when a library (``Acme\Library\*``) and its Symfony
+integration bundle (``Acme\Bundle\*``) share the same top-level namespace but
+are developed independently. To expose deprecations between them, pass a
+namespace mapping to ``DebugClassLoader::enable()``::
+
+    use Symfony\Component\ErrorHandler\DebugClassLoader;
+
+    DebugClassLoader::enable([
+        // treat Acme\Bundle as a different vendor from Acme\Library
+        'Acme\Bundle' => 'Acme\Bundle',
+        'Acme\Library' => 'Acme\Library',
+    ]);
+
+Each key is a class name or namespace prefix. Its value is the vendor string
+used for comparison instead of the default first segment.
+
+Announcing Future Methods with ``@method``
+..........................................
+
+.. versionadded:: 8.1
+
+    Support for ``@method`` annotations on abstract classes was introduced in
+    Symfony 8.1. Previously, only interfaces were supported.
+
+``DebugClassLoader`` reads ``@method`` annotations declared on interfaces and
+abstract classes to trigger a deprecation notice when a subclass does not
+implement a method that the parent plans to require in a future major version.
+This allows a library to announce upcoming abstract methods without immediately
+breaking existing subclasses::
+
+    /**
+     * @method string serialize()
+     */
+    abstract class AbstractEncoder
+    {
+    }
+
+Subclasses of ``AbstractEncoder`` that do not declare a public ``serialize()``
+method trigger a deprecation notice at autoload time. If the abstract class
+already declares the method (either abstract or with a default implementation),
+the annotation is treated as plain documentation and no deprecation is triggered.
+
+Detecting Attributes with a Missing ``use`` Statement
+.....................................................
+
+.. versionadded:: 8.2
+
+    The detection of attributes pointing to a missing class was introduced
+    in Symfony 8.2.
+
+When the ``use`` statement of an attribute is missing, PHP resolves the
+attribute name relative to the namespace of the current file. PHP doesn't
+check that this class exists until ``newInstance()`` is called, so the code
+looking for the attribute never finds it and no error is reported::
+
+    namespace Acme\Entity;
+
+    // the "use Acme\Attribute\Encrypted;" statement is missing,
+    // so PHP resolves this attribute to "Acme\Entity\Encrypted"
+    class Patient
+    {
+        #[Encrypted]
+        private string $phone;
+    }
+
+``DebugClassLoader`` triggers a deprecation notice for each attribute whose
+class doesn't exist and belongs to the namespace of the class using it (or to
+one of its sub-namespaces):
+
+.. code-block:: text
+
+    Attribute "Acme\Entity\Encrypted" used on "Acme\Entity\Patient::$phone"
+    does not exist. Did you forget a "use" statement?
+
+This also detects aliases that aren't imported. For example, if the
+``use Symfony\Component\Validator\Constraints as Assert;`` statement is
+missing, ``#[Assert\NotBlank]`` resolves to ``Acme\Entity\Assert\NotBlank``
+in the previous example.
+
+Attributes from other namespaces are neither checked nor autoloaded, because
+their class may be missing on purpose (e.g. when it belongs to an optional
+dependency). If the class of a checked attribute exists but can't be loaded
+(e.g. because its parent class is missing), the deprecation notice explains
+the reason.
+
 Compile-time Deprecations
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -403,6 +499,8 @@ Log Deprecations
 To turn the verbose output off and write it to a log file instead, use
 ``SYMFONY_DEPRECATIONS_HELPER='logFile=/path/deprecations.log'``. Like
 ``verbose`` and ``quiet``, this option doesn't change the exit code.
+
+.. _phpunit-bridge-locale:
 
 Setting The Locale For Tests
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -579,10 +677,6 @@ allows you to mock the PHP's built-in time functions ``time()``, ``microtime()``
 Additionally, the function ``date()`` is mocked so it uses the mocked time if no
 timestamp is specified.
 
-.. versionadded:: 7.4
-
-    Support for mocking the ``strtotime()`` function was introduced in Symfony 7.4.
-
 Other functions with an optional timestamp parameter that defaults to ``time()``
 will still use the system time instead of the mocked time. This means that you
 may need to change some code in your tests. For example, instead of ``new DateTime()``,
@@ -610,10 +704,6 @@ to mock using the ``clock-mock-namespaces`` parameter:
             <parameter name="clock-mock-namespaces" value="App\Util,App\Service"/>
         </bootstrap>
     </extensions>
-
-.. versionadded:: 7.2
-
-    The ``SymfonyExtension`` class for PHPUnit 10+ was introduced in Symfony 7.2.
 
 For older PHPUnit versions, register the listener instead:
 
@@ -652,10 +742,6 @@ mocked, which replaces the need for manual ``ClockMock::register()`` calls:
     }
 
 The attribute can also be applied to individual test methods.
-
-.. versionadded:: 7.3
-
-    The ``#[TimeSensitive]`` attribute was introduced in Symfony 7.3.
 
 .. note::
 
@@ -740,6 +826,94 @@ different class, do it explicitly using ``ClockMock::register(MyClass::class)``:
     actual seconds (more or less). In contrast, the ``ClockMock`` class
     advances the internal clock the given number of seconds without actually
     waiting that time, so your test will execute 10 seconds faster.
+
+.. _phpunit-bridge-clock-mock-clock-component:
+
+Mocking the Time with the Clock Component
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The integration of ``ClockMock`` with the Clock component was introduced
+    in Symfony 8.2.
+
+In time-sensitive tests, ``ClockMock`` follows the ``MockClock`` set as the
+global clock of the :doc:`Clock component </components/clock>` (e.g. by calling
+:ref:`ClockSensitiveTrait::mockTime() <clock_writing-tests>`). This way, a
+single ``mockTime()`` call changes the time of the ``clock`` service, of new
+``DatePoint`` objects and of the mocked PHP functions::
+
+    namespace App\Tests;
+
+    use PHPUnit\Framework\TestCase;
+    use Symfony\Bridge\PhpUnit\Attribute\TimeSensitive;
+    use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+    class MyTest extends TestCase
+    {
+        use ClockSensitiveTrait;
+
+        #[TimeSensitive]
+        public function testSomething(): void
+        {
+            $clock = self::mockTime('2030-01-01 00:00:00 UTC');
+            $this->assertSame(1_893_456_000, time());
+
+            // moving the MockClock also moves the mocked PHP functions...
+            $clock->sleep(3600);
+            $this->assertSame(1_893_459_600, time());
+
+            // ...and the mocked PHP functions also move the MockClock
+            sleep(60);
+            $this->assertSame('01:01:00', $clock->now()->format('H:i:s'));
+        }
+    }
+
+``ClockMock`` ignores any ``MockClock`` that was already the global clock when
+``ClockMock`` was enabled (e.g. a clock that a previous test didn't restore).
+
+Mocking the Time Used by Symfony Components
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Some Symfony components call ``time()`` or ``microtime()`` instead of using a
+clock. To make them follow the mocked time, add their namespaces to the
+``clock-mock-namespaces`` parameter of the ``SymfonyExtension``:
+
+* rate limiter: ``Symfony\Component\RateLimiter``,
+  ``Symfony\Component\RateLimiter\Policy``,
+  ``Symfony\Component\RateLimiter\Storage`` and
+  ``Symfony\Component\RateLimiter\Util``. If the limiters use the default
+  cache storage, add the cache namespaces too;
+* HTTP cookies, sessions and HTTP cache freshness:
+  ``Symfony\Component\HttpFoundation``,
+  ``Symfony\Component\HttpFoundation\Session\Storage\Handler``,
+  ``Symfony\Component\HttpKernel\EventListener``,
+  ``Symfony\Component\HttpKernel\HttpCache`` and
+  ``Symfony\Component\BrowserKit``;
+* cache: ``Symfony\Component\Cache``, ``Symfony\Component\Cache\Adapter``,
+  ``Symfony\Component\Cache\Messenger`` and ``Symfony\Component\Cache\Traits``;
+* HTTP client: ``Symfony\Component\HttpClient``,
+  ``Symfony\Component\HttpClient\Internal`` and
+  ``Symfony\Component\HttpClient\Response``. Timeouts then use the mocked time
+  too, but only when using the ``MockHttpClient`` (not with real network
+  requests).
+
+For example, to mock the time used by rate limiters:
+
+.. code-block:: xml
+
+    <!-- phpunit.xml.dist -->
+    <!-- ... -->
+    <extensions>
+        <bootstrap class="Symfony\Bridge\PhpUnit\SymfonyExtension">
+            <parameter name="clock-mock-namespaces" value="App\Service,Symfony\Component\RateLimiter,Symfony\Component\RateLimiter\Policy,Symfony\Component\RateLimiter\Storage,Symfony\Component\RateLimiter\Util"/>
+        </bootstrap>
+    </extensions>
+
+Use this parameter instead of ``ClockMock::register()`` for these namespaces:
+the mocked functions must exist before that code runs for the first time, and
+the parameter creates them before any test runs. In tests that aren't
+time-sensitive, these functions return the real time.
 
 .. _phpunit-bridge-dns-sensitive-tests:
 
@@ -839,10 +1013,6 @@ conditions::
             ],
         ],
     ]);
-
-.. versionadded:: 7.3
-
-    The ``#[DnsSensitive]`` attribute was introduced in Symfony 7.3.
 
 Class Existence Based Tests
 ---------------------------
@@ -1165,13 +1335,13 @@ not find the SUT:
     </listeners>
 
 .. _`PHPUnit`: https://phpunit.de
-.. _`PHPUnit event listener`: https://docs.phpunit.de/en/11.5/extending-phpunit.html#phpunit-s-event-system
+.. _`PHPUnit event listener`: https://docs.phpunit.de/en/13.1/extending-phpunit.html#phpunit-s-event-system
 .. _`ErrorHandler component`: https://github.com/symfony/error-handler
-.. _`PHPUnit's assertStringMatchesFormat()`: https://docs.phpunit.de/en/11.5/assertions.html#assertstringmatchesformat
+.. _`PHPUnit's assertStringMatchesFormat()`: https://docs.phpunit.de/en/13.1/assertions.html#assertstringmatchesformat
 .. _`PHP error handler`: https://www.php.net/manual/en/book.errorfunc.php
-.. _`environment variable`: https://docs.phpunit.de/en/11.5/configuration.html#the-env-element
-.. _`failOnDeprecation`: https://docs.phpunit.de/en/11.5/configuration.html#the-failondeprecation-attribute
+.. _`environment variable`: https://docs.phpunit.de/en/13.1/configuration.html#the-env-element
+.. _`failOnDeprecation`: https://docs.phpunit.de/en/13.1/configuration.html#the-failondeprecation-attribute
 .. _`@-silencing operator`: https://www.php.net/manual/en/language.operators.errorcontrol.php
 .. _`Travis CI`: https://travis-ci.org/
-.. _`@covers`: https://docs.phpunit.de/en/11.5/annotations.html#covers
+.. _`@covers`: https://docs.phpunit.de/en/13.1/annotations.html#covers
 .. _`PHP namespace resolutions rules`: https://www.php.net/manual/en/language.namespaces.rules.php

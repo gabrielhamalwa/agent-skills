@@ -13,50 +13,6 @@ configured under the ``framework`` key in your application configuration.
     # displays the actual config values used by your application
     $ php bin/console debug:config framework
 
-.. note::
-
-    When using XML, you must use the ``http://symfony.com/schema/dic/symfony``
-    namespace and the related XSD schema is available at:
-    ``https://symfony.com/schema/dic/symfony/symfony-1.0.xsd``
-
-annotations
-~~~~~~~~~~~
-
-.. _reference-annotations-cache:
-
-cache
-.....
-
-**type**: ``string`` **default**: ``php_array``
-
-This option can be one of the following values:
-
-php_array
-    Use a PHP array to cache annotations in memory
-file
-    Use the filesystem to cache annotations
-none
-    Disable the caching of annotations
-
-debug
-.....
-
-**type**: ``boolean`` **default**: ``%kernel.debug%``
-
-Whether to enable debug mode for caching. If enabled, the cache will
-automatically update when the original file is changed (both with code and
-annotation changes). For performance reasons, it is recommended to disable
-debug mode in production, which will happen automatically if you use the
-default value.
-
-file_cache_dir
-..............
-
-**type**: ``string`` **default**: ``%kernel.cache_dir%/annotations``
-
-The directory to store cache files for annotations, in case
-``annotations.cache`` is set to ``'file'``.
-
 .. _reference-assets:
 
 assets
@@ -89,32 +45,18 @@ This option allows you to prepend a base path to the URLs generated for assets:
             assets:
                 base_path: '/images'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:assets base-path="/images"/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->assets()
-                ->basePath('/images');
-        };
+        return App::config([
+            'framework' => [
+                'assets' => [
+                    'base_path' => '/images',
+                ],
+            ],
+        ]);
 
 With this configuration, a call to ``asset('logo.png')`` will generate
 ``/images/logo.png`` instead of ``/logo.png``.
@@ -140,34 +82,20 @@ collection each time it generates an asset's path:
             # ...
             assets:
                 base_urls:
-                    - 'http://cdn.example.com/'
-
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:assets base-url="http://cdn.example.com/"/>
-            </framework:config>
-        </container>
+                    - 'https://cdn.example.com/'
 
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->assets()
-                ->baseUrls(['http://cdn.example.com/']);
-        };
+        return App::config([
+            'framework' => [
+                'assets' => [
+                    'base_urls' => ['https://cdn.example.com/'],
+                ],
+            ],
+        ]);
 
 .. _reference-assets-json-manifest-path:
 .. _reference-templating-json-manifest-path:
@@ -214,57 +142,33 @@ package:
                         # this package uses the global manifest (the default file is used)
                         base_path: '/images'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <!-- this manifest is applied to every asset (including packages) -->
-                <framework:assets json-manifest-path="%kernel.project_dir%/public/build/manifest.json">
-                <!-- you can use absolute URLs too and Symfony will download them automatically -->
-                <!-- <framework:assets json-manifest-path="https://cdn.example.com/manifest.json"> -->
-                    <!-- this package uses its own manifest (the default file is ignored) -->
-                    <!-- Throws an exception when an asset is not found in the manifest -->
-                    <framework:package
-                        name="foo_package"
-                        json-manifest-path="%kernel.project_dir%/public/build/a_different_manifest.json" strict-mode="%kernel.debug%"/>
-                    <!-- this package uses the global manifest (the default file is used) -->
-                    <framework:package
-                        name="bar_package"
-                        base-path="/images"/>
-                </framework:assets>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->assets()
-                // this manifest is applied to every asset (including packages)
-                ->jsonManifestPath('%kernel.project_dir%/public/build/manifest.json');
-
-            // you can use absolute URLs too and Symfony will download them automatically
-            // 'json_manifest_path' => 'https://cdn.example.com/manifest.json',
-            $framework->assets()->package('foo_package')
-                // this package uses its own manifest (the default file is ignored)
-                ->jsonManifestPath('%kernel.project_dir%/public/build/a_different_manifest.json')
-                // Throws an exception when an asset is not found in the manifest
-                ->setStrictMode('%kernel.debug%');
-
-            $framework->assets()->package('bar_package')
-                // this package uses the global manifest (the default file is used)
-                ->basePath('/images');
-        };
+        return App::config([
+            'framework' => [
+                'assets' => [
+                    // this manifest is applied to every asset (including packages)
+                    'json_manifest_path' => '%kernel.project_dir%/public/build/manifest.json',
+                    // you can use absolute URLs too and Symfony will download them automatically
+                    // 'json_manifest_path' => 'https://cdn.example.com/manifest.json',
+                    'packages' => [
+                        'foo_package' => [
+                            // this package uses its own manifest (the default file is ignored)
+                            'json_manifest_path' => '%kernel.project_dir%/public/build/a_different_manifest.json',
+                            // Throws an exception when an asset is not found in the manifest
+                            'strict_mode' => param('kernel.debug'),
+                        ],
+                        'bar_package' => [
+                            // this package uses the global manifest (the default file is used)
+                            'base_path' => '/images',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -322,11 +226,6 @@ For example, to select the ``foo_package`` package defined earlier::
         }
     }
 
-.. versionadded:: 7.4
-
-    Before Symfony 7.4, the target name had to include the ``.package``
-    suffix (e.g. ``#[Target('foo_package.package')]``).
-
 .. _reference-framework-assets-packages:
 
 packages
@@ -344,39 +243,25 @@ You can group assets into packages, to specify different base URLs for them:
             assets:
                 packages:
                     avatars:
-                        base_urls: 'http://static_cdn.example.com/avatars'
-
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:assets>
-                    <framework:package
-                        name="avatars"
-                        base-url="http://static_cdn.example.com/avatars"/>
-                </framework:assets>
-            </framework:config>
-        </container>
+                        base_urls: 'https://static_cdn.example.com/avatars'
 
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->assets()
-                ->package('avatars')
-                    ->baseUrls(['http://static_cdn.example.com/avatars']);
-        };
+        return App::config([
+            'framework' => [
+                // ...
+                'assets' => [
+                    'packages' => [
+                        'avatars' => [
+                            'base_urls' => ['https://static_cdn.example.com/avatars'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Now you can use the ``avatars`` package in your templates:
 
@@ -437,32 +322,18 @@ Now, activate the ``version`` option:
             assets:
                 version: 'v2'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:assets version="v2"/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->assets()
-                ->version('v2');
-        };
+        return App::config([
+            'framework' => [
+                'assets' => [
+                    'version' => 'v2',
+                ],
+            ],
+        ]);
 
 Now, the same asset will be rendered as ``/images/logo.png?v2``. If you use
 this feature, you **must** manually increment the ``version`` value
@@ -553,56 +424,33 @@ individually for each asset package:
                         # this package inherits the default strategy
                         base_path: '/images'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:assets version-strategy="app.asset.my_versioning_strategy">
-                    <!-- this package removes any versioning (its assets won't be versioned) -->
-                    <framework:package
-                        name="foo_package"
-                        version="null"/>
-                    <!-- this package uses its own strategy (the default strategy is ignored) -->
-                    <framework:package
-                        name="bar_package"
-                        version-strategy="app.asset.another_version_strategy"/>
-                    <!-- this package inherits the default strategy -->
-                    <framework:package
-                        name="baz_package"
-                        base_path="/images"/>
-                </framework:assets>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->assets()
-                ->versionStrategy('app.asset.my_versioning_strategy');
-
-            $framework->assets()->package('foo_package')
-                // this package removes any versioning (its assets won't be versioned)
-                ->version(null);
-
-            $framework->assets()->package('bar_package')
-                // this package uses its own strategy (the default strategy is ignored)
-                ->versionStrategy('app.asset.another_version_strategy');
-
-            $framework->assets()->package('baz_package')
-                // this package inherits the default strategy
-                ->basePath('/images');
-        };
+        return App::config([
+            'framework' => [
+                'assets' => [
+                    // this strategy is applied to every asset (including packages)
+                    'version_strategy' => 'app.asset.my_versioning_strategy',
+                    'packages' => [
+                        'foo_package' => [
+                            // this package removes any versioning (its assets won't be versioned)
+                            'version' => null,
+                        ],
+                        'bar_package' => [
+                            // this package uses its own strategy (the default strategy is ignored)
+                            'version_strategy' => 'app.asset.another_version_strategy',
+                        ],
+                        'baz_package' => [
+                            // this package inherits the default strategy
+                            'base_path' => '/images',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -698,14 +546,35 @@ public_prefix
 The public path where the assets will be written to (and served from when
 ``server`` is ``true``).
 
+metadata_dir
+............
+
+**type**: ``string`` **default**: ``null``
+
+The directory where the ``asset-map:compile`` command writes the
+``manifest.json``, ``importmap.json`` and ``entrypoint.*.json`` files. If you
+don't set this option, the command writes them to the public assets directory
+(``public/assets/`` by default).
+See :ref:`metadata_dir <asset-mapper-metadata-dir>`.
+
+.. versionadded:: 8.2
+
+    The ``metadata_dir`` option was introduced in Symfony 8.2.
+
 missing_import_mode
 ...................
 
-**type**: ``string`` **default**: ``'warn'`` **possible values**: ``'strict'``, ``'warn'`` or ``'ignore'``
+**type**: ``string`` **default**: ``'strict'`` when the debug mode is enabled, ``'warn'`` otherwise **possible values**: ``'strict'``, ``'warn'`` or ``'ignore'``
 
 Behavior if an asset cannot be found when imported from JavaScript or CSS files
-(e.g. ``import './non-existent.js'``). ``strict`` means an exception is thrown,
-``warn`` means a warning is logged, ``ignore`` means the import is left as-is.
+(e.g. ``import './non-existent.js'``): ``strict`` throws an exception, ``warn``
+logs a warning and ``ignore`` leaves the import as-is. The default value depends
+on the :ref:`debug mode <debug-mode>`, so missing imports fail loudly while
+developing the application.
+
+.. versionadded:: 8.2
+
+    The ``strict`` default value in debug mode was introduced in Symfony 8.2.
 
 extensions
 ..........
@@ -721,6 +590,20 @@ importmap_path
 **type**: ``string`` **default**: ``'%kernel.project_dir%/importmap.php'``
 
 The path of the ``importmap.php`` file.
+
+importmap_entries
+.................
+
+**type**: ``string`` **default**: ``'all'`` **possible values**: ``'all'`` or ``'reachable'``
+
+Which entries the ``importmap()`` Twig function renders: all the entries of the
+import map, or only the ones reachable from the rendered entrypoints (following
+regular and lazy imports) plus the polyfill. See
+:ref:`importmap_entries <asset-mapper-importmap-entries>`.
+
+.. versionadded:: 8.2
+
+    The ``importmap_entries`` option was introduced in Symfony 8.2.
 
 importmap_polyfill
 ..................
@@ -738,12 +621,41 @@ importmap_script_attributes
 Key-value pair of attributes to add to script tags output for the importmap
 (e.g. ``['data-turbo-track': 'reload']``).
 
+importmap_integrity_algorithms
+..............................
+
+**type**: ``array`` **default**: ``[]``
+
+A list of hash algorithms used to :ref:`add integrity metadata <importmap-integrity>`
+to the importmap and to its preloaded module and stylesheet tags. Allowed values
+are ``sha256``, ``sha384`` and ``sha512``; the default empty array disables
+this feature.
+
+.. versionadded:: 8.2
+
+    The ``importmap_integrity_algorithms`` option was introduced in Symfony 8.2.
+
 vendor_dir
 ..........
 
 **type**: ``string`` **default**: ``'%kernel.project_dir%/assets/vendor'``
 
 The directory to store JavaScript vendors.
+
+minimum_release_age
+...................
+
+**type**: ``integer`` **default**: ``0``
+
+The minimum age, in seconds, that a package version must have to be considered
+by the ``importmap:update`` command (``0`` disables this check). See
+:ref:`Delaying Updates to Recent Versions <asset-mapper-minimum-release-age>`.
+Enabling it makes update checks download the full npm metadata of each package,
+which is much larger than the abbreviated one.
+
+.. versionadded:: 8.2
+
+    The ``minimum_release_age`` option was introduced in Symfony 8.2.
 
 precompress
 ...........
@@ -788,8 +700,8 @@ app
 The cache adapter used by the ``cache.app`` service. The FrameworkBundle
 ships with multiple adapters: ``cache.adapter.apcu``, ``cache.adapter.system``,
 ``cache.adapter.filesystem``, ``cache.adapter.psr6``, ``cache.adapter.redis``,
-``cache.adapter.memcached``, ``cache.adapter.pdo`` and
-``cache.adapter.doctrine_dbal``.
+``cache.adapter.memcached``, ``cache.adapter.mongodb``, ``cache.adapter.pdo``
+and ``cache.adapter.doctrine_dbal``.
 
 There's also a special adapter called ``cache.adapter.array`` which stores
 contents in memory using a PHP array and it's used to disable caching (mostly on
@@ -799,8 +711,8 @@ the ``dev`` environment).
 
     It might be difficult to understand at first, so to avoid confusion
     remember that all pools perform the same actions but on different media,
-    depending on the adapter they are based on. Internally, a pool wraps the
-    definition of an adapter.
+    depending on the adapter they are based on. Internally, a pool wraps the definition
+    of an adapter.
 
 default_doctrine_dbal_provider
 ..............................
@@ -827,6 +739,18 @@ default_memcached_provider
 The DSN used by the Memcached provider. The provider is available as the ``cache.default_memcached_provider``
 service.
 
+default_mongodb_provider
+........................
+
+**type**: ``string`` **default**: ``mongodb://localhost/app``
+
+The DSN to use by the MongoDB provider. The provider is available as the ``cache.default_mongodb_provider``
+service.
+
+.. versionadded:: 8.2
+
+    The ``default_mongodb_provider`` option was introduced in Symfony 8.2.
+
 default_pdo_provider
 ....................
 
@@ -835,6 +759,20 @@ default_pdo_provider
 The service id of the database connection, which should be either a PDO or a
 Doctrine DBAL instance. The provider is available as the ``cache.default_pdo_provider``
 service.
+
+default_provider
+................
+
+**type**: ``string``
+
+The DSN of the backend used by the ``cache.app`` pool (e.g.
+``%env(APP_CACHE_DSN)%``). The adapter is deduced from the DSN, so this option
+can't be used together with the :ref:`app <reference-cache-app>` option. Read
+:ref:`how to configure the app cache with a DSN <cache-app-dsn>`.
+
+.. versionadded:: 8.2
+
+    The ``default_provider`` option was introduced in Symfony 8.2.
 
 default_psr6_provider
 .....................
@@ -893,40 +831,23 @@ To configure a Redis cache pool with a default lifetime of 1 hour, do the follow
                         adapter: cache.adapter.redis
                         default_lifetime: 3600
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:cache>
-                    <framework:pool
-                        name="cache.mycache"
-                        adapter="cache.adapter.redis"
-                        default-lifetime="3600"
-                    />
-                </framework:cache>
-                <!-- ... -->
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->cache()
-                ->pool('cache.mycache')
-                    ->adapters(['cache.adapter.redis'])
-                    ->defaultLifetime(3600);
-        };
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        'cache.mycache' => [
+                            'adapter' => 'cache.adapter.redis',
+                            'default_lifetime' => 3600,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 adapter
 """""""
@@ -988,6 +909,10 @@ use what is configured as ``default_X_provider`` under ``cache``. See the
 description of the default provider setting above for information on how to
 specify your specific provider.
 
+When the pool defines a ``provider`` but no ``adapter``, the adapter is
+deduced from the DSN. Read
+:ref:`how to configure the app cache with a DSN <cache-app-dsn>`.
+
 public
 """"""
 
@@ -1002,6 +927,23 @@ tags
 
 Whether your service should be able to handle tags or not.
 Can also be the service id of another cache pool where tags will be stored.
+
+marshaller
+""""""""""
+
+**type**: ``string``
+
+.. versionadded:: 8.1
+
+    The ``marshaller`` option was introduced in Symfony 8.1.
+
+The service ID of a custom marshaller to use for this pool. When not set,
+the pool uses the global ``cache.default_marshaller`` service. Use it when you
+need different serialization strategies per pool (e.g. encrypting or compressing
+data only in specific pools).
+
+See :ref:`configuring a custom marshaller per cache pool <cache-custom-marshaller-per-pool>`
+for a detailed explanation and examples.
 
 .. _reference-cache-prefix-seed:
 
@@ -1062,31 +1004,16 @@ but you can also disable CSRF protection only on forms. See :ref:`form.csrf_prot
             # ...
             csrf_protection: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-            <framework:config>
-                <framework:csrf-protection enabled="true"/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
-        return static function (FrameworkConfig $framework): void {
-            $framework->csrfProtection()
-                ->enabled(true)
-            ;
-        };
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'csrf_protection' => true,
+            ],
+        ]);
 
 If you're using forms, but want to avoid starting your session (e.g. using
 forms in an API-only website), ``csrf_protection`` will need to be set to
@@ -1099,10 +1026,6 @@ stateless_token_ids
 
 The list of CSRF token ids that will use :ref:`stateless CSRF protection <csrf-stateless-tokens>`.
 
-.. versionadded:: 7.2
-
-    The ``stateless_token_ids`` option was introduced in Symfony 7.2.
-
 check_header
 ............
 
@@ -1114,10 +1037,6 @@ this to ``2`` (the value of the ``CHECK_ONLY_HEADER`` constant on the
 :class:`Symfony\\Component\\Security\\Csrf\\SameOriginCsrfTokenManager` class)
 to check only the header and ignore the cookie.
 
-.. versionadded:: 7.2
-
-    The ``check_header`` option was introduced in Symfony 7.2.
-
 cookie_name
 ...........
 
@@ -1125,10 +1044,6 @@ cookie_name
 
 The name of the cookie (and HTTP header) to use for the double-submit when using
 :ref:`stateless CSRF protection <csrf-stateless-tokens>`.
-
-.. versionadded:: 7.2
-
-    The ``cookie_name`` option was introduced in Symfony 7.2.
 
 .. _config-framework-default_locale:
 
@@ -1168,31 +1083,51 @@ performance a bit:
         framework:
             enabled_locales: ['en', 'es']
 
-    .. code-block:: xml
+    .. code-block:: php
 
-        <!-- config/packages/translation.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
+        // config/packages/translation.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-            <framework:config>
-                <enabled-locale>en</enabled-locale>
-                <enabled-locale>es</enabled-locale>
-            </framework:config>
-        </container>
+        return App::config([
+            'framework' => [
+                'enabled_locales' => ['en', 'es'],
+            ],
+        ]);
+
+You can also use environment variables in the list of enabled locales. Empty
+values are automatically filtered out, so you can define a fixed number of
+slots and leave some of them empty:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/translation.yaml
+        framework:
+            enabled_locales:
+                - '%env(LOCALE_1)%'
+                - '%env(LOCALE_2)%'
+                - '%env(LOCALE_3)%'
 
     .. code-block:: php
 
         // config/packages/translation.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->enabledLocales(['en', 'es']);
-        };
+        return App::config([
+            'framework' => [
+                'enabled_locales' => [
+                    '%env(LOCALE_1)%',
+                    '%env(LOCALE_2)%',
+                    '%env(LOCALE_3)%',
+                ],
+            ],
+        ]);
+
+.. versionadded:: 8.1
+
+    Support for environment variables in ``enabled_locales`` was introduced
+    in Symfony 8.1.
 
 Another benefit of defining the enabled locales is that they are automatically
 added as a requirement of the :ref:`special _locale parameter <routing-locale-parameter>`.
@@ -1269,30 +1204,18 @@ You can also set ``esi`` to ``true`` to enable it:
         framework:
             esi: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:esi/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->esi()->enabled(true);
-        };
+        return App::config([
+            'framework' => [
+                'esi' => [
+                    'enabled' => true,
+                ],
+            ],
+        ]);
 
 .. _framework_exceptions:
 
@@ -1301,7 +1224,7 @@ exceptions
 
 **type**: ``array``
 
-Defines the :ref:`log level </logging>`, :doc:`log channel </logging/channels_handlers>`
+Defines the :doc:`log level </logging>`, :ref:`log channel <logging-channels>`
 and HTTP status code applied to the exceptions that match the given exception class:
 
 .. configuration-block::
@@ -1316,45 +1239,24 @@ and HTTP status code applied to the exceptions that match the given exception cl
                     status_code: 422
                     log_channel: 'custom_channel'
 
-    .. code-block:: xml
-
-        <!-- config/packages/exceptions.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:exception
-                    class="Symfony\Component\HttpKernel\Exception\BadRequestHttpException"
-                    log-level="debug"
-                    status-code="422"
-                    log-channel="custom_channel"
-                />
-                <!-- ... -->
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/exceptions.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-        use Symfony\Config\FrameworkConfig;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->exception(BadRequestHttpException::class)
-                ->logLevel('debug')
-                ->statusCode(422)
-                ->logChannel('custom_channel')
-            ;
-        };
-
-.. versionadded:: 7.3
-
-    The ``log_channel`` option was introduced in Symfony 7.3.
+        return App::config([
+            'framework' => [
+                'exceptions' => [
+                    BadRequestHttpException::class => [
+                        'log_level' => 'debug',
+                        'status_code' => 422,
+                        'log_channel' => 'custom_channel',
+                    ],
+                ],
+            ],
+        ]);
 
 The order in which you configure exceptions is important because Symfony will
 use the configuration of the first exception that matches ``instanceof``:
@@ -1414,11 +1316,6 @@ The attributes can also be added to interfaces directly::
     class CustomException extends \Exception implements CustomExceptionInterface
     {
     }
-
-.. versionadded:: 7.1
-
-    Support for using ``#[WithHttpStatus]`` and ``#[WithLogLevel]`` attributes
-    on interfaces was introduced in Symfony 7.1.
 
 .. _reference-framework-form:
 
@@ -1510,6 +1407,12 @@ hinclude_default_template
 .........................
 
 **type**: ``string`` **default**: ``null``
+
+.. deprecated:: 8.2
+
+    The ``hinclude_default_template`` option is deprecated since Symfony 8.2.
+    Use the ``esi`` or ``inline`` fragment renderers, or `Symfony UX Turbo`_,
+    instead.
 
 Sets the content shown during the loading of the fragment or when JavaScript
 is disabled. This can be either a template name or the content itself.
@@ -1753,6 +1656,22 @@ Specifies whether the client can force a cache revalidation by including a
 Cache-Control "max-age=0" directive in the request. Set it to ``true``
 for compliance with RFC 2616.
 
+.. _reference-http-cache-cache-status:
+
+cache_status
+............
+
+**type**: ``string`` **default**: ``null``
+
+.. versionadded:: 8.2
+
+    The ``cache_status`` option was introduced in Symfony 8.2.
+
+The name that identifies this cache in the `RFC 9211`_ ``Cache-Status``
+response header (e.g. ``'Symfony'``). If ``null``, this header is not added to
+responses. Read :ref:`how to report the cache status <http-cache-status>` for
+more details.
+
 debug
 .....
 
@@ -1818,17 +1737,18 @@ terminate_on_cache_hit
 
 **type**: ``boolean``
 
+.. deprecated:: 8.1
+
+    The ``terminate_on_cache_hit`` option is deprecated since Symfony 8.1
+    because the underlying ``HttpCache`` option it configured was removed in
+    Symfony 7.0. Remove it from your configuration.
+
 If ``true``, the :ref:`kernel.terminate <component-http-kernel-kernel-terminate>`
 event is dispatched even when the cache is hit.
 
 Unless your application needs to process events on cache hits, it's recommended
 to set this to ``false`` to improve performance, because it avoids having to
 bootstrap the Symfony framework on a cache hit.
-
-.. deprecated:: 7.0
-
-    The underlying ``HttpCache`` option was removed in Symfony 7.0. This
-    configuration option has no effect and will be removed in a future version.
 
 trace_header
 ............
@@ -1877,37 +1797,19 @@ This service can be configured using ``framework.http_client.default_options``:
                     headers: { 'X-Powered-By': 'ACME App' }
                     max_redirects: 7
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client max-host-connections="10">
-                    <framework:default-options max-redirects="7">
-                        <framework:header name="X-Powered-By">ACME App</framework:header>
-                    </framework:default-options>
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        $container->loadFromExtension('framework', [
-            'http_client' => [
-                'max_host_connections' => 10,
-                'default_options' => [
-                    'headers' => [
-                        'X-Powered-By' => 'ACME App',
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'max_host_connections' => 10,
+                    'default_options' => [
+                        'headers' => ['X-Powered-By' => 'ACME App'],
+                        'max_redirects' => 7,
                     ],
-                    'max_redirects' => 7,
                 ],
             ],
         ]);
@@ -1915,9 +1817,7 @@ This service can be configured using ``framework.http_client.default_options``:
     .. code-block:: php-standalone
 
         $client = HttpClient::create([
-            'headers' => [
-                'X-Powered-By' => 'ACME App',
-            ],
+            'headers' => ['X-Powered-By' => 'ACME App'],
             'max_redirects' => 7,
         ], 10);
 
@@ -1941,33 +1841,19 @@ these options and can define a few others:
                         auth_bearer: secret_bearer_token
                         # ...
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <framework:scoped-client name="my_api.client" auth-bearer="secret_bearer_token"/>
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        $container->loadFromExtension('framework', [
-            'http_client' => [
-                'scoped_clients' => [
-                    'my_api.client' => [
-                        'auth_bearer' => 'secret_bearer_token',
-                        // ...
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'scoped_clients' => [
+                        'my_api.client' => [
+                            'auth_bearer' => 'secret_bearer_token',
+                            // ...
+                        ],
                     ],
                 ],
             ],
@@ -1984,11 +1870,10 @@ Options defined for scoped clients apply only to URLs that match either their
 `base_uri`_ or the `scope`_ option when it is defined. Non-matching URLs always
 use default options.
 
-Each scoped client also defines a corresponding named autowiring alias.
-For example, if you use
-``Symfony\Contracts\HttpClient\HttpClientInterface $myApiClient``
-as the type and name of an argument, autowiring will inject the ``my_api.client``
-service into your autowired classes.
+Each scoped client also defines a named autowiring alias whose target is the
+client name. For example, ``#[Target('my_api.client')] HttpClientInterface $httpClient``
+injects the ``my_api.client`` service. See :ref:`the HTTP client docs <http-client-scoped-clients>`
+for a full example.
 
 auth_basic
 ..........
@@ -2101,10 +1986,6 @@ defined with the following options:
                     caching:
                         cache_pool: my_taggable_pool
 
-.. versionadded:: 7.4
-
-    The ``caching`` option was introduced in Symfony 7.4.
-
 .. _reference-http-client-caching-cache-pool:
 
 cache_pool
@@ -2118,10 +1999,6 @@ must implement the :class:`Symfony\\Contracts\\Cache\\TagAwareCacheInterface`.
 By default, it uses an instance of :class:`Symfony\\Component\\Cache\\Adapter\\TagAwareAdapter`
 wrapping the ``cache.app`` pool.
 
-.. versionadded:: 7.4
-
-    The ``cache_pool`` option was introduced in Symfony 7.4.
-
 .. _reference-http-client-caching-shared:
 
 shared
@@ -2132,24 +2009,20 @@ shared
 If ``true``, it uses a `shared cache`_ so cached responses can be reused across
 users. Set it to ``false`` to use a `private cache`_.
 
-.. versionadded:: 7.4
-
-    The ``shared`` option was introduced in Symfony 7.4.
-
 .. _reference-http-client-caching-max-ttl:
 
 max_ttl
 """""""
 
-**type**: ``integer`` **default**: ``null``
+**type**: ``integer`` **default**: ``86400``
 
-The maximum time-to-live (in seconds) for cached responses. By default, responses
-are cached for as long as the TTL specified by the server. When this option is
-set, server-provided TTLs are capped to this value.
+The maximum time-to-live (in seconds) for cached responses. Server-provided
+TTLs are capped at this value to prevent cache items from living forever.
 
-.. versionadded:: 7.4
+.. deprecated:: 8.1
 
-    The ``max_ttl`` option was introduced in Symfony 7.4.
+    Setting ``max_ttl`` to ``null`` is deprecated since Symfony 8.1. Use a
+    positive integer instead.
 
 cafile
 ......
@@ -2208,6 +2081,9 @@ http_version
 The HTTP version to use, typically ``'1.1'``  or ``'2.0'``. Leave it as ``null``
 to let Symfony select the best version automatically.
 
+Setting it to ``'2.0'`` requires the server to support HTTP/2 (read more about
+:ref:`HTTP/2 support <http-client-http2>`).
+
 local_cert
 ..........
 
@@ -2224,6 +2100,19 @@ local_pk
 
 The path of a file that contains the `PEM formatted`_ private key of the
 certificate defined in the ``local_cert`` option.
+
+max_connect_duration
+....................
+
+**type**: ``float`` **default**: ``0``
+
+The maximum time, in seconds, allowed to establish the connection (DNS
+resolution, TCP connection and TLS handshake). A value lower than or equal
+to 0 means it is unlimited.
+
+.. versionadded:: 8.2
+
+    The ``max_connect_duration`` option was introduced in Symfony 8.2.
 
 max_duration
 ............
@@ -2316,9 +2205,56 @@ The service ID of the rate limiter used to limit the number of HTTP requests
 within a certain period. The service must implement the
 :class:`Symfony\\Component\\RateLimiter\\LimiterInterface`.
 
-.. versionadded:: 7.1
+.. _reference-http-client-recorder:
 
-    The ``rate_limiter`` option was introduced in Symfony 7.1.
+recorder
+........
+
+**type**: ``array``
+
+Configures the recorder that stores HTTP requests and responses in ``.har``
+files and replays them in tests (see
+:ref:`Recording and Replaying HTTP Requests <http-client-record-replay>`).
+
+.. versionadded:: 8.2
+
+    The ``recorder`` option was introduced in Symfony 8.2.
+
+enabled
+"""""""
+
+**type**: ``boolean`` **default**: ``true`` when the ``test`` option is enabled, ``false`` otherwise
+
+Whether to decorate the HTTP clients with the recorder. By default, the
+recorder is enabled only when the :ref:`test <reference-framework-test>` option
+is enabled. Configuring the other ``recorder`` options doesn't enable it.
+
+redact
+""""""
+
+**type**: ``array`` **default**: ``[]``
+
+The names of the headers and the query-string, form and JSON fields whose
+values are masked in the recorded files, in addition to the built-in ones.
+Names are case-insensitive.
+
+redact_except
+"""""""""""""
+
+**type**: ``array`` **default**: ``[]``
+
+The names to remove from the built-in list of masked names. Names are
+case-insensitive.
+
+redactor
+""""""""
+
+**type**: ``string`` | ``null`` **default**: ``null``
+
+The ID of a service that implements
+:class:`Symfony\\Component\\HttpClient\\Recorder\\Redactor\\RedactorInterface`
+to use instead of the built-in redactor. When this option is set, the
+`redact`_ and `redact_except`_ options are ignored.
 
 resolve
 .......
@@ -2344,6 +2280,7 @@ This option configures the behavior of the HTTP client when some request fails,
 including which types of requests to retry and how many times. The behavior is
 defined with the following options:
 
+* :ref:`base_uris <reference-http-client-retry-base-uris>`
 * :ref:`delay <reference-http-client-retry-delay>`
 * :ref:`enabled <reference-http-client-retry-enabled>`
 * :ref:`http_codes <reference-http-client-retry-http-codes>`
@@ -2378,6 +2315,41 @@ defined with the following options:
                     # ...
                     retry_failed:
                         max_retries: 4
+
+.. _reference-http-client-retry-base-uris:
+
+base_uris
+"""""""""
+
+**type**: ``array`` **default**: ``[]``
+
+The list of URIs to fall back to when a request fails. The first attempt uses
+the ``base_uri`` option of the
+:ref:`scoped client <reference-http-client-scoped-clients>`, which is required
+when setting ``base_uris``, and each retry uses the next URI of this list. When
+there are more retries than URIs, the last URI is used for the remaining
+retries:
+
+.. code-block:: yaml
+
+    # config/packages/framework.yaml
+    framework:
+        http_client:
+            scoped_clients:
+                my_api.client:
+                    base_uri: 'https://a.example.com'
+                    # the client scope covers all the URIs below, so its options
+                    # still apply when a retry uses a fallback URI
+                    headers:
+                        X-Api-Key: '%env(API_KEY)%'
+                    retry_failed:
+                        base_uris:
+                            - 'https://b.example.com'
+                            - 'https://c.example.com'
+
+.. versionadded:: 8.2
+
+    The ``base_uris`` option was introduced in Symfony 8.2.
 
 .. _reference-http-client-retry-delay:
 
@@ -2550,9 +2522,10 @@ This option controls which HTTP methods can be overridden via the ``_method``
 request parameter or the ``X-HTTP-METHOD-OVERRIDE`` header when
 :ref:`http_method_override <configuration-framework-http_method_override>` is enabled.
 
-When set to ``null`` (the default), all HTTP methods can be overridden. When set
-to an empty array (``[]``), HTTP method overriding is completely disabled. When
-set to a specific list of methods, only those methods will be allowed as overrides:
+When set to ``null`` (the default), all HTTP methods can be overridden (except
+``GET``, ``HEAD``, ``TRACE``, and ``CONNECT`` methods). When set to an empty
+array (``[]``), HTTP method overriding is completely disabled. When set to a
+specific list of methods, only those methods will be allowed as overrides:
 
 .. configuration-block::
 
@@ -2563,25 +2536,6 @@ set to a specific list of methods, only those methods will be allowed as overrid
             http_method_override: true
             # Only allow PUT, PATCH, and DELETE to be overridden
             allowed_http_method_override: ['PUT', 'PATCH', 'DELETE']
-
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config http-method-override="true">
-                <framework:allowed-http-method-override>PUT</framework:allowed-http-method-override>
-                <framework:allowed-http-method-override>PATCH</framework:allowed-http-method-override>
-                <framework:allowed-http-method-override>DELETE</framework:allowed-http-method-override>
-            </framework:config>
-        </container>
 
     .. code-block:: php
 
@@ -2614,21 +2568,17 @@ method::
     $request = Request::createFromGlobals();
     // ...
 
-.. versionadded:: 7.4
-
-    The ``allowed_http_method_override`` option was introduced in Symfony 7.4.
-
-.. deprecated:: 7.4
-
-    Overriding methods ``GET``, ``HEAD``, ``CONNECT`` and ``TRACE`` is deprecated
-    since Symfony 7.4 and will stop working in Symfony 8.0.
-
 .. _reference-framework-ide:
 
 ide
 ~~~
 
 **type**: ``string`` **default**: ``%env(default::SYMFONY_IDE)%``
+
+.. deprecated:: 8.2
+
+    The ``ide`` option is deprecated since Symfony 8.2, and already stopped
+    working in lower versions. Use the ``SYMFONY_IDE`` environment variable instead.
 
 Symfony turns file paths seen in variable dumps and exception messages into
 links that open those files right inside your browser. If you prefer to open
@@ -2654,28 +2604,16 @@ doubling them to prevent Symfony from interpreting them as container parameters)
         framework:
             ide: 'myide://open?url=file://%%f&line=%%l'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config ide="myide://open?url=file://%%f&line=%%l"/>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->ide('myide://open?url=file://%%f&line=%%l');
-        };
+        return App::config([
+            'framework' => [
+                'ide' => 'myide://open?url=file://%%f&line=%%l',
+            ],
+        ]);
 
 Since every developer uses a different IDE, the recommended way to enable this
 feature is to configure it at the system level. First, you can define this
@@ -2782,33 +2720,32 @@ the name as key and DSN or service id as value:
         framework:
             lock: '%env(LOCK_DSN)%'
 
-    .. code-block:: xml
-
-        <!-- config/packages/lock.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:lock>
-                    <framework:resource name="default">%env(LOCK_DSN)%</framework:resource>
-                </framework:lock>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/lock.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->lock()
-                ->resource('default', [env('LOCK_DSN')]);
-        };
+        return App::config([
+            'framework' => [
+                'lock' => [
+                    'resources' => [
+                        'default' => [env('LOCK_DSN')],
+                    ],
+                ],
+            ],
+        ]);
+
+A store can also be an array with these keys:
+
+* ``service_id``: the id of a service that is a ``PDO`` instance or a Doctrine
+  DBAL ``Connection``;
+* ``advisory`` (default: ``false``): if ``true``, the store uses
+  :ref:`advisory locks <lock-advisory-locks>` over that connection instead of
+  a database table.
+
+.. versionadded:: 8.2
+
+    The ``service_id`` and ``advisory`` options were introduced in Symfony 8.2.
 
 .. seealso::
 
@@ -2867,44 +2804,21 @@ The "envelope recipient" which is used as the value of ``RCPT TO`` during the
                 envelope:
                     recipients: ['admin@symfony.com', 'lead@symfony.com']
 
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-            <framework:config>
-                <framework:mailer dsn="smtp://localhost:25">
-                    <framework:envelope>
-                        <framework:recipient>admin@symfony.com</framework:recipient>
-                        <framework:recipient>lead@symfony.com</framework:recipient>
-                    </framework:envelope>
-                </framework:mailer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
         namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (ContainerConfigurator $container): void {
-            $container->extension('framework', [
+        return App::config([
+            'framework' => [
                 'mailer' => [
                     'dsn' => 'smtp://localhost:25',
                     'envelope' => [
-                        'recipients' => [
-                            'admin@symfony.com',
-                            'lead@symfony.com',
-                        ],
+                        'recipients' => ['admin@symfony.com', 'lead@symfony.com'],
                     ],
                 ],
-            ]);
-        };
+            ],
+        ]);
 
 sender
 """"""
@@ -2995,22 +2909,86 @@ message_bus
 Service identifier of the message bus to use when using the
 :doc:`Messenger component </messenger>` (e.g. ``messenger.default_bus``).
 
+.. _reference-mailer-tracking:
+
+tracking
+........
+
+**type**: ``array``
+
+.. versionadded:: 8.2
+
+    The ``tracking`` option was introduced in Symfony 8.2.
+
+Default :ref:`open and click tracking <mailer-tracking>` settings for all
+emails. The ``opens`` and ``clicks`` keys accept ``true``, ``false`` or
+``null`` (the default, which keeps the setting of your provider account):
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/mailer.yaml
+        framework:
+            mailer:
+                tracking:
+                    opens: false
+                    clicks: false
+
+    .. code-block:: php
+
+        // config/packages/mailer.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'tracking' => [
+                        'opens' => false,
+                        'clicks' => false,
+                    ],
+                ],
+            ],
+        ]);
+
+When several settings apply to the same email, the strongest one wins, in this
+order: the ``TrackingHeader`` added to the email, the ``X-Track`` entry of the
+:ref:`headers <mailer-headers>` option, this option and the setting of your
+provider account.
+
 transports
 ..........
 
 **type**: ``array``
 
 A :ref:`list of DSNs <multiple-email-transports>` that can be used by the
-mailer. A transport name is the key and the DSN is the value.
+mailer. A transport name is the key and the DSN is the value. The value can
+also be an array with the following options.
+
+dsn
+"""
+
+**type**: ``string``
+
+The DSN of the transport.
+
+rate_limiter
+""""""""""""
+
+**type**: ``string`` **default**: ``null``
+
+The name of the :ref:`rate limiter <reference-rate-limiter-name>` used to
+:ref:`throttle this transport <mailer-rate-limiting>`.
+
+.. versionadded:: 8.2
+
+    The ``rate_limiter`` option of mailer transports was introduced in
+    Symfony 8.2.
 
 dkim_signer
 ...........
 
 Configures a global DKIM signer that automatically signs all outgoing messages.
-
-.. versionadded:: 7.3
-
-    The ``dkim_signer`` option was introduced in Symfony 7.3.
 
 key
 """
@@ -3058,10 +3036,6 @@ smime_signer
 
 Configures a global S/MIME signer that automatically signs all outgoing messages.
 
-.. versionadded:: 7.3
-
-    The ``smime_signer`` option was introduced in Symfony 7.3.
-
 key
 """
 
@@ -3101,12 +3075,16 @@ Bitwise operator options for :phpfunction:`openssl_pkcs7_sign`.
 smime_encrypter
 ...............
 
-Configures a global S/MIME encrypter that automatically encrypts all outgoing
-messages.
+Configures a global S/MIME encrypter that encrypts the outgoing messages having
+the ``X-SMime-Encrypt`` header (see :ref:`signing-and-encrypting-messages`).
 
-.. versionadded:: 7.3
+enabled
+"""""""
 
-    The ``smime_encrypter`` option was introduced in Symfony 7.3.
+**type**: ``boolean`` **default**: ``false``
+
+Whether to enable the S/MIME encrypter. When enabled, you must also configure
+either the ``repository`` or the ``certificates`` option.
 
 repository
 """"""""""
@@ -3115,7 +3093,61 @@ repository
 
 The service ID of a class implementing
 :class:`Symfony\\Component\\Mailer\\EventListener\\SmimeCertificateRepositoryInterface`.
-This service is used to find the certificate path for each email recipient.
+This service is used to find the certificate path for each email recipient. It
+can't be used together with the ``certificates`` option.
+
+certificates
+""""""""""""
+
+**type**: ``array`` **default**: ``[]``
+
+The certificates of the recipients, as an array where keys are email addresses
+and values are paths to certificate files. It can't be used together with the
+``repository`` option.
+
+.. versionadded:: 8.2
+
+    The ``certificates`` option was introduced in Symfony 8.2.
+
+on_missing_certificate
+""""""""""""""""""""""
+
+**type**: ``string`` **default**: ``send_unencrypted``
+
+What to do when some recipients have no certificate:
+
+* ``send_unencrypted``: send the message unencrypted to all recipients;
+* ``fail``: throw an exception;
+* ``encrypt``: encrypt the message for the recipients that have a certificate
+  (the others receive a message they can't read);
+* ``skip``: encrypt the message for the recipients that have a certificate and
+  remove the others from the envelope.
+
+When no recipient has a certificate, ``encrypt`` and ``skip`` also throw an
+exception. Set the ``X-SMime-Encrypt`` header of a message to ``fail``,
+``encrypt`` or ``skip`` to override this option for that message.
+
+.. versionadded:: 8.2
+
+    The ``on_missing_certificate`` option was introduced in Symfony 8.2.
+
+.. deprecated:: 8.2
+
+    The ``send_unencrypted`` value of the ``on_missing_certificate`` option was
+    deprecated in Symfony 8.2.
+
+encrypt_for_sender
+""""""""""""""""""
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to also encrypt the message with the certificate of the envelope sender
+(when there's a certificate for that address), so the sender can read the
+message too.
+
+.. versionadded:: 8.2
+
+    The ``encrypt_for_sender`` option was introduced in Symfony 8.2.
 
 cipher
 """"""
@@ -3123,6 +3155,150 @@ cipher
 **type**: ``integer`` **default**: ``null``
 
 The `OpenSSL cipher`_ algorithm constant used for encryption.
+
+pgp_signer
+..........
+
+.. versionadded:: 8.2
+
+    The ``pgp_signer`` option was introduced in Symfony 8.2.
+
+Configures a global PGP/MIME signer that signs the outgoing messages having the
+``X-Pgp-Sign`` header.
+
+enabled
+"""""""
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to enable the PGP/MIME signer.
+
+secret_key
+""""""""""
+
+**type**: ``string`` **default**: ``''``
+
+The path to the secret key of the sender, in ASCII armored format (without the
+``file://`` prefix). It is required when the signer is enabled.
+
+public_key
+""""""""""
+
+**type**: ``string`` **default**: ``null``
+
+The path to the public key of the sender, in ASCII armored format (without the
+``file://`` prefix). When set, that key is attached to the message and included
+in the signed content.
+
+passphrase
+""""""""""
+
+**type**: ``string`` **default**: ``null``
+
+The passphrase of the secret key.
+
+binary
+""""""
+
+**type**: ``string`` **default**: ``'gpg'``
+
+The path to the GnuPG binary.
+
+digest_algorithm
+""""""""""""""""
+
+**type**: ``string`` **default**: ``'SHA512'``
+
+The digest algorithm used to sign the message. Allowed values are ``SHA224``,
+``SHA256``, ``SHA384`` and ``SHA512``.
+
+pgp_encrypter
+.............
+
+.. versionadded:: 8.2
+
+    The ``pgp_encrypter`` option was introduced in Symfony 8.2.
+
+Configures a global PGP/MIME encrypter that encrypts the outgoing messages having
+the ``X-Pgp-Encrypt`` header.
+
+enabled
+"""""""
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to enable the PGP/MIME encrypter.
+
+repository
+""""""""""
+
+**type**: ``string`` **default**: ``''``
+
+The service ID of a class implementing
+:class:`Symfony\\Component\\Mailer\\EventListener\\PgpPublicKeyRepositoryInterface`.
+This service returns the path to the public key of each email recipient. You
+can't use it together with the ``keys`` option, but one of them is required when
+the encrypter is enabled.
+
+keys
+""""
+
+**type**: ``array`` **default**: ``[]``
+
+The public keys of the recipients, as a map of email address to public key file
+path. You can't use it together with the ``repository`` option.
+
+binary
+""""""
+
+**type**: ``string`` **default**: ``'gpg'``
+
+The path to the GnuPG binary.
+
+cipher_algorithm
+""""""""""""""""
+
+**type**: ``string`` **default**: ``'AES256'``
+
+The cipher algorithm used to encrypt the message. Allowed values are ``AES``,
+``AES192``, ``AES256``, ``TWOFISH``, ``CAMELLIA128``, ``CAMELLIA192`` and
+``CAMELLIA256``.
+
+timeout
+"""""""
+
+**type**: ``float`` **default**: ``60.0``
+
+The timeout in seconds of the ``gpg`` process.
+
+hide_recipients
+"""""""""""""""
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to hide the key IDs of all the recipients in the encrypted message. The
+key IDs of the recipients listed in the ``Bcc`` header are always hidden,
+regardless of this option.
+
+on_missing_key
+""""""""""""""
+
+**type**: ``string`` **default**: ``'fail'``
+
+The behavior when a recipient has no public key: ``fail`` throws an exception,
+``encrypt`` encrypts for the recipients that have a key (the others receive a
+message they can't read) and ``skip`` also removes the recipients without a key
+from the envelope. The message is never sent unencrypted. The ``X-Pgp-Encrypt``
+header can override this option for a single message.
+
+encrypt_for_sender
+""""""""""""""""""
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to also encrypt the message for the sender, when a public key is
+available for the sender address, so the sender can read the messages they
+sent.
 
 messenger
 ~~~~~~~~~
@@ -3154,6 +3330,63 @@ failure_transport
 
 The transport name to send failed messages to (after all retries have failed).
 
+.. _reference-messenger-reject-redelivered-messages:
+
+reject_redelivered_messages
+...........................
+
+**type**: ``boolean`` **default**: ``true``
+
+Whether to add the ``reject_redelivered_message_middleware`` to the default
+middleware of every bus. AMQP redelivers a message that was neither acknowledged
+nor rejected (e.g. after a connection timeout); this middleware rejects such a
+message so the retry mechanism republishes it, which bounds it by the retry
+limit instead of letting it be redelivered forever.
+
+Set this option to ``false`` to handle redeliveries directly instead. This
+avoids losing a message when the retry or the failure transport is unreachable,
+at the risk of the redelivery loop the middleware prevents. You can still list
+the middleware in the ``middleware`` option of a specific bus.
+
+.. versionadded:: 8.2
+
+    The ``reject_redelivered_messages`` option was introduced in Symfony 8.2.
+
+deduplication
+.............
+
+lock_factory
+""""""""""""
+
+**type**: ``string`` **default**: ``null``
+
+The service ID of the lock factory used by the
+:ref:`deduplication middleware <messenger-deduplication>` to create its locks
+(e.g. ``lock.deduplication.factory`` for a :ref:`named lock <lock-named-locks>`
+called ``deduplication``). When ``null``, the middleware uses the
+``lock.factory`` service.
+
+.. versionadded:: 8.2
+
+    The ``lock_factory`` option was introduced in Symfony 8.2.
+
+.. _reference-messenger-identity-stamps:
+
+identity_stamps
+...............
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to add the ``add_identity_stamps`` middleware to the default middleware
+of every bus. This middleware adds a ``MessageIdStamp`` to all dispatched
+messages, a ``CausationStamp`` to the messages dispatched by a handler and a
+``CorrelationStamp`` to the first message of each flow.
+:ref:`Read more about identity stamps <messenger-identity-stamps>`.
+
+.. versionadded:: 8.2
+
+    The ``identity_stamps`` option was introduced in Symfony 8.2.
+
 routing
 .......
 
@@ -3178,6 +3411,11 @@ senders
 
 A list of transport names to route the message to.
 
+.. deprecated:: 8.1
+
+    The ``senders`` nesting level in the routing configuration is deprecated
+    since Symfony 8.1. Use a string or a list of strings directly instead.
+
 serializer
 ..........
 
@@ -3188,8 +3426,38 @@ default_serializer
 
 Service id to use as the default serializer for the transports.
 
+.. _reference-messenger-serializer-signing-secret:
+
+signing_secret
+""""""""""""""
+
+**type**: ``string`` | ``array`` **default**: ``[]``
+
+The secret used to :ref:`sign messages <messenger-message-signing>`. If it's
+empty, the ``kernel.secret`` parameter is used. Pass a list of secrets to
+:ref:`rotate the secret <messenger-signing-secret-rotation>`: the first one
+signs new messages and all of them verify the signatures.
+
+.. versionadded:: 8.2
+
+    The ``signing_secret`` option was introduced in Symfony 8.2.
+
 symfony_serializer
 """"""""""""""""""
+
+service
+^^^^^^^
+
+**type**: ``string`` **default**: ``null``
+
+The service ID of the serializer used by the
+``messenger.transport.symfony_serializer`` service (e.g. ``serializer.messages``
+for the :ref:`named serializer <serializer-named-serializers>` called
+``messages``). When ``null``, the ``serializer`` service is used.
+
+.. versionadded:: 8.2
+
+    The ``service`` option was introduced in Symfony 8.2.
 
 format
 ^^^^^^
@@ -3242,6 +3510,19 @@ serializer
 
 Service id of a custom serializer to use for this transport.
 
+sign
+""""
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to sign all messages sent to this transport and refuse received
+messages without a valid signature. Read more about
+:ref:`signing all messages of a transport <messenger-transport-signing>`.
+
+.. versionadded:: 8.2
+
+    The ``sign`` option was introduced in Symfony 8.2.
+
 options
 """""""
 
@@ -3256,12 +3537,41 @@ failure_transport
 
 Transport name to send failed messages to (after all retries have failed).
 
+outbox
+""""""
+
+**type**: ``string`` **default**: ``null``
+
+Name or DSN of the transport that stores the messages sent to this transport
+before forwarding them to it. When using a DSN, Symfony creates a transport
+named after this one with the ``.outbox`` suffix (e.g. ``orders.outbox``).
+Read more about the
+:ref:`transactional outbox <messenger-outbox>`.
+
+.. versionadded:: 8.2
+
+    The ``outbox`` option was introduced in Symfony 8.2.
+
 rate_limiter
 """"""""""""
 
 **type**: ``string`` **default**: ``null``
 
 Rate limiter name to use when processing messages.
+
+priority
+""""""""
+
+**type**: ``integer`` **default**: ``0``
+
+Defines the order in which the ``messenger:consume`` command consumes the
+transports when using the ``--all`` option or a regular expression as the
+receiver's name. Transports with higher priority are consumed first. Read more
+about :ref:`prioritized transports <messenger-prioritized-transports>`.
+
+.. versionadded:: 8.2
+
+    The ``priority`` option was introduced in Symfony 8.2.
 
 retry_strategy
 """"""""""""""
@@ -3311,6 +3621,74 @@ jitter
 **type**: ``float`` **default**: ``0.1``
 
 Randomness to apply to the delay (between ``0`` and ``1``).
+
+cooldown_strategy
+"""""""""""""""""
+
+Makes the worker stop consuming this transport for a while after failures.
+Read more about
+:ref:`cooling down a transport after failures <messenger-cooldown>`.
+
+.. versionadded:: 8.2
+
+    The ``cooldown_strategy`` option was introduced in Symfony 8.2.
+
+enabled
+^^^^^^^
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to cool the transport down after failures. Setting any other
+``cooldown_strategy`` option also enables it.
+
+service
+^^^^^^^
+
+**type**: ``string`` **default**: ``null``
+
+Service id to override the cooldown strategy entirely. When set, the other
+``cooldown_strategy`` options are not allowed. You can also pass the service id
+directly as the value of ``cooldown_strategy``.
+
+failure_threshold
+^^^^^^^^^^^^^^^^^
+
+**type**: ``integer`` **default**: ``5``
+
+Number of failures in a row that start a cooldown. Each worker counts its own
+failures.
+
+delay
+^^^^^
+
+**type**: ``integer`` **default**: ``1000``
+
+Duration in milliseconds of the first cooldown (or the initial value when
+``multiplier`` is used).
+
+multiplier
+^^^^^^^^^^
+
+**type**: ``float`` **default**: ``2``
+
+If greater than 1, the cooldown grows exponentially for each further failure in
+a row: ``delay = delay * (multiplier ^ (failures - failure_threshold))``.
+
+max_delay
+^^^^^^^^^
+
+**type**: ``integer`` **default**: ``60000``
+
+Maximum duration in milliseconds of a cooldown, even when the failure asks for
+a longer :ref:`retry delay <messenger-forcing-retrying>`. A value of ``0`` means
+infinite.
+
+jitter
+^^^^^^
+
+**type**: ``float`` **default**: ``0.1``
+
+Randomness to apply to the duration (between ``0`` and ``1``).
 
 stop_worker_on_signals
 ......................
@@ -3434,38 +3812,35 @@ This option also accepts a map of PHP errors to log levels:
                     !php/const \E_ERROR: !php/const Psr\Log\LogLevel::CRITICAL
                     !php/const \E_CORE_ERROR: !php/const Psr\Log\LogLevel::CRITICAL
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <!-- in XML configuration you cannot use PHP constants as the value of
-                     the 'type' attribute, which makes this format way less readable.
-                     Consider using YAML or PHP for this configuration -->
-                <framework:log type="8" logLevel="error"/>
-                <framework:log type="2" logLevel="error"/>
-                <!-- ... -->
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Psr\Log\LogLevel;
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->phpErrors()->log(\E_DEPRECATED, LogLevel::ERROR);
-            $framework->phpErrors()->log(\E_USER_DEPRECATED, LogLevel::ERROR);
-            // ...
-        };
+        use Psr\Log\LogLevel;
+
+        return App::config([
+            'framework' => [
+                'php_errors' => [
+                    'log' => [
+                        \E_DEPRECATED => LogLevel::ERROR,
+                        \E_USER_DEPRECATED => LogLevel::ERROR,
+                        \E_NOTICE => LogLevel::ERROR,
+                        \E_USER_NOTICE => LogLevel::ERROR,
+                        \E_STRICT => LogLevel::ERROR,
+                        \E_WARNING => LogLevel::ERROR,
+                        \E_USER_WARNING => LogLevel::ERROR,
+                        \E_COMPILE_WARNING => LogLevel::ERROR,
+                        \E_CORE_WARNING => LogLevel::ERROR,
+                        \E_USER_ERROR => LogLevel::CRITICAL,
+                        \E_COMPILE_ERROR => LogLevel::CRITICAL,
+                        \E_PARSE => LogLevel::CRITICAL,
+                        \E_ERROR => LogLevel::CRITICAL,
+                        \E_CORE_ERROR => LogLevel::CRITICAL,
+                    ],
+                ],
+            ],
+        ]);
 
 throw
 .....
@@ -3506,21 +3881,6 @@ Combine it with the ``collect`` option to enable/disable the profiler on demand:
   request and has a value of ``true``, ``yes``, ``on`` or ``1``, the request
   data will be collected.
 
-.. _collect_serializer_data:
-
-collect_serializer_data
-.......................
-
-**type**: ``boolean`` **default**: ``false``
-
-When this option is ``true``, all normalizers and encoders are
-decorated by traceable implementations that collect profiling information about them.
-
-.. deprecated:: 7.3
-
-    Setting the ``collect_serializer_data`` option to ``false`` is deprecated
-    since Symfony 7.3.
-
 .. _profiler-dsn:
 
 dsn
@@ -3546,6 +3906,90 @@ and ``test`` environments.
     The profiler works independently of the Web Developer Toolbar. See
     the :doc:`WebProfilerBundle configuration </reference/configuration/web_profiler>`
     to learn how to disable/enable the toolbar.
+
+excluded_http_codes
+...................
+
+**type**: ``array`` **default**: ``[]``
+
+A map of HTTP status codes whose responses are not profiled. Each code can be
+restricted to some requests with a list of regular expressions matched against
+the URL-decoded path info of the request (``null`` or an empty list excludes
+every response with that status code):
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/framework.yaml
+        framework:
+            profiler:
+                excluded_http_codes:
+                    404: ~
+                    400: ['^/foo', '^/bar']
+
+    .. code-block:: php
+
+        // config/packages/framework.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'profiler' => [
+                    'excluded_http_codes' => [
+                        404 => null,
+                        400 => ['^/foo', '^/bar'],
+                    ],
+                ],
+            ],
+        ]);
+
+.. versionadded:: 8.2
+
+    The ``excluded_http_codes`` option was introduced in Symfony 8.2.
+
+excluded_paths
+..............
+
+**type**: ``array`` **default**: ``[]``
+
+A list of regular expressions matched against the URL-decoded path info of the
+requests. Matching requests are not profiled. The expressions are
+case-sensitive and must not include delimiters:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/framework.yaml
+        framework:
+            profiler:
+                excluded_paths:
+                    - '^/\.well-known/'
+                    - '^/favicon\.ico$'
+
+    .. code-block:: php
+
+        // config/packages/framework.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'profiler' => [
+                    'excluded_paths' => [
+                        '^/\.well-known/',
+                        '^/favicon\.ico$',
+                    ],
+                ],
+            ],
+        ]);
+
+.. versionadded:: 8.2
+
+    The ``excluded_paths`` option was introduced in Symfony 8.2.
+
+See :ref:`how to exclude requests from the profiler
+<profiler-excluded-requests>` for more details.
 
 only_exceptions
 ...............
@@ -3616,6 +4060,22 @@ throw_exception_on_invalid_property_path
 When enabled, the ``property_accessor`` service throws an exception when you
 try to access an invalid property path of an object.
 
+.. _reference-property-access-wildcard-reads:
+
+wildcard_reads
+..............
+
+**type**: ``boolean`` **default**: ``false``
+
+When enabled, the ``property_accessor`` service reads
+:ref:`every element of a collection <components-property-access-wildcard-reads>`
+when a property path contains the ``[*]`` wildcard. Paths containing a
+wildcard become read-only.
+
+.. versionadded:: 8.2
+
+    The ``wildcard_reads`` option was introduced in Symfony 8.2.
+
 property_info
 ~~~~~~~~~~~~~
 
@@ -3629,16 +4089,15 @@ enabled
 with_constructor_extractor
 ..........................
 
-**type**: ``boolean`` **default**: ``false``
+**type**: ``boolean`` **default**: ``true``
 
 Configures the ``property_info`` service to extract property information from the constructor arguments
 using the :ref:`ConstructorExtractor <components-property-information-constructor-extractor>`.
 
-.. versionadded:: 7.3
+.. versionadded:: 8.0
 
-    The ``with_constructor_extractor`` option was introduced in Symfony 7.3.
-    It's required to set a value for it because its default value will change
-    from ``false`` to ``true`` in Symfony 8.0.
+    The default value of the ``with_constructor_extractor`` option was changed
+    to ``true`` in Symfony 8.0.
 
 rate_limiter
 ~~~~~~~~~~~~
@@ -3651,6 +4110,45 @@ enabled
 .. seealso::
 
     For more details, see the :doc:`Rate Limiter </rate_limiter>` documentation.
+
+.. _reference-rate-limiter-builder:
+
+builder
+.......
+
+**type**: ``array``
+
+Configures the :class:`Symfony\\Component\\RateLimiter\\RateLimiterBuilder`
+service, which creates rate limiters at runtime. Read more about
+:ref:`creating rate limiters at runtime <rate-limiter-builder>`.
+
+.. versionadded:: 8.2
+
+    The ``builder`` option was introduced in Symfony 8.2.
+
+cache_pool
+""""""""""
+
+**type**: ``string`` **default**: ``cache.rate_limiter``
+
+The cache pool used to store the state of the limiters created by the builder.
+
+lock_factory
+""""""""""""
+
+**type**: ``string`` **default**: ``auto``
+
+The service ID of the lock factory used by the limiters created by the builder.
+The special ``auto`` value uses the ``lock.factory`` service when
+``framework.lock`` is enabled; use ``null`` to disable locking.
+
+storage_service
+"""""""""""""""
+
+**type**: ``string`` **default**: ``null``
+
+The service ID of a custom storage implementation. This takes precedence over
+any configured ``cache_pool``.
 
 .. _reference-rate-limiter-name:
 
@@ -3667,6 +4165,20 @@ cache_pool
 **type**: ``string`` **default**: ``cache.rate_limiter``
 
 The cache pool to use for storing the current limiter state.
+
+anchor_at
+"""""""""
+
+**type**: ``string`` **default**: ``null``
+
+A reference datetime (any string accepted by ``DateTimeImmutable``) used by the
+``fixed_window`` policy to align windows on a calendar. When set, windows reset
+at ``anchor_at + (n × interval)`` instead of starting on the first hit. This is
+useful for billing cycles, fiscal years or fixed-day weekly resets.
+
+.. versionadded:: 8.1
+
+    The ``anchor_at`` option was introduced in Symfony 8.1.
 
 interval
 """"""""
@@ -3690,7 +4202,13 @@ limiters
 
 **type**: ``array``
 
-The limiter names to use when using the ``compound`` policy.
+The limiter names to use when using the ``compound`` policy. Define them as a
+map to :ref:`give a fixed key <rate-limiter-compound-fixed-key>` to some of
+them.
+
+.. versionadded:: 8.2
+
+    The option to define these limiters as a map was introduced in Symfony 8.2.
 
 lock_factory
 """"""""""""
@@ -3782,58 +4300,60 @@ To configure a ``jsonp`` format:
                 formats:
                     jsonp: 'application/javascript'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:request>
-                    <framework:format name="jsonp">
-                        <framework:mime-type>application/javascript</framework:mime-type>
-                    </framework:format>
-                </framework:request>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->request()
-                ->format('jsonp', 'application/javascript');
-        };
+        return App::config([
+            'framework' => [
+                'request' => [
+                    'formats' => [
+                        'jsonp' => 'application/javascript',
+                    ],
+                ],
+            ],
+        ]);
+
+.. _reference-framework-request-serializer:
+
+serializer
+..........
+
+**type**: ``string`` **default**: ``null``
+
+The service ID of the serializer used by the ``#[MapRequestPayload]`` and
+``#[MapQueryString]`` attributes (e.g. ``serializer.api`` for the
+:ref:`named serializer <serializer-named-serializers>` called ``api``). When
+``null``, the ``serializer`` service is used.
+
+.. versionadded:: 8.2
+
+    The ``serializer`` option was introduced in Symfony 8.2.
+
+response
+~~~~~~~~
+
+.. _reference-framework-response-serializer:
+
+serializer
+..........
+
+**type**: ``string`` **default**: ``null``
+
+The service ID of the serializer used by the ``#[Serialize]`` attribute (e.g.
+``serializer.api`` for the
+:ref:`named serializer <serializer-named-serializers>` called ``api``). When
+``null``, the ``serializer`` service is used.
+
+.. versionadded:: 8.2
+
+    The ``serializer`` option was introduced in Symfony 8.2.
 
 router
 ~~~~~~
 
-enabled
-.......
-
-**type**: ``boolean`` **default**: ``false``
-
-cache_dir
-.........
-
-**type**: ``string`` **default**: ``%kernel.cache_dir%``
-
-The directory where routing information will be cached. Can be set to
-``~`` (``null``) to disable route caching.
-
-.. deprecated:: 7.1
-
-    Setting the ``cache_dir`` option is deprecated since Symfony 7.1. The routes
-    are now always cached in the ``%kernel.build_dir%`` directory.
+.. _config-framework-router-default-uri:
 
 default_uri
 ...........
@@ -3842,6 +4362,11 @@ default_uri
 
 The default URI used to generate URLs in a non-HTTP context (see
 :ref:`Generating URLs in Commands <router-generate-urls-commands>`).
+
+enabled
+.......
+
+**type**: ``boolean`` **default**: ``false``
 
 http_port
 .........
@@ -3868,7 +4393,7 @@ routes and imports the router should load.
 strict_requirements
 ...................
 
-**type**: ``mixed`` **default**: ``true``
+**type**: ``mixed`` **default**: ``true`` when the debug mode is enabled, ``null`` otherwise
 
 Determines the routing generator behavior. When generating a route that
 has specific :ref:`parameter requirements <routing-requirements>`, the generator
@@ -3882,11 +4407,17 @@ The value can be one of:
     Disable exceptions when the requirements are not met and return ``''``
     instead;
 ``null``
-    Disable checking the requirements (thus, match the route even when the
+    Disable checking the requirements (thus, generate the URL even when the
     requirements don't match).
 
-``true`` is recommended in the development environment, while ``false``
-or ``null`` might be preferred in production.
+By default, the requirements are checked in :ref:`debug mode <debug-mode>` to
+detect invalid parameters while developing the application, and they are not
+checked otherwise to avoid that overhead in production.
+
+.. versionadded:: 8.2
+
+    The ``null`` default value when the debug mode is disabled was introduced
+    in Symfony 8.2.
 
 .. _reference-router-type:
 
@@ -3926,9 +4457,12 @@ used to add more entropy to security-related operations. Its value should
 be a series of characters, numbers and symbols chosen randomly and the
 recommended length is around 32 characters.
 
-In practice, Symfony uses this value for encrypting the cookies used
-in the :doc:`remember me functionality </security/remember_me>` and for
-creating signed URIs when using :ref:`ESI (Edge Side Includes) <edge-side-includes>`.
+In practice, Symfony uses this value by default to sign
+:doc:`remember me </security/remember_me>` cookies,
+:doc:`login links </security/login_link>`,
+:ref:`URIs <routing-signing-uris>` (e.g. when using
+:ref:`ESI (Edge Side Includes) <edge-side-includes>`) and
+:ref:`Messenger messages <messenger-message-signing>`.
 That's why you should treat this value as if it were a sensitive credential and
 **never make it public**.
 
@@ -3940,17 +4474,30 @@ If ``APP_SECRET`` is not set but the ``SYMFONY_DECRYPTION_SECRET`` environment
 variable is available (used by the :doc:`secrets vault </configuration/secrets>`),
 the ``kernel.secret`` parameter is automatically derived from it. This means
 applications using the secrets vault don't need a separate ``APP_SECRET`` value.
+In that case, rotating the vault keys also changes the value of
+``kernel.secret``.
 
-.. versionadded:: 7.2
+Changing this value invalidates all the data signed with it and changes all
+the values derived from it, such as the UUIDs encoded by the
+``Uuid47Transformer`` service of the :doc:`UID component </components/uid>`
+(unless you set the
+:ref:`uid.uuid47_secret <reference-framework-uid-uuid47-secret>` option).
+That's why you should keep this value stable. If you change it anyway, clear
+the application cache and expect all users to be logged out.
 
-    The automatic derivation of ``kernel.secret`` from
-    ``SYMFONY_DECRYPTION_SECRET`` was introduced in Symfony 7.2.
+To change the secret used by a feature that signs data, use the specific option
+of that feature instead. These options accept a list of secrets: the first one
+signs new data and all of them verify the signatures:
 
-As with any other security-related parameter, it is a good practice to change
-this value from time to time. However, keep in mind that changing this value
-will invalidate all signed URIs and Remember Me cookies. That's why, after
-changing this value, you should regenerate the application cache and log
-out all the application users.
+* :ref:`uri_signer.secret <reference-framework-uri-signer-secret>` for signed
+  URIs
+* :ref:`messenger.serializer.signing_secret
+  <reference-messenger-serializer-signing-secret>` for signed Messenger
+  messages
+* the ``secret`` option of the
+  :ref:`remember_me <reference-security-firewall-remember-me-secret>` and
+  :ref:`login_link <reference-security-firewall-login-link-secret>`
+  authenticators for remember me cookies and login links
 
 secrets
 ~~~~~~~
@@ -3992,7 +4539,10 @@ semaphore
 
 **type**: ``string`` | ``array``
 
-The default semaphore adapter. Store DSNs are also allowed.
+The default semaphore adapter. Store DSNs are also allowed. Use ``lock://``
+to use the :doc:`Lock component </lock>` as the semaphore backend (e.g.
+``lock://`` for the default lock, or ``lock://my_locks`` for a named lock
+resource).
 
 .. _reference-semaphore-enabled:
 
@@ -4022,34 +4572,16 @@ the name as key and DSN or service id as value:
         framework:
             semaphore: '%env(SEMAPHORE_DSN)%'
 
-    .. code-block:: xml
-
-        <!-- config/packages/semaphore.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:semaphore>
-                    <framework:resource name="default">%env(SEMAPHORE_DSN)%</framework:resource>
-                </framework:semaphore>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/semaphore.php
-        use Symfony\Config\FrameworkConfig;
-        use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->semaphore()
-                ->resource('default', [env('SEMAPHORE_DSN')]);
-        };
+        return App::config([
+            'framework' => [
+                'semaphore' => env('SEMAPHORE_DSN'),
+            ],
+        ]);
 
 .. _reference-semaphore-resources-name:
 
@@ -4070,6 +4602,28 @@ enabled
 **type**: ``boolean`` **default**: ``true`` or ``false`` depending on your installation
 
 Whether to enable the Scheduler support or not.
+
+use_messenger_routing
+.....................
+
+**type**: ``boolean`` **default**: ``null``
+
+If ``true``, scheduled messages are sent to the Messenger senders configured
+for their class, like any other dispatched message. If ``false``, the
+scheduler worker handles them itself, unless they are wrapped in a
+``RedispatchMessage``. See :ref:`scheduler-messenger-routing`.
+
+This option is read when the container is compiled, so its value can't come
+from an environment variable.
+
+.. versionadded:: 8.2
+
+    The ``use_messenger_routing`` option was introduced in Symfony 8.2.
+
+.. deprecated:: 8.2
+
+    Not setting the ``use_messenger_routing`` option was deprecated in Symfony
+    8.2 because its default value will change to ``true`` in Symfony 9.0.
 
 .. seealso::
 
@@ -4213,31 +4767,23 @@ Unlike the other session options, ``cache_limiter`` is set as a regular
             session.storage.options:
                 cache_limiter: 0
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <parameters>
-                <parameter key="session.storage.options" type="collection">
-                    <parameter key="cache_limiter">0</parameter>
-                </parameter>
-            </parameters>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
-        $container->setParameter('session.storage.options', [
-            'cache_limiter' => 0,
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'parameters' => [
+                'session.storage.options' => [
+                    'cache_limiter' => 0,
+                ],
+            ],
         ]);
 
 Be aware that if you configure it, you'll have to set other session-related options
 as parameters as well.
+
+.. _reference-framework-session-cookie-domain:
 
 cookie_domain
 .............
@@ -4336,31 +4882,18 @@ Whether to enable the session support in the framework.
             session:
                 enabled: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:session enabled="true"/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->session()
-                ->enabled(true);
-        };
+        return App::config([
+            'framework' => [
+                'session' => [
+                    'enabled' => true,
+                ],
+            ],
+        ]);
 
 gc_divisor
 ..........
@@ -4395,11 +4928,6 @@ chance that the GC process will start on each request.
 If not set, Symfony will use the value of the `session.gc_probability`_ directive
 in the ``php.ini`` configuration file.
 
-.. versionadded:: 7.2
-
-    Relying on ``php.ini``'s directive as default for ``gc_probability`` was
-    introduced in Symfony 7.2.
-
 .. _config-framework-session-handler-id:
 
 handler_id
@@ -4428,42 +4956,22 @@ and also to configure the session handler with a DSN:
                 handler_id: '%env(DATABASE_URL)%'
                 handler_id: 'file://%kernel.project_dir%/var/sessions'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-            <framework:config>
-                <!-- a few possible examples -->
-                <framework:session enabled="true"
-                    handler-id="redis://localhost"
-                    handler-id="%env(REDIS_URL)%"
-                    handler-id="%env(DATABASE_URL)%"
-                    handler-id="file://%kernel.project_dir%/var/sessions"/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
-        use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-
-            $framework->session()
-                // a few possible examples
-                ->handlerId('redis://localhost')
-                ->handlerId(env('REDIS_URL'))
-                ->handlerId(env('DATABASE_URL'))
-                ->handlerId('file://%kernel.project_dir%/var/sessions');
-        };
+        return App::config([
+            'framework' => [
+                'session' => [
+                    // a few possible examples
+                    'handler_id' => 'redis://localhost',
+                    'handler_id' => env('REDIS_URL'),
+                    'handler_id' => env('DATABASE_URL'),
+                    'handler_id' => 'file://%kernel.project_dir%/var/sessions',
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -4483,6 +4991,21 @@ and also to configure the session handler with a DSN:
     * ``sqlsrv``
     * ``sqlite``
     * ``sqlite3``
+
+.. _reference-session-isolate-attributes:
+
+isolate_attributes
+..................
+
+.. versionadded:: 8.2
+
+    The ``isolate_attributes`` option was introduced in Symfony 8.2.
+
+**type**: ``boolean`` **default**: ``false``
+
+If ``true``, Symfony deep-clones the values read from the session and the values
+passed to ``set()``, so only the values passed to ``set()`` are saved. Read more
+about it in :ref:`session-isolate-attributes`.
 
 .. _reference-session-metadata-update-threshold:
 
@@ -4534,71 +5057,25 @@ be used instead:
             session:
                 save_path: ~
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:session save-path="null"/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->session()
-                ->savePath(null);
-        };
-
-sid_bits_per_character
-......................
-
-**type**: ``integer``
-
-This determines the number of bits in the encoded session ID character. The possible
-values are ``4`` (0-9, a-f), ``5`` (0-9, a-v), and ``6`` (0-9, a-z, A-Z, "-", ",").
-More bits result in a stronger session ID. ``5`` is the recommended value for
-most environments.
-
-If not set, Symfony uses ``php.ini``'s `session.sid_bits_per_character`_ directive.
-
-.. deprecated:: 7.2
-
-    The ``sid_bits_per_character`` option was deprecated in Symfony 7.2. No alternative
-    is provided as PHP 8.4 has deprecated the related option.
-
-sid_length
-..........
-
-**type**: ``integer``
-
-This determines the length of the session ID string, which can be an integer
-between ``22`` and ``256`` (both inclusive), ``32`` being the recommended value.
-Longer session IDs are harder to guess.
-
-If not set, Symfony uses ``php.ini``'s `session.sid_length`_ directive.
-
-.. deprecated:: 7.2
-
-    The ``sid_length`` option was deprecated in Symfony 7.2. No alternative is
-    provided as PHP 8.4 has deprecated the related option.
+        return App::config([
+            'framework' => [
+                'session' => [
+                    'save_path' => null,
+                ],
+            ],
+        ]);
 
 .. _storage_id:
 
 storage_factory_id
 ..................
 
-**type**: ``string`` **default**: ``session.storage.factory.native``
+**type**: ``string`` **default**: ``session.storage.factory.mock_file`` when the ``test`` option is enabled, ``session.storage.factory.native`` otherwise
 
 The service ID used for creating the ``SessionStorageInterface`` that stores
 the session. This service is available in the Symfony application via the
@@ -4609,6 +5086,15 @@ To see a list of all available storages, run:
 .. code-block:: terminal
 
     $ php bin/console debug:container session.storage.factory.
+
+When the :ref:`test <reference-framework-test>` option is enabled, the default
+storage keeps sessions in files instead of using the native PHP session
+functions, so tests can run without sending headers.
+
+.. versionadded:: 8.2
+
+    The ``session.storage.factory.mock_file`` default value when the ``test``
+    option is enabled was introduced in Symfony 8.2.
 
 use_cookies
 ...........
@@ -4850,11 +5336,6 @@ trust_x_sendfile_type_header
 
 **type**: ``boolean`` **default**: ``%env(bool:default::SYMFONY_TRUST_X_SENDFILE_TYPE_HEADER)%``
 
-.. versionadded:: 7.2
-
-    In Symfony 7.2, the default value of this option was changed from ``false`` to the
-    value stored in the ``SYMFONY_TRUST_X_SENDFILE_TYPE_HEADER`` environment variable.
-
 ``X-Sendfile`` is a special HTTP header that tells web servers to replace the
 response contents with the file that is defined in that header. This improves
 performance because files are no longer served by your application but directly
@@ -4881,11 +5362,6 @@ trusted_hosts
 ~~~~~~~~~~~~~
 
 **type**: ``array`` | ``string`` **default**: ``['%env(default::SYMFONY_TRUSTED_HOSTS)%']``
-
-.. versionadded:: 7.2
-
-    In Symfony 7.2, the default value of this option was changed from ``[]`` to the
-    value stored in the ``SYMFONY_TRUSTED_HOSTS`` environment variable.
 
 A lot of different attacks have been discovered relying on inconsistencies
 in handling the ``Host`` header by various software (web servers, reverse
@@ -4914,32 +5390,16 @@ the application won't respond and the user will receive a 400 response.
         framework:
             trusted_hosts:  ['^example\.com$', '^example\.org$']
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:trusted-host>^example\.com$</framework:trusted-host>
-                <framework:trusted-host>^example\.org$</framework:trusted-host>
-                <!-- ... -->
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->trustedHosts(['^example\.com$', '^example\.org$']);
-        };
+        return App::config([
+            'framework' => [
+                'trusted_hosts' => ['^example\.com$', '^example\.org$'],
+            ],
+        ]);
 
 Hosts can also be configured to respond to any subdomain, via
 ``^(.+\.)?example\.com$`` for instance.
@@ -5043,6 +5503,53 @@ time_based_uuid_node
 
 The node to use for generating time-based UUIDs (e.g. ``'121212121212'``).
 
+.. _reference-framework-uid-uuid47-secret:
+
+uuid47_secret
+.............
+
+**type**: ``string`` **default**: ``null``
+
+The key used by the ``Uuid47Transformer`` service to
+:ref:`convert between UUIDv7 and UUIDv4 <uid-uuid47-transformer>`. It must be at
+least 16 bytes long. If it's ``null``, the service uses the value of the
+:ref:`kernel.secret <configuration-framework-secret>` parameter.
+
+.. versionadded:: 8.1
+
+    The ``uuid47_secret`` option was introduced in Symfony 8.1.
+
+uri_signer
+~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``uri_signer`` option was introduced in Symfony 8.2.
+
+Configures the ``uri_signer`` service used to
+:ref:`sign URIs <routing-signing-uris>`.
+
+expiration
+..........
+
+**type**: ``integer`` **default**: ``null``
+
+The default expiration of signed URIs, in seconds. It's used when no expiration
+is passed to the :method:`Symfony\\Component\\HttpFoundation\\UriSigner::sign`
+method. If it's ``null``, signed URIs don't expire.
+
+.. _reference-framework-uri-signer-secret:
+
+secret
+......
+
+**type**: ``string`` | ``array`` **default**: ``[]``
+
+The secret used to sign URIs. If it's empty, the ``kernel.secret`` parameter
+is used. Pass a list of secrets to
+:ref:`rotate the secret <routing-signed-uris-secret-rotation>`: the first one
+signs new URIs and all of them verify the signatures.
+
 .. _reference-validation:
 
 validation
@@ -5070,42 +5577,24 @@ Defines the Doctrine entities that will be inspected to add
                     'App\Entity\': []
                     'Foo\': ['Foo\Some\Entity', 'Foo\Another\Entity']
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:validation>
-                    <framework:auto-mapping>
-                        <framework:service namespace="App\Entity\"/>
-
-                        <framework:service namespace="Foo\">Foo\Some\Entity</framework:service>
-                        <framework:service namespace="Foo\">Foo\Another\Entity</framework:service>
-                    </framework:auto-mapping>
-                </framework:validation>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->validation()
-                ->autoMapping()
-                    ->paths([
-                        'App\\Entity\\' => [],
-                        'Foo\\' => ['Foo\\Some\\Entity', 'Foo\\Another\\Entity'],
-                    ]);
-        };
+        use App\Entity\AnotherEntity;
+        use App\Entity\SomeEntity;
+
+        return App::config([
+            'framework' => [
+                'auto_mapping' => [
+                    // an empty array means that all entities that belong to that
+                    // namespace will add automatic validation
+                    'App\\Entity\\' => [],
+                    'Foo\\' => [SomeEntity::class, AnotherEntity::class],
+                ],
+            ],
+        ]);
 
 .. _reference-validation-disable_translation:
 
@@ -5118,10 +5607,6 @@ Validation error messages are automatically translated to the current applicatio
 locale. Set this option to ``true`` to disable translation of validation messages.
 This is useful to avoid "missing translation" errors in applications that use
 only a single language.
-
-.. versionadded:: 7.3
-
-    The ``disable_translation`` option was introduced in Symfony 7.3.
 
 .. _reference-validation-email_validation_mode:
 
@@ -5180,36 +5665,20 @@ the component will look for additional validation files:
                     paths:
                         - "%kernel.project_dir%/config/validation/"
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:validation>
-                    <framework:mapping>
-                        <framework:path>%kernel.project_dir%/config/validation/</framework:path>
-                    </framework:mapping>
-                </framework:validation>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->validation()
-                ->mapping()
-                    ->paths(['%kernel.project_dir%/config/validation/']);
-        };
+        return App::config([
+            'framework' => [
+                'validation' => [
+                    'mapping' => [
+                        'paths' => ['%kernel.project_dir%/config/validation/'],
+                    ],
+                ],
+            ],
+        ]);
 
 .. _reference-validation-not-compromised-password:
 
@@ -5225,12 +5694,20 @@ has been compromised in a data breach.
 enabled
 """""""
 
-**type**: ``boolean`` **default**: ``true``
+**type**: ``boolean`` **default**: ``true`` (``false`` when the `test`_ option is enabled)
 
-If you set this option to ``false``, no HTTP requests will be made and the given
-password will be considered valid. This is useful when you don't want to or
-can't make HTTP requests, such as in ``dev`` and ``test`` environments or in
-continuous integration servers.
+If you set this option to ``false``, the constraint doesn't make any HTTP
+requests and considers the given password valid. This is useful when you don't
+want to or can't make HTTP requests, such as in the ``dev`` environment or in
+continuous integration servers. When the `test`_ option is enabled, this option
+is ``false`` by default, so your tests don't make HTTP requests. Set it to
+``true`` explicitly if you want to make the HTTP requests in the ``test``
+environment.
+
+.. versionadded:: 8.2
+
+    The ``false`` default value of this option when the ``test`` option is
+    enabled was introduced in Symfony 8.2.
 
 endpoint
 """"""""
@@ -5243,6 +5720,19 @@ allows you to define a different, but compatible, API endpoint to make the passw
 checks. For example, it's useful when the Symfony application runs in an
 intranet without public access to the internet.
 
+property_metadata_existence_check
+.................................
+
+**type**: ``boolean`` **default**: ``false``
+
+.. versionadded:: 8.1
+
+    The ``property_metadata_existence_check`` option was introduced in Symfony 8.1.
+
+When set to ``true``, the ``validateProperty()`` and ``validatePropertyValue()``
+methods throw a ``ValidatorException`` when no validation metadata is found for
+the given property.
+
 static_method
 .............
 
@@ -5252,6 +5742,8 @@ Defines the name of the static method which is called to load the validation
 metadata of the class. You can define an array of strings with the names of
 several methods. In that case, all of them will be called in that order to load
 the metadata.
+
+.. _reference-validation-translation-domain:
 
 translation_domain
 ..................
@@ -5360,13 +5852,16 @@ and the value is an array of channel names:
             ;
         };
 
+.. _reference-notifier-admin-recipients:
+
 admin_recipients
 ................
 
 **type**: ``array`` **default**: ``[]``
 
-Configures the recipients of notifications sent to administrators. Each recipient
-can have an ``email`` and/or a ``phone`` number:
+Configures the recipients of the
+:ref:`notifications sent to administrators <notifier-admin-recipients>`. Each
+recipient can have an ``email`` and/or a ``phone`` number:
 
 .. configuration-block::
 
@@ -5461,6 +5956,174 @@ message_bus
 
 The service id of the Messenger bus used to dispatch incoming webhook messages.
 
+http_client
+...........
+
+**type**: ``string`` **default**: ``'http_client'``
+
+The service id of the HTTP client used to send outgoing webhooks. Set it to use
+a client with different options (e.g. a proxy or a longer timeout), such as one
+of your :ref:`scoped clients <reference-http-client-scoped-clients>`:
+
+.. code-block:: yaml
+
+    # config/packages/webhook.yaml
+    framework:
+        webhook:
+            http_client: 'webhooks.client'
+
+.. versionadded:: 8.2
+
+    The ``http_client`` option was introduced in Symfony 8.2.
+
+no_private_network
+..................
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether to refuse sending webhooks to URLs that resolve to a private network.
+Enable it when the destination URLs come from your users, to protect your
+application against :ref:`SSRF attacks <http-client-ssrf>`:
+
+.. code-block:: yaml
+
+    # config/packages/webhook.yaml
+    framework:
+        webhook:
+            no_private_network: true
+
+This wraps the webhook HTTP client with a
+:class:`Symfony\\Component\\HttpClient\\NoPrivateNetworkHttpClient`, so it
+requires the HttpClient component:
+
+.. code-block:: terminal
+
+    $ composer require symfony/http-client
+
+.. versionadded:: 8.2
+
+    The ``no_private_network`` option was introduced in Symfony 8.2.
+
+subnets
+'''''''
+
+**type**: ``string`` | ``array`` **default**: ``null``
+
+The subnets, in CIDR notation, to consider private. When this option is
+``null``, the standard private subnets are blocked. Set it to block a different
+set of networks instead:
+
+.. code-block:: yaml
+
+    # config/packages/webhook.yaml
+    framework:
+        webhook:
+            no_private_network:
+                subnets: ['104.26.14.0/23']
+
+allow_list
+''''''''''
+
+**type**: ``string`` | ``array`` **default**: ``[]``
+
+The IPs or subnets, in CIDR notation, that can be reached even when they belong
+to one of the blocked networks. Use it to allow a known internal host, such as
+a local proxy, while keeping the rest of the private network blocked:
+
+.. code-block:: yaml
+
+    # config/packages/webhook.yaml
+    framework:
+        webhook:
+            no_private_network:
+                allow_list: ['10.0.0.42']
+
+event_header_name
+.................
+
+**type**: ``string`` **default**: ``'Webhook-Event'``
+
+The name of the HTTP header used to transmit the event name.
+
+.. versionadded:: 8.1
+
+    The ``event_header_name`` option was introduced in Symfony 8.1.
+
+id_header_name
+..............
+
+**type**: ``string`` **default**: ``'Webhook-Id'``
+
+The name of the HTTP header used to transmit the event ID.
+
+.. versionadded:: 8.1
+
+    The ``id_header_name`` option was introduced in Symfony 8.1.
+
+timestamp_header_name
+.....................
+
+**type**: ``string`` **default**: ``'Webhook-Timestamp'``
+
+The name of the HTTP header used to transmit the Unix timestamp of when the
+webhook was sent.
+
+.. versionadded:: 8.2
+
+    The ``timestamp_header_name`` option was introduced in Symfony 8.2.
+
+signature_header_name
+.....................
+
+**type**: ``string`` **default**: ``'Webhook-Signature'``
+
+The name of the HTTP header used to transmit the HMAC signature.
+
+.. versionadded:: 8.1
+
+    The ``signature_header_name`` option was introduced in Symfony 8.1.
+
+signing_algorithm
+.................
+
+**type**: ``string`` **default**: ``'sha256'``
+
+The hash algorithm used to sign outgoing webhooks (e.g. ``sha256``, ``sha512``).
+
+.. versionadded:: 8.1
+
+    The ``signing_algorithm`` option was introduced in Symfony 8.1.
+
+signature_format
+................
+
+**type**: ``string`` **default**: ``'legacy'``
+
+The signature scheme that outgoing webhooks use and that the built-in request
+parser requires. The allowed values are ``legacy`` (the ``<algo>=<hex>``
+signature), ``standard`` (the `Standard Webhooks`_ ``v1,<base64>`` signature)
+and ``transitional`` (both signatures, to migrate from one to the other). Read
+more about :ref:`Standard Webhooks signatures <webhook-standard-webhooks>`.
+
+.. versionadded:: 8.2
+
+    The ``signature_format`` option was introduced in Symfony 8.2.
+
+timestamp_tolerance
+...................
+
+**type**: ``integer`` **default**: ``300``
+
+The maximum difference, in seconds, between the timestamp of an incoming
+Standard Webhooks request and the current time. The built-in request parser
+rejects requests outside that window to prevent replay attacks. Set it to ``0``
+to accept any timestamp. This option doesn't apply to ``legacy`` signatures,
+because they don't include the timestamp.
+
+.. versionadded:: 8.2
+
+    The ``timestamp_tolerance`` option was introduced in Symfony 8.2.
+
 routing
 .......
 
@@ -5485,11 +6148,17 @@ is an array with the following options:
 service
 '''''''
 
-**type**: ``string``
+**type**: ``string`` **default**: ``'webhook.request_parser'``
 
 The service id of the request parser (a class implementing
 :class:`Symfony\\Component\\Webhook\\Client\\RequestParserInterface`) that will
-handle incoming requests for this webhook type. This option is required.
+handle incoming requests for this webhook type. The default value is the
+built-in :class:`Symfony\\Component\\Webhook\\Client\\RequestParser`, which
+verifies the signature scheme set in the `signature_format`_ option.
+
+.. versionadded:: 8.2
+
+    The default value of the ``service`` option was introduced in Symfony 8.2.
 
 secret
 ''''''
@@ -5521,37 +6190,20 @@ A list of workflows to be created by the framework extension:
                 my_workflow:
                     # ...
 
-    .. code-block:: xml
-
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:workflows>
-                    <framework:workflow
-                        name="my_workflow"/>
-                </framework:workflows>
-                <!-- ... -->
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/workflow.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->workflows()
-                ->workflows('my_workflow')
-                    // ...
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'my_workflow' => [
+                        // ...
+                    ],
+                ],
+            ],
+        ]);
 
 .. seealso::
 
@@ -5699,16 +6351,17 @@ to learn about their differences.
 .. _`session.gc_divisor`: https://www.php.net/manual/en/session.configuration.php#ini.session.gc-divisor
 .. _`session.gc_probability`: https://www.php.net/manual/en/session.configuration.php#ini.session.gc-probability
 .. _`session.gc_maxlifetime`: https://www.php.net/manual/en/session.configuration.php#ini.session.gc-maxlifetime
-.. _`session.sid_length`: https://www.php.net/manual/en/session.configuration.php#ini.session.sid-length
-.. _`session.sid_bits_per_character`: https://www.php.net/manual/en/session.configuration.php#ini.session.sid-bits-per-character
 .. _`session.save_path`: https://www.php.net/manual/en/session.configuration.php#ini.session.save-path
 .. _`session.use_cookies`: https://www.php.net/manual/en/session.configuration.php#ini.session.use-cookies
 .. _`Microsoft NTLM authentication protocol`: https://docs.microsoft.com/en-us/windows/win32/secauthn/microsoft-ntlm
 .. _`utf-8 modifier`: https://www.php.net/reference.pcre.pattern.modifiers
 .. _`Link HTTP header`: https://tools.ietf.org/html/rfc5988
 .. _`SMTP session`: https://en.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol#SMTP_transport_example
+.. _`Symfony UX Turbo`: https://ux.symfony.com/turbo
 .. _`OpenSSL cipher`: https://www.php.net/manual/en/openssl.ciphers.php
 .. _`PHP attributes`: https://www.php.net/manual/en/language.attributes.overview.php
 .. _`shared cache`: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching#shared_cache
 .. _`private cache`: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching#private_caches
 .. _`W3C Sanitizer API standard`: https://wicg.github.io/sanitizer-api/#default-configuration
+.. _`Standard Webhooks`: https://www.standardwebhooks.com/
+.. _`RFC 9211`: https://www.rfc-editor.org/rfc/rfc9211.html

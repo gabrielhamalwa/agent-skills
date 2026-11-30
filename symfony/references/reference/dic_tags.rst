@@ -36,34 +36,28 @@ The name of the package is set in this order:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Assets\AvatarPackage:
                 tags:
                     - { name: assets.package, package: avatars }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Assets\AvatarPackage">
-                    <tag name="assets.package" package="avatars"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Assets\AvatarPackage;
 
-        $container
-            ->register(AvatarPackage::class)
-            ->addTag('assets.package', ['package' => 'avatars'])
-        ;
+        return App::config([
+            'services' => [
+                AvatarPackage::class => [
+                    'tags' => [
+                        ['assets.package' => ['package' => 'avatars']],
+                    ],
+                ],
+            ],
+        ]);
 
 Now you can use the ``avatars`` package in your templates:
 
@@ -83,6 +77,7 @@ services:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             app.mysql_lock:
                 class: App\Lock\MysqlLock
@@ -90,24 +85,6 @@ services:
                 class: App\Lock\PostgresqlLock
             app.sqlite_lock:
                 class: App\Lock\SqliteLock
-
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="app.mysql_lock"
-                    class="App\Lock\MysqlLock"/>
-                <service id="app.postgresql_lock"
-                    class="App\Lock\PostgresqlLock"/>
-                <service id="app.sqlite_lock"
-                    class="App\Lock\SqliteLock"/>
-            </services>
-        </container>
 
     .. code-block:: php
 
@@ -118,13 +95,19 @@ services:
         use App\Lock\PostgresqlLock;
         use App\Lock\SqliteLock;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set('app.mysql_lock', MysqlLock::class);
-            $services->set('app.postgresql_lock', PostgresqlLock::class);
-            $services->set('app.sqlite_lock', SqliteLock::class);
-        };
+        return App::config([
+            'services' => [
+                'app.mysql_lock' => [
+                    'class' => MysqlLock::class,
+                ],
+                'app.postgresql_lock' => [
+                    'class' => PostgresqlLock::class,
+                ],
+                'app.sqlite_lock' => [
+                    'class' => SqliteLock::class,
+                ],
+            ],
+        ]);
 
 Instead of handling these three services, your application needs a generic
 ``app.lock`` service that will be an alias to one of these services, depending on
@@ -138,59 +121,30 @@ the generic ``app.lock`` service can be defined as follows:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
-            app.mysql_lock:
-                # ...
-            app.postgresql_lock:
-                # ...
-            app.sqlite_lock:
-                # ...
+            # ...
             app.lock:
                 tags:
                     - { name: auto_alias, format: "app.%database_type%_lock" }
-
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="app.mysql_lock"
-                    class="App\Lock\MysqlLock"/>
-                <service id="app.postgresql_lock"
-                    class="App\Lock\PostgresqlLock"/>
-                <service id="app.sqlite_lock"
-                    class="App\Lock\SqliteLock"/>
-
-                <service id="app.lock">
-                    <tag name="auto_alias" format="app.%database_type%_lock"/>
-                </service>
-            </services>
-        </container>
 
     .. code-block:: php
 
         // config/services.php
         namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        use App\Lock\MysqlLock;
-        use App\Lock\PostgresqlLock;
-        use App\Lock\SqliteLock;
+        // ...
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set('app.mysql_lock', MysqlLock::class);
-            $services->set('app.postgresql_lock', PostgresqlLock::class);
-            $services->set('app.sqlite_lock', SqliteLock::class);
-
-            $services->set('app.lock')
-                ->tag('auto_alias', ['format' => 'app.%database_type%_lock'])
-            ;
-        };
+        return App::config([
+            'services' => [
+                // ...
+                'app.lock' => [
+                    'tags' => [
+                        ['auto_alias' => ['format' => 'app.%database_type%_lock']],
+                    ],
+                ],
+            ],
+        ]);
 
 The ``format`` option defines the expression used to construct the name of the service
 to alias. This expression can use any container parameter (as usual,
@@ -242,33 +196,25 @@ Add this tag to a service and its class won't be preloaded when using
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\SomeNamespace\SomeService:
                 tags: ['container.no_preload']
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\SomeNamespace\SomeService">
-                    <tag name="container.no_preload"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\SomeNamespace\SomeService;
 
-        $container
-            ->register(SomeService::class)
-            ->addTag('container.no_preload')
-        ;
+        return App::config([
+            'services' => [
+                SomeService::class => [
+                    'tags' => ['container.no_preload'],
+                ],
+            ],
+        ]);
 
 If you add some service tagged with ``container.no_preload`` as an argument of
 another service, the ``container.no_preload`` tag is applied automatically to
@@ -290,6 +236,7 @@ is restarted):
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\SomeNamespace\SomeService:
                 tags:
@@ -297,35 +244,106 @@ is restarted):
                     - { name: 'container.preload', class: 'App\Some\OtherClass' }
                     # ...
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\SomeNamespace\SomeService">
-                    <tag name="container.preload" class="App\SomeClass"/>
-                    <tag name="container.preload" class="App\Some\OtherClass"/>
-                    <!-- ... -->
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Some\OtherClass;
         use App\SomeClass;
         use App\SomeNamespace\SomeService;
 
-        $container
-            ->register(SomeService::class)
-            ->addTag('container.preload', ['class' => SomeClass::class])
-            ->addTag('container.preload', ['class' => OtherClass::class])
-            // ...
-        ;
+        return App::config([
+            'services' => [
+                SomeService::class => [
+                    'tags' => [
+                        ['container.preload' => ['class' => SomeClass::class]],
+                        ['container.preload' => ['class' => OtherClass::class]],
+                    ],
+                ],
+            ],
+        ]);
+
+.. _dic-tags-container-remove-if-missing:
+
+container.remove_if_missing
+---------------------------
+
+**Purpose**: Remove a service when something it needs is missing
+
+.. versionadded:: 8.2
+
+    The ``container.remove_if_missing`` tag was introduced in Symfony 8.2.
+
+Some services are useless, or fail, when other services, classes or packages
+are missing. For example, a data collector is useless in environments where the
+profiler is disabled. Add this tag to those services, and the container removes
+them during compilation when the condition isn't met:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\DataCollector\PaymentCollector:
+                tags:
+                    - { name: 'container.remove_if_missing', service: 'profiler' }
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\DataCollector\PaymentCollector;
+
+        return App::config([
+            'services' => [
+                PaymentCollector::class => [
+                    'tags' => [
+                        ['container.remove_if_missing' => ['service' => 'profiler']],
+                    ],
+                ],
+            ],
+        ]);
+
+The tag requires the ``service`` attribute, the ``class`` attribute or both:
+
+``service``
+    The id of a service or alias that must exist (it can be defined by any
+    bundle). Pass a list of ids (e.g. ``['profiler', 'test.client']``) to keep
+    the tagged service when at least one of them exists.
+
+``class``
+    A class, interface or trait that must exist.
+
+``package``
+    The Composer package that provides ``class``. The condition also fails
+    when this package is only installed as a dev dependency (in
+    ``require-dev``). This attribute requires the ``class`` attribute.
+
+``parent_packages``
+    The packages that require ``package``. A ``package`` installed only as a
+    dev dependency is accepted when one of these packages is also installed only
+    as a dev dependency. This attribute requires the ``class`` attribute.
+
+All the attributes of the tag must be met. The only exception is a list of ids
+in ``service``, which is met when any of them exists. Add the tag several times
+to require several services; the tagged service is kept only when all its tags
+are met.
+
+Removing a service can make the condition of another service fail, so the
+container repeats the check until no more services are removed. The aliases of
+a removed service are removed too. The check runs before the compiler passes
+registered with the default priority (like most passes added by bundles), so
+those passes never process the removed services.
+
+Each removal and its reason are written to the container compilation log, which
+is also displayed in the Symfony profiler:
+
+.. code-block:: text
+
+    Removed service "App\DataCollector\PaymentCollector"; reason: service "profiler" is missing.
 
 controller.argument_value_resolver
 ----------------------------------
@@ -372,6 +390,39 @@ doctrine.event_subscriber
 
 For details on creating Doctrine event subscribers, read the
 :doc:`Doctrine events </doctrine/events>` article.
+
+doctrine.orm.entity
+-------------------
+
+**Purpose**: Make a Doctrine entity class discoverable at compile time
+
+Any class that defines a ``#[Entity]`` or ``#[MappedSuperclass]`` Doctrine
+attribute is automatically tagged with ``doctrine.orm.entity``. This makes
+the list of entity classes available at container compile time (e.g. to
+build the entity mappings from the tagged classes with the
+:class:`Symfony\\Bridge\\Doctrine\\Mapping\\Driver\\AttributeClassesDriver`
+instead of scanning directories).
+
+.. versionadded:: 8.2
+
+    The ``doctrine.orm.entity`` tag was introduced in Symfony 8.2.
+
+.. _dic-tags-form-data-class:
+
+form.data_class
+---------------
+
+**Purpose**: Create a form type from a class with ``#[AsFormType]``
+
+Any class that defines the ``#[AsFormType]`` attribute is automatically tagged
+with this :ref:`resource tag <service-tags-resource-tags>` when
+:ref:`autoconfiguration <services-autoconfigure>` is enabled. The form type is
+then created from the class when the container is compiled. Read
+:doc:`/form/attribute_form_types` for details.
+
+.. versionadded:: 8.2
+
+    The ``form.data_class`` tag was introduced in Symfony 8.2.
 
 .. _dic-tags-form-type:
 
@@ -442,33 +493,25 @@ can also register it manually:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Cache\MyClearer:
                 tags: [kernel.cache_clearer]
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Cache\MyClearer">
-                    <tag name="kernel.cache_clearer"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Cache\MyClearer;
 
-        $container
-            ->register(MyClearer::class)
-            ->addTag('kernel.cache_clearer')
-        ;
+        return App::config([
+            'services' => [
+                MyClearer::class => [
+                    'tags' => ['kernel.cache_clearer'],
+                ],
+            ],
+        ]);
 
 kernel.cache_warmer
 -------------------
@@ -537,34 +580,28 @@ can also register it manually:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Cache\MyCustomWarmer:
                 tags:
                     - { name: kernel.cache_warmer, priority: 0 }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Cache\MyCustomWarmer">
-                    <tag name="kernel.cache_warmer" priority="0"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Cache\MyCustomWarmer;
 
-        $container
-            ->register(MyCustomWarmer::class)
-            ->addTag('kernel.cache_warmer', ['priority' => 0])
-        ;
+        return App::config([
+            'services' => [
+                MyCustomWarmer::class => [
+                    'tags' => [
+                        ['kernel.cache_warmer' => ['priority' => 0]],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -668,38 +705,32 @@ can also register it manually:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Locale\MyCustomLocaleHandler:
                 tags: [kernel.locale_aware]
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Locale\MyCustomLocaleHandler">
-                    <tag name="kernel.locale_aware"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Locale\MyCustomLocaleHandler;
 
-        $container
-            ->register(LocaleHandler::class)
-            ->addTag('kernel.locale_aware')
-        ;
+        return App::config([
+            'services' => [
+                MyCustomLocaleHandler::class => [
+                    'tags' => ['kernel.locale_aware'],
+                ],
+            ],
+        ]);
+
+.. _reference-dic-tags-kernel-reset:
 
 kernel.reset
 ------------
 
-**Purpose**: Clean up services between requests
+**Purpose**: Clean up services between requests and at kernel shutdown
 
 In all main requests (not :ref:`sub-requests <http-kernel-sub-requests>`) except
 the first one, Symfony looks for any service tagged with the ``kernel.reset`` tag
@@ -710,6 +741,207 @@ This is mostly useful when running your projects in application servers that
 reuse the Symfony application between requests to improve performance. This tag
 is applied for example to the built-in :ref:`data collectors <profiler-data-collector>`
 of the profiler to delete all their information.
+
+.. versionadded:: 8.1
+
+    Support for resetting non-shared services tagged with ``kernel.reset``
+    was introduced in Symfony 8.1.
+
+Symfony also calls these methods when the kernel shuts down (i.e. when
+``$kernel->shutdown()`` runs). With
+:ref:`autoconfiguration <services-autoconfigure>`, Symfony adds this tag to the
+services that implement :class:`Symfony\\Contracts\\Service\\ResetInterface`
+and sets its ``on_shutdown`` attribute to ``flag`` for the services that
+implement :class:`Symfony\\Contracts\\Service\\ShutdownInterface`. Read
+:ref:`service-container-resetting-services` to learn how to use these
+interfaces.
+
+``method``
+~~~~~~~~~~
+
+**type**: ``string`` **required**
+
+The name of the method that Symfony calls to reset the service.
+
+``on_invalid``
+~~~~~~~~~~~~~~
+
+**type**: ``string`` **default**: ``null``
+
+Set it to ``ignore`` when the method is optional: Symfony then skips the
+services whose class doesn't define it. Otherwise, resetting those services
+fails with an error.
+
+``on_shutdown``
+~~~~~~~~~~~~~~~
+
+**type**: ``string`` **default**: ``null``
+
+.. versionadded:: 8.2
+
+    The ``on_shutdown`` attribute was introduced in Symfony 8.2.
+
+By default, Symfony calls the method without arguments both during ordinary
+resets and at kernel shutdown. Set this attribute to one of these values to
+change that:
+
+* ``flag``: Symfony passes ``true`` to the method at shutdown and no arguments
+  during ordinary resets. The method must define an optional boolean argument
+  whose default value is ``false``.
+* ``only``: Symfony calls the method (without arguments) only at shutdown and
+  skips it during ordinary resets. Use it for methods that release resources,
+  such as ``close()``.
+
+For example, to pass the shutdown flag to the ``reset()`` method:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\Service\TemporaryFileBuffer:
+                # otherwise, autoconfiguration adds this same tag
+                autoconfigure: false
+                tags:
+                    - { name: kernel.reset, method: reset, on_shutdown: flag }
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Service\TemporaryFileBuffer;
+
+        return App::config([
+            'services' => [
+                TemporaryFileBuffer::class => [
+                    // otherwise, autoconfiguration adds this same tag
+                    'autoconfigure' => false,
+                    'tags' => [
+                        [
+                            'name' => 'kernel.reset',
+                            'method' => 'reset',
+                            'on_shutdown' => 'flag',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+To call an existing cleanup method only at shutdown:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\Service\SftpConnection:
+                tags:
+                    - { name: kernel.reset, method: close, on_shutdown: only }
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Service\SftpConnection;
+
+        return App::config([
+            'services' => [
+                SftpConnection::class => [
+                    'tags' => [
+                        [
+                            'name' => 'kernel.reset',
+                            'method' => 'close',
+                            'on_shutdown' => 'only',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+kernel.test_state
+-----------------
+
+**Purpose**: Keep or reset the state of a service for the duration of a test
+
+.. versionadded:: 8.2
+
+    The ``kernel.test_state`` tag was introduced in Symfony 8.2.
+
+In :ref:`application tests <functional-tests>`, the test client
+:ref:`reboots the kernel or resets the services <testing-multiple-requests-in-one-test>`
+tagged with ``kernel.reset`` between requests. Use this tag for services whose
+state must last for the whole test instead of a single request. The tag only
+works when the :ref:`framework.test <reference-framework-test>` option is
+enabled, and it requires one of the following attributes:
+
+``method``
+    The name of the method that Symfony calls on the service when the test
+    ends (when :method:`Symfony\\Bundle\\FrameworkBundle\\Test\\KernelTestCase::ensureKernelShutdown`
+    runs). Use it for services whose state outlives the kernel, such as a cache
+    pool, so the next test starts from a clean state. For example, Symfony uses
+    it to clear the ``cache.rate_limiter`` pool between tests.
+
+``keep``
+    When ``true``, Symfony keeps a copy of the service before each kernel reset
+    or reboot, until the test ends. Use it for services also tagged with
+    ``kernel.reset`` that collect data during requests (such as the
+    ``mailer.message_logger_listener`` service) so test helpers like
+    ``MailerAssertionsTrait`` can still read what previous requests recorded.
+    Call ``getKeptState('<service id>')`` on the test container to get these
+    copies (oldest first).
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            # calls clear() on this service when each test ends
+            App\Cache\ReportCache:
+                tags:
+                    - { name: kernel.test_state, method: clear }
+
+            # keeps a copy of this service before each kernel reset or reboot
+            App\Logger\AuditTrail:
+                tags:
+                    - { name: kernel.reset, method: reset }
+                    - { name: kernel.test_state, keep: true }
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Cache\ReportCache;
+        use App\Logger\AuditTrail;
+
+        return App::config([
+            'services' => [
+                // calls clear() on this service when each test ends
+                ReportCache::class => [
+                    'tags' => [
+                        ['kernel.test_state' => ['method' => 'clear']],
+                    ],
+                ],
+                // keeps a copy of this service before each kernel reset or reboot
+                AuditTrail::class => [
+                    'tags' => [
+                        ['kernel.reset' => ['method' => 'reset']],
+                        ['kernel.test_state' => ['keep' => true]],
+                    ],
+                ],
+            ],
+        ]);
+
+The copy kept with ``keep`` is a shallow clone of the service. Unless the
+service defines a ``__clone()`` method that copies its internal objects, the
+method called by ``kernel.reset`` must replace the objects that store the
+service state (e.g. ``$this->events = new EventList()``) instead of changing
+them in place (e.g. ``$this->events->clear()``).
 
 .. _dic_tags-mime:
 
@@ -737,40 +969,34 @@ channel when injecting the logger in a service.
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Log\CustomLogger:
                 arguments: ['@logger']
                 tags:
                     - { name: monolog.logger, channel: app }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Log\CustomLogger">
-                    <argument type="service" id="logger"/>
-                    <tag name="monolog.logger" channel="app"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
-        use App\Log\CustomLogger;
-        use Symfony\Component\DependencyInjection\Reference;
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        $container->register(CustomLogger::class)
-            ->addArgument(new Reference('logger'))
-            ->addTag('monolog.logger', ['channel' => 'app']);
+        use App\Log\CustomLogger;
+
+        return App::config([
+            'services' => [
+                CustomLogger::class => [
+                    'arguments' => [service('logger')],
+                    'tags' => [
+                        ['monolog.logger' => ['channel' => 'app']],
+                    ],
+                ],
+            ],
+        ]);
 
 .. tip::
 
-    You can create :doc:`custom channels </logging/channels_handlers>` and
+    You can create :ref:`custom channels <logging-channels>` and
     even :ref:`autowire logging channels <monolog-autowire-channels>`.
 
 .. _dic_tags-monolog-processor:
@@ -780,7 +1006,7 @@ monolog.processor
 
 **Purpose**: Add a custom processor for logging
 
-Monolog allows you to add :doc:`processors </logging/processors>` in the
+Monolog allows you to add :ref:`processors <logging-processors>` in the
 logger or in the handlers to add extra data in the records. A processor
 receives the record as an argument and must return it after adding some extra
 data in the ``extra`` attribute of the record.
@@ -794,33 +1020,25 @@ You can add a processor globally:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             Monolog\Processor\IntrospectionProcessor:
                 tags: [monolog.processor]
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="Monolog\Processor\IntrospectionProcessor">
-                    <tag name="monolog.processor"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use Monolog\Processor\IntrospectionProcessor;
 
-        $container
-            ->register(IntrospectionProcessor::class)
-            ->addTag('monolog.processor')
-        ;
+        return App::config([
+            'services' => [
+                IntrospectionProcessor::class => [
+                    'tags' => ['monolog.processor'],
+                ],
+            ],
+        ]);
 
 .. tip::
 
@@ -834,34 +1052,28 @@ attribute:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             Monolog\Processor\IntrospectionProcessor:
                 tags:
                     - { name: monolog.processor, handler: firephp }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="Monolog\Processor\IntrospectionProcessor">
-                    <tag name="monolog.processor" handler="firephp"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use Monolog\Processor\IntrospectionProcessor;
 
-        $container
-            ->register(IntrospectionProcessor::class)
-            ->addTag('monolog.processor', ['handler' => 'firephp'])
-        ;
+        return App::config([
+            'services' => [
+                IntrospectionProcessor::class => [
+                    'tags' => [
+                        ['monolog.processor' => ['handler' => 'firephp']],
+                    ],
+                ],
+            ],
+        ]);
 
 You can also add a processor for a specific logging channel by using the
 ``channel`` attribute. This will register the processor only for the
@@ -871,46 +1083,70 @@ You can also add a processor for a specific logging channel by using the
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             Monolog\Processor\IntrospectionProcessor:
                 tags:
                     - { name: monolog.processor, channel: security }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="Monolog\Processor\IntrospectionProcessor">
-                    <tag name="monolog.processor" channel="security"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use Monolog\Processor\IntrospectionProcessor;
 
-        $container
-            ->register(IntrospectionProcessor::class)
-            ->addTag('monolog.processor', ['channel' => 'security'])
-        ;
+        return App::config([
+            'services' => [
+                IntrospectionProcessor::class => [
+                    'tags' => [
+                        ['monolog.processor' => ['channel' => 'security']],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
     You cannot use both the ``handler`` and ``channel`` attributes for the
     same tag as handlers are shared between all channels.
 
+.. _reference-dic-tags-property-info-warmup-class-provider:
+
+property_info.warmup_class_provider
+-----------------------------------
+
+**Purpose**: Add classes to the PropertyInfo cache warmer
+
+Use this tag to warm up the PropertyInfo metadata of classes that Symfony
+can't discover on its own (e.g. classes that a bundle finds through its own
+mapping). Tag an iterable service that yields fully qualified class names::
+
+    // src/PropertyInfo/WarmupClassProvider.php
+    namespace App\PropertyInfo;
+
+    use App\Entity\Product;
+    use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+
+    #[AutoconfigureTag('property_info.warmup_class_provider')]
+    final class WarmupClassProvider implements \IteratorAggregate
+    {
+        public function getIterator(): \Traversable
+        {
+            // yield the fully qualified name of each class to warm up
+            yield Product::class;
+        }
+    }
+
+Symfony warms up the metadata of these classes along with the rest of the cache
+(e.g. when running the ``cache:warmup`` command).
+
+.. versionadded:: 8.2
+
+    The ``property_info.warmup_class_provider`` tag was introduced in Symfony 8.2.
+
 routing.controller
 ------------------
-
-.. versionadded:: 7.4
-
-    The ``routing.controller`` tag was introduced in Symfony 7.4.
 
 **Purpose**: Make a controller class discoverable by the ``routing.controllers`` resource
 
@@ -938,33 +1174,25 @@ of your configuration files and tag it with ``routing.loader``:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Routing\CustomLoader:
                 tags: [routing.loader]
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Routing\CustomLoader">
-                    <tag name="routing.loader"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Routing\CustomLoader;
 
-        $container
-            ->register(CustomLoader::class)
-            ->addTag('routing.loader')
-        ;
+        return App::config([
+            'services' => [
+                CustomLoader::class => [
+                    'tags' => ['routing.loader'],
+                ],
+            ],
+        ]);
 
 For more information, see :doc:`/routing/custom_route_loader`.
 
@@ -1029,6 +1257,21 @@ Run the following command to check the priorities of the default normalizers:
 
     $ php bin/console debug:container --tag serializer.normalizer
 
+serializer.warmup_class_provider
+--------------------------------
+
+**Purpose**: Add classes to the Serializer metadata cache warmer
+
+Use this tag to warm up the serializer metadata of classes that aren't defined
+in the serializer mapping files. Tag an iterable service that yields fully
+qualified class names, as explained in the
+:ref:`property_info.warmup_class_provider <reference-dic-tags-property-info-warmup-class-provider>`
+tag.
+
+.. versionadded:: 8.2
+
+    The ``serializer.warmup_class_provider`` tag was introduced in Symfony 8.2.
+
 .. _dic-tags-translation-loader:
 
 translation.loader
@@ -1045,34 +1288,28 @@ Now, register your loader as a service and tag it with ``translation.loader``:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Translation\MyCustomLoader:
                 tags:
                     - { name: translation.loader, alias: bin }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Translation\MyCustomLoader">
-                    <tag name="translation.loader" alias="bin"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Translation\MyCustomLoader;
 
-        $container
-            ->register(MyCustomLoader::class)
-            ->addTag('translation.loader', ['alias' => 'bin'])
-        ;
+        return App::config([
+            'services' => [
+                MyCustomLoader::class => [
+                    'tags' => [
+                        ['translation.loader' => ['alias' => 'bin']],
+                    ],
+                ],
+            ],
+        ]);
 
 The ``alias`` option is required and very important: it defines the file
 "suffix" that will be used for the resource files that use this loader.
@@ -1146,32 +1383,28 @@ required option: ``alias``, which defines the name of the extractor::
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Translation\CustomExtractor:
                 tags:
                     - { name: translation.extractor, alias: foo }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Translation\CustomExtractor">
-                    <tag name="translation.extractor" alias="foo"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Translation\CustomExtractor;
 
-        $container->register(CustomExtractor::class)
-            ->addTag('translation.extractor', ['alias' => 'foo']);
+        return App::config([
+            'services' => [
+                CustomExtractor::class => [
+                    'tags' => [
+                        ['translation.extractor' => ['alias' => 'foo']],
+                    ],
+                ],
+            ],
+        ]);
 
 translation.dumper
 ------------------
@@ -1203,32 +1436,28 @@ This is the name that's used to determine which dumper should be used.
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Translation\JsonFileDumper:
                 tags:
                     - { name: translation.dumper, alias: json }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Translation\JsonFileDumper">
-                    <tag name="translation.dumper" alias="json"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Translation\JsonFileDumper;
 
-        $container->register(JsonFileDumper::class)
-            ->addTag('translation.dumper', ['alias' => 'json']);
+        return App::config([
+            'services' => [
+                JsonFileDumper::class => [
+                    'tags' => [
+                        ['translation.dumper' => ['alias' => 'json']],
+                    ],
+                ],
+            ],
+        ]);
 
 .. _reference-dic-tags-translation-provider-factory:
 
@@ -1244,34 +1473,26 @@ must register your factory as a service and tag it with ``translation.provider_f
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Translation\CustomProviderFactory:
                 tags:
                     - { name: translation.provider_factory }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Translation\CustomProviderFactory">
-                    <tag name="translation.provider_factory"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Translation\CustomProviderFactory;
 
-        $container
-            ->register(CustomProviderFactory::class)
-            ->addTag('translation.provider_factory')
-        ;
+        return App::config([
+            'services' => [
+                CustomProviderFactory::class => [
+                    'tags' => ['translation.provider_factory'],
+                ],
+            ],
+        ]);
 
 .. _reference-dic-tags-twig-extension:
 
@@ -1289,6 +1510,7 @@ the service is auto-registered and auto-tagged. But, you can also register it ma
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Twig\AppExtension:
                 tags: [twig.extension]
@@ -1299,38 +1521,30 @@ the service is auto-registered and auto-tagged. But, you can also register it ma
             App\Twig\AnotherExtension:
                 tags: [{ name: twig.extension, priority: -100 }]
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Twig\AppExtension">
-                    <tag name="twig.extension"/>
-                </service>
-
-                <service id="App\Twig\AnotherExtension">
-                    <tag name="twig.extension" priority="-100"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Twig\AnotherExtension;
         use App\Twig\AppExtension;
 
-        $container
-            ->register(AppExtension::class)
-            ->addTag('twig.extension')
-        ;
-        $container
-            ->register(AnotherExtension::class)
-            ->addTag('twig.extension', ['priority' => -100])
-        ;
+        return App::config([
+            'services' => [
+                AppExtension::class => [
+                    'tags' => ['twig.extension'],
+                ],
+
+                // optionally you can define the priority of the extension (default = 0).
+                // Extensions with higher priorities are registered earlier. This is mostly
+                // useful to register late extensions that override other extensions.
+                AnotherExtension::class => [
+                    'tags' => [
+                        ['twig.extension' => ['priority' => -100]],
+                    ],
+                ],
+            ],
+        ]);
 
 For information on how to create the actual Twig Extension class, see
 `Twig's documentation`_ on the topic or read the
@@ -1353,34 +1567,28 @@ also register it manually:
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Twig\CustomLoader:
                 tags:
                     - { name: twig.loader, priority: 0 }
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Twig\CustomLoader">
-                    <tag name="twig.loader" priority="0"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Twig\CustomLoader;
 
-        $container
-            ->register(CustomLoader::class)
-            ->addTag('twig.loader', ['priority' => 0])
-        ;
+        return App::config([
+            'services' => [
+                CustomLoader::class => [
+                    'tags' => [
+                        ['twig.loader' => ['priority' => 0]],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -1403,33 +1611,74 @@ the service is auto-registered and auto-tagged. But, you can also register it ma
 
     .. code-block:: yaml
 
+        # config/services.yaml
         services:
             App\Twig\AppExtension:
                 tags: [twig.runtime]
 
-    .. code-block:: xml
-
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Twig\AppExtension">
-                    <tag name="twig.runtime"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use App\Twig\AppExtension;
 
-        $container
-            ->register(AppExtension::class)
-            ->addTag('twig.runtime')
-        ;
+        return App::config([
+            'services' => [
+                AppExtension::class => [
+                    'tags' => ['twig.runtime'],
+                ],
+            ],
+        ]);
+
+.. _dic_tags-twig-safe-class:
+
+twig.safe_class
+---------------
+
+**Purpose**: Mark a class as already escaped so Twig's output escaper renders
+its contents unmodified
+
+.. versionadded:: 8.1
+
+    The ``twig.safe_class`` resource tag was introduced in Symfony 8.1 and
+    requires Twig 3.25 or higher.
+
+Tagging a class with ``twig.safe_class`` tells Twig's `escaper extension`_ to
+treat instances of that class as already-escaped output, so the auto-escaper
+renders them as-is. This is useful for value objects that wrap trusted or
+pre-escaped content (for example, an ``HtmlString`` wrapper): mark the class
+once and template authors no longer need to apply the ``raw`` filter at every
+use site.
+
+Unlike most container tags, ``twig.safe_class`` is a :ref:`resource tag <service-tags-resource-tags>`
+attached to the class itself, not to a service definition.
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\Twig\HtmlString:
+                resource_tags:
+                    - { name: twig.safe_class, strategy: html }
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Twig\HtmlString;
+
+        return function (ContainerConfigurator $container): void {
+            $container->services()
+                ->set(HtmlString::class)
+                    ->resourceTag('twig.safe_class', ['strategy' => 'html']);
+        };
+
+The ``strategy`` attribute accepts a single escaping strategy (such as
+``html``, ``js``, ``css``, ``url`` or ``html_attr``) or a list of them.
 
 validator.constraint_validator
 ------------------------------
@@ -1458,7 +1707,23 @@ Then, tag it with the ``validator.initializer`` tag (it has no options).
 For an example, see the ``DoctrineInitializer`` class inside the Doctrine
 Bridge.
 
+validator.warmup_class_provider
+-------------------------------
+
+**Purpose**: Add classes to the Validator metadata cache warmer
+
+Use this tag to warm up the validation metadata of classes that aren't defined
+in the validation mapping files. Tag an iterable service that yields fully
+qualified class names, as explained in the
+:ref:`property_info.warmup_class_provider <reference-dic-tags-property-info-warmup-class-provider>`
+tag.
+
+.. versionadded:: 8.2
+
+    The ``validator.warmup_class_provider`` tag was introduced in Symfony 8.2.
+
 .. _`FilesystemLoader`: https://github.com/twigphp/Twig/blob/3.x/src/Loader/FilesystemLoader.php
 .. _`Twig's documentation`: https://twig.symfony.com/doc/3.x/advanced.html#creating-an-extension
 .. _`Twig Loader`: https://twig.symfony.com/doc/3.x/api.html#loaders
+.. _`escaper extension`: https://twig.symfony.com/doc/3.x/api.html#escaper-extension
 .. _`PHP class preloading`: https://www.php.net/manual/en/opcache.configuration.php#ini.opcache.preload

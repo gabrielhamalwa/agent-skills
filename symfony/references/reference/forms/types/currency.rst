@@ -45,10 +45,6 @@ Set this option to ``null`` to not filter currencies by date (the
 `legal_tender`_ option still applies). This is required when using the
 `not_active_at`_ option, because both options can't be used at the same time.
 
-.. versionadded:: 7.4
-
-    The ``active_at`` option was introduced in Symfony 7.4.
-
 .. include:: /reference/forms/types/options/choice_translation_locale.rst.inc
 
 ``include_undated``
@@ -62,10 +58,6 @@ those currencies count as active at any date. By default they do, so the
 Set this option to ``false`` to get the opposite result. It has no effect when
 both `active_at`_ and `not_active_at`_ are ``null``.
 
-.. versionadded:: 7.4
-
-    The ``include_undated`` option was introduced in Symfony 7.4.
-
 ``legal_tender``
 ~~~~~~~~~~~~~~~~
 
@@ -74,10 +66,6 @@ both `active_at`_ and `not_active_at`_ are ``null``.
 Set this option to ``false`` to only display the currencies that are no longer
 `legal tender`_ in their countries. Set it to ``null`` to include all currencies,
 regardless of their legal tender status.
-
-.. versionadded:: 7.4
-
-    The ``legal_tender`` option was introduced in Symfony 7.4.
 
 ``not_active_at``
 ~~~~~~~~~~~~~~~~~
@@ -98,10 +86,6 @@ This option allows you to show only the currencies that are inactive at that dat
 In the previous example, the list of currencies will include items like the
 Slovenian Tolar, which stopped being used on January 14, 2007.
 
-.. versionadded:: 7.4
-
-    The ``not_active_at`` option was introduced in Symfony 7.4.
-
 Overridden Options
 ------------------
 
@@ -121,12 +105,6 @@ the moment of creating the form type.
 
     If you want to override the built-in choices of the currency type, you
     will also have to set the ``choice_loader`` option to ``null``.
-
-.. versionadded:: 7.4
-
-    The default value of ``choices`` changed in Symfony 7.4. In previous versions,
-    this option contained all currencies, including those that were no longer legal
-    tender in their countries.
 
 .. include:: /reference/forms/types/options/invalid_message.rst.inc
 
@@ -170,6 +148,8 @@ These options inherit from the :doc:`ChoiceType </reference/forms/types/choice>`
 .. include:: /reference/forms/types/options/separator.rst.inc
 
 .. include:: /reference/forms/types/options/separator_html.rst.inc
+
+.. include:: /reference/forms/types/options/sort_choices.rst.inc
 
 .. include:: /reference/forms/types/options/choice_type_trim.rst.inc
 

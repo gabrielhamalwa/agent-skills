@@ -164,9 +164,9 @@ certain optional features, like ``splitEntryChunks()``.
 
 The ``defer`` attribute on the ``script`` tags delays the execution of the
 JavaScript until the page loads (similar to putting the ``script`` at the
-bottom of the page). This attribute is automatically enabled in the
-``config/packages/webpack_encore.yaml`` file thanks to WebpackEncoreBundle's
-recipe. See `WebpackEncoreBundle Configuration`_ for more details.
+bottom of the page). This is automatically enabled in that bundle's recipe
+in the ``config/packages/webpack_encore.yaml`` file. See
+`WebpackEncoreBundle Configuration`_ for more details.
 
 Requiring JavaScript Modules
 ----------------------------
@@ -476,7 +476,7 @@ Encore supports many more features! For a full list of what you can do, see
 
 .. _`resolve.fullySpecified`: https://webpack.js.org/configuration/module/#resolvefullyspecified
 .. _`Encore's index.js file`: https://github.com/symfony/webpack-encore/blob/master/index.js
-.. _`WebpackEncoreBundle Configuration`: https://github.com/symfony/webpack-encore-bundle#configuration
+.. _`WebpackEncoreBundle Configuration`: https://symfony.com/bundles/WebpackEncoreBundle/current/index.html#configuration
 .. _`Stimulus`: https://stimulus.hotwired.dev/
 .. _`Stimulus Documentation`: https://stimulus.hotwired.dev/handbook/introduction
 .. _StimulusBundle & the UX System: https://symfony.com/bundles/StimulusBundle/current/index.html

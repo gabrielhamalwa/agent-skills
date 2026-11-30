@@ -99,35 +99,20 @@ You can configure the global options using the ``default_options`` option:
                 default_options:
                     max_redirects: 7
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <framework:default-options max-redirects="7"/>
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->httpClient()
-                ->defaultOptions()
-                    ->maxRedirects(7)
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'default_options' => [
+                        'max_redirects' => 7,
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -148,7 +133,7 @@ Alternatively, the :class:`Symfony\\Component\\HttpClient\\HttpOptions` class
 brings most of the available options with type-hinted getters and setters::
 
     $this->client = $client->withOptions(
-        (new HttpOptions())
+        new HttpOptions()
             ->setBaseUri('https://...')
             // replaces *all* headers at once, and deletes the headers you do not provide
             ->setHeaders(['header-name' => 'header-value'])
@@ -156,11 +141,6 @@ brings most of the available options with type-hinted getters and setters::
             ->setHeader('another-header-name', 'another-header-value')
             ->toArray()
     );
-
-.. versionadded:: 7.1
-
-    The :method:`Symfony\\Component\\HttpClient\\HttpOptions::setHeader`
-    method was introduced in Symfony 7.1.
 
 Some options are described in this guide:
 
@@ -189,39 +169,24 @@ This option cannot be overridden per request:
                 max_host_connections: 10
                 # ...
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client max-host-connections="10">
-                    <!-- ... -->
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->httpClient()
-                ->maxHostConnections(10)
-                // ...
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'max_host_connections' => 10,
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
         $client = HttpClient::create([], 10);
+
+.. _http-client-scoped-clients:
 
 Scoping Client
 ~~~~~~~~~~~~~~
@@ -241,7 +206,7 @@ autoconfigure the HTTP client based on the requested URL:
             http_client:
                 scoped_clients:
                     # only requests matching scope will use these options
-                    github.client:
+                    github:
                         scope: 'https://api\.github\.com/'
                         headers:
                             Accept: 'application/vnd.github.v3+json'
@@ -250,69 +215,44 @@ autoconfigure the HTTP client based on the requested URL:
 
                     # using base_uri, relative URLs (e.g. request("GET", "/repos/symfony/symfony-docs"))
                     # will default to these options
-                    github.client:
+                    github:
                         base_uri: 'https://api.github.com'
                         headers:
                             Accept: 'application/vnd.github.v3+json'
                             Authorization: 'token %env(GITHUB_API_TOKEN)%'
                         # ...
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <!-- only requests matching scope will use these options -->
-                    <framework:scoped-client name="github.client"
-                        scope="https://api\.github\.com/"
-                    >
-                        <framework:header name="Accept">application/vnd.github.v3+json</framework:header>
-                        <framework:header name="Authorization">token %env(GITHUB_API_TOKEN)%</framework:header>
-                    </framework:scoped-client>
-
-                    <!-- using base-uri, relative URLs (e.g. request("GET", "/repos/symfony/symfony-docs"))
-                         will default to these options -->
-                    <framework:scoped-client name="github.client"
-                        base-uri="https://api.github.com"
-                    >
-                        <framework:header name="Accept">application/vnd.github.v3+json</framework:header>
-                        <framework:header name="Authorization">token %env(GITHUB_API_TOKEN)%</framework:header>
-                    </framework:scoped-client>
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // only requests matching scope will use these options
-            $framework->httpClient()->scopedClient('github.client')
-                ->scope('https://api\.github\.com/')
-                ->header('Accept', 'application/vnd.github.v3+json')
-                ->header('Authorization', 'token %env(GITHUB_API_TOKEN)%')
-                // ...
-            ;
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'scoped_clients' => [
+                        // only requests matching scope will use these options
+                        'github' => [
+                            'scope' => 'https://api\.github\.com/',
+                            'headers' => [
+                                'Accept' => 'application/vnd.github.v3+json',
+                                'Authorization' => 'token %env(GITHUB_API_TOKEN)%',
+                            ],
+                        ],
 
-            // using base_uri, relative URLs (e.g. request("GET", "/repos/symfony/symfony-docs"))
-            // will default to these options
-            $framework->httpClient()->scopedClient('github.client')
-                ->baseUri('https://api.github.com')
-                ->header('Accept', 'application/vnd.github.v3+json')
-                ->header('Authorization', 'token %env(GITHUB_API_TOKEN)%')
-                // ...
-            ;
-        };
+                        // using base_uri, relative URLs (e.g. request("GET", "/repos/symfony/symfony-docs"))
+                        // will default to these options
+                        'github' => [
+                            'base_uri' => 'https://api.github.com',
+                            'headers' => [
+                                'Accept' => 'application/vnd.github.v3+json',
+                                'Authorization' => 'token %env(GITHUB_API_TOKEN)%',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -357,10 +297,14 @@ methods defined by Symfony to :ref:`choose a specific service <services-wire-spe
 Each client has a unique service named after its configuration.
 
 Each scoped client also defines a corresponding named autowiring alias.
-For example, if you use
-``Symfony\Contracts\HttpClient\HttpClientInterface $githubClient``
-as the type and name of an argument, autowiring will inject the ``github.client``
-service into your autowired classes.
+To inject the ``github`` client service into your autowired classes, use::
+
+    use Symfony\Component\DependencyInjection\Attribute\Target;
+
+    public function __construct(
+        #[Target('github')] private HttpClientInterface $githubClient,
+    ) {
+    }
 
 .. note::
 
@@ -430,51 +374,31 @@ each request (which overrides any global authentication):
                         # Microsoft NTLM authentication
                         auth_ntlm: 'the-username:the-password'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <!-- Available authentication options:
-                         auth-basic: HTTP Basic authentication
-                         auth-bearer: HTTP Bearer authentication (also called token authentication)
-                         auth-ntlm: Microsoft NTLM authentication -->
-                    <framework:scoped-client name="example_api"
-                        base-uri="https://example.com/"
-                        auth-basic="the-username:the-password"
-                        auth-bearer="the-bearer-token"
-                        auth-ntlm="the-username:the-password"
-                    />
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->httpClient()->scopedClient('example_api')
-                ->baseUri('https://example.com/')
-                // HTTP Basic authentication
-                ->authBasic('the-username:the-password')
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'scoped_clients' => [
+                        'example_api' => [
+                            'base_uri' => 'https://example.com/',
 
-                // HTTP Bearer authentication (also called token authentication)
-                ->authBearer('the-bearer-token')
+                            // HTTP Basic authentication
+                            'auth_basic' => 'the-username:the-password',
 
-                // Microsoft NTLM authentication
-                ->authNtlm('the-username:the-password')
-            ;
-        };
+                            // HTTP Bearer authentication (also called token authentication)
+                            'auth_bearer' => 'the-bearer-token',
+
+                            // Microsoft NTLM authentication
+                            'auth_ntlm' => 'the-username:the-password',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -513,6 +437,8 @@ each request (which overrides any global authentication):
     By using ``HttpClient::createForBaseUri()``, you ensure that the auth credentials
     won't be sent to any hosts other than https://example.com/.
 
+.. _http-client-query-string:
+
 Query String Parameters
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -527,6 +453,46 @@ associative array via the ``query`` option, which will be merged with the URL::
             'name' => '...',
         ],
     ]);
+
+Many APIs expect multi-valued parameters as repeated names (``?tag=a&tag=b``)
+instead of the PHP-style ``?tag[0]=a&tag[1]=b``. To generate them, define the
+``query`` option as a list of single-entry arrays::
+
+    // it makes an HTTP GET request to https://httpbin.org/get?tag=a&tag=b&page=2
+    $response = $client->request('GET', 'https://httpbin.org/get', [
+        'query' => [
+            ['tag' => 'a'],
+            ['tag' => 'b'],
+            // brackets aren't added automatically; use ['tag[]' => 'c'] to add 'tag[]=c'
+            ['page' => 2],
+        ],
+    ]);
+
+.. versionadded:: 8.2
+
+    Passing the ``query`` option as a list of single-entry arrays was
+    introduced in Symfony 8.2.
+
+The following rules apply to this syntax:
+
+* Each item must be an array with a single ``name => value`` entry, where the
+  value is a scalar, a ``\Stringable`` object, a ``\BackedEnum`` or ``null``.
+  If the array also contains string keys, it's treated as a regular associative
+  array (e.g. ``['page' => 2, ['tag' => 'a']]``);
+* A ``null`` value removes the parameter from the URL, like in associative
+  arrays;
+* A name defined in the option replaces all the occurrences of that name in the
+  requested URL;
+* Values that share a name are grouped where the name first appears (e.g.
+  ``[['a' => 1], ['b' => 2], ['a' => 3]]`` results in ``a=1&a=3&b=2``).
+
+.. warning::
+
+    Any ``query`` or ``body`` option that is a list whose first item is an array
+    is encoded with this syntax. Functions like ``parse_str()`` and methods like
+    ``$request->query->all()`` can return such lists (e.g. from ``?0[a]=b``), so
+    filter any forwarded user input with an allow-list of accepted keys instead
+    of only removing the unwanted keys.
 
 Headers
 ~~~~~~~
@@ -544,37 +510,22 @@ Use the ``headers`` option to define the default headers added to all requests:
                     headers:
                         'User-Agent': 'My Fancy App'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <framework:default-options>
-                        <framework:header name="User-Agent">My Fancy App</framework:header>
-                    </framework:default-options>
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->httpClient()
-                ->defaultOptions()
-                    ->header('User-Agent', 'My Fancy App')
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'default_options' => [
+                        'headers' => [
+                            'User-Agent' => 'My Fancy App',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -651,6 +602,28 @@ of the opened file, but you can configure both with the PHP streaming configurat
 
     stream_context_set_option($fileHandle, 'http', 'filename', 'the-name.txt');
     stream_context_set_option($fileHandle, 'http', 'content_type', 'my/content-type');
+
+To repeat a field name (e.g. to upload several files under the same name),
+define the ``body`` option as a list of single-entry arrays, like in the
+``query`` option::
+
+    $response = $client->request('POST', 'https://...', [
+        'body' => [
+            ['tag' => 'a'],
+            ['tag' => 'b'],
+            ['file' => fopen('/path/to/a.pdf', 'r')],
+            ['file' => fopen('/path/to/b.pdf', 'r')],
+        ],
+    ]);
+
+.. versionadded:: 8.2
+
+    Passing the ``body`` option as a list of single-entry arrays was introduced
+    in Symfony 8.2.
+
+The same rules as in the :ref:`query option <http-client-query-string>` apply,
+except that values can also be streams, ``null`` values are skipped and fields
+keep the order of the list.
 
 .. tip::
 
@@ -744,6 +717,22 @@ making a request. Use the ``max_redirects`` setting to configure this behavior
         'max_redirects' => 0,
     ]);
 
+The client never follows redirects from ``https://`` to ``http://`` URLs,
+because that would send the request headers (which may contain credentials)
+and body unencrypted. Instead, it returns the 3xx response. If you accept the
+risk, request the target URL yourself::
+
+    $response = $client->request('GET', 'https://example.com/legacy');
+
+    // the URL of the redirect that wasn't followed (e.g. 'http://example.com/new')
+    // or null if the response is not a redirect
+    $redirectUrl = $response->getInfo('redirect_url');
+
+.. versionadded:: 8.2
+
+    Not following redirects from ``https://`` to ``http://`` URLs was
+    introduced in Symfony 8.2.
+
 .. _http-client-retry-failed-requests:
 
 Retry Failed Requests
@@ -825,6 +814,52 @@ method::
         'https://example.com/b/',
     ]]);
 
+In Symfony applications, define those fallback URIs in the
+:ref:`retry_failed.base_uris <reference-http-client-retry-base-uris>` option of
+a scoped client:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/framework.yaml
+        framework:
+            http_client:
+                scoped_clients:
+                    my_api.client:
+                        # the first request uses this base URI
+                        base_uri: 'https://example.com/a/'
+                        retry_failed:
+                            # retries use these base URIs, in order
+                            base_uris:
+                                - 'https://example.com/b/'
+
+    .. code-block:: php
+
+        // config/packages/framework.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'scoped_clients' => [
+                        'my_api.client' => [
+                            // the first request uses this base URI
+                            'base_uri' => 'https://example.com/a/',
+                            'retry_failed' => [
+                                // retries use these base URIs, in order
+                                'base_uris' => ['https://example.com/b/'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+.. versionadded:: 8.2
+
+    The ``retry_failed.base_uris`` option was introduced in Symfony 8.2.
+
 HTTP Proxies
 ~~~~~~~~~~~~
 
@@ -873,6 +908,8 @@ Alternatively, you can also disable ``verify_host`` and ``verify_peer`` (see
 :ref:`http_client config reference <reference-http-client>`), but this is not
 recommended in production.
 
+.. _http-client-ssrf:
+
 SSRF (Server-side request forgery) Handling
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -900,6 +937,16 @@ ensure local networks are made inaccessible to the HTTP client::
     // but all the other requests, including other internal networks, will be allowed
     $client = new NoPrivateNetworkHttpClient(HttpClient::create(), ['104.26.14.0/23']);
 
+    // the third optional argument is an allow list of IPs or CIDR subnets
+    // that can still be reached even when they belong to one of the blocked
+    // networks. This is useful to allow specific private hosts (e.g. a proxy)
+    // while keeping the rest of the private network blocked
+    $client = new NoPrivateNetworkHttpClient(
+        HttpClient::create(),
+        null,           // null = use the default private subnets
+        '10.0.0.42',    // also accepts an array of IPs/CIDR subnets
+    );
+
 .. warning::
 
     When requests are sent through an HTTP proxy, the proxy resolves the host
@@ -907,8 +954,25 @@ ensure local networks are made inaccessible to the HTTP client::
     the proxy connects to, so it's the proxy's responsibility to block requests
     to private networks.
 
+.. versionadded:: 8.1
+
+    The ``$allowList`` argument of ``NoPrivateNetworkHttpClient`` was
+    introduced in Symfony 8.1.
+
 Profiling
 ~~~~~~~~~
+
+When the :doc:`profiler </profiler>` is enabled, its HTTP Client panel lists
+the requests made by each client with their status code, duration and size of
+the sent and received data. The panel and the web debug toolbar also show the
+total time of all requests. Concurrent requests are each counted in full, so
+this total can be higher than the time your application actually waited for
+them.
+
+.. versionadded:: 8.2
+
+    The duration and transferred sizes of each request, and the total time of
+    all requests, were introduced in the profiler in Symfony 8.2.
 
 When you are using the :class:`Symfony\\Component\\HttpClient\\TraceableHttpClient`,
 response contents will be kept in memory and may exhaust it.
@@ -968,37 +1032,22 @@ of your application:
                     vars:
                         - secret: 'secret-token'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <framework:default-options>
-                        <framework:vars name="secret">secret-token</framework:vars>
-                    </framework:default-options>
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework) {
-            $framework->httpClient()
-                ->defaultOptions()
-                    ->vars(['secret' => 'secret-token'])
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'default_options' => [
+                        'vars' => [
+                            'secret' => 'secret-token',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 If you want to define your own logic to handle variables of URI templates, you
 can do so by redefining the ``http_client.uri_template_expander`` alias. Your
@@ -1018,9 +1067,13 @@ Enabling cURL Support
 ~~~~~~~~~~~~~~~~~~~~~
 
 This component can make HTTP requests using native PHP streams and the
-``amphp/http-client`` and cURL libraries. Although they are interchangeable and
-provide the same features, including concurrent requests, HTTP/2 is only supported
-when using cURL or ``amphp/http-client``.
+``amphp/http-client`` (version 5.3.2 or higher) and cURL libraries. Although they
+are interchangeable and provide the same features, including concurrent requests,
+HTTP/2 is only supported when using cURL or ``amphp/http-client``.
+
+.. versionadded:: 8.0
+
+    Symfony started requiring ``amphp/http-client`` version 5.3.2 or higher in Symfony 8.0.
 
 .. note::
 
@@ -1079,6 +1132,32 @@ Add an ``extra.curl`` option in your configuration to pass those extra options::
     Some cURL options are impossible to override (e.g. because of thread safety)
     and you'll get an exception when trying to override them.
 
+Persistent cURL Connections
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.1
+
+    Support for persistent cURL connections was introduced in Symfony 8.1.
+
+Persistent connections can be enabled using the ``extra.use_persistent_connections``
+option::
+
+    use Symfony\Component\HttpClient\CurlHttpClient;
+
+    $client = new CurlHttpClient([
+        'extra' => [
+            'use_persistent_connections' => true,
+        ],
+    ]);
+
+When enabled, the DNS cache, SSL sessions and connection data can be reused across
+requests, reducing connection overhead. When disabled (default), non-persistent
+cURL handles are used.
+
+.. note::
+
+    Using persistent cURL connections requires running PHP 8.5 or later.
+
 HTTP Compression
 ~~~~~~~~~~~~~~~~
 
@@ -1097,6 +1176,8 @@ the remote server support it.
 
     If you set ``Accept-Encoding`` to e.g. ``zstd``, you will need to handle the
     decompression yourself.
+
+.. _http-client-http2:
 
 HTTP/2 Support
 ~~~~~~~~~~~~~~
@@ -1120,39 +1201,40 @@ To force HTTP/2 for ``http`` URLs, you need to enable it explicitly via the
                 default_options:
                     http_version: '2.0'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <framework:default-options http-version="2.0"/>
-                </framework:http-client>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->httpClient()
-                ->defaultOptions()
-                    ->httpVersion('2.0')
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'default_options' => [
+                        'http_version' => '2.0',
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
         $client = HttpClient::create(['http_version' => '2.0']);
+
+Setting ``http_version`` to ``'2.0'`` makes the cURL and ``amphp/http-client``
+clients require HTTP/2. On ``http`` URLs, they use HTTP/2 with prior knowledge:
+they talk HTTP/2 from the first byte instead of asking the server to upgrade
+from HTTP/1.1, which is what cleartext HTTP/2 servers (e.g. gRPC servers)
+expect. On ``https`` URLs, they only offer HTTP/2 during the TLS handshake (the
+cURL client requires libcurl 8.10 or higher for this).
+
+Servers that only support HTTP/1.1 can't be reached with this setting. For
+them, leave the ``http_version`` option unset: the client then uses HTTP/1.1 on
+``http`` URLs and negotiates the protocol with the server on ``https`` URLs.
+
+.. versionadded:: 8.2
+
+    Requiring HTTP/2 when ``http_version`` is ``'2.0'`` was introduced in
+    Symfony 8.2.
 
 Support for HTTP/2 PUSH works automatically when using a compatible client:
 pushed responses are put into a temporary cache and are used when a
@@ -1201,6 +1283,10 @@ following methods::
     // for a given number of seconds; this allows you to delay retries, throttle streams, etc.
     $response->getInfo('pause_handler')(2);
 
+    // returns the header fields sent after the response body (called "trailers");
+    // it's null until the response is complete
+    $trailers = $response->getInfo('trailers');
+
 .. note::
 
     ``$response->toStream()`` is part of :class:`Symfony\\Component\\HttpClient\\Response\\StreamableInterface`.
@@ -1210,6 +1296,50 @@ following methods::
     ``$response->getInfo()`` is non-blocking: it returns *live* information
     about the response. Some of them might not be known yet (e.g. ``http_code``)
     when you call it.
+
+HTTP Trailers
+~~~~~~~~~~~~~
+
+Some protocols send header fields *after* the response body. These fields are
+called trailers. For example, gRPC reports the result of a call in the
+``grpc-status`` trailer. Use the ``trailers`` info to read them once the
+response is complete::
+
+    $url = 'https://example.com/acme.Catalog/GetProduct';
+    $response = $client->request('POST', $url, [
+        'http_version' => '2.0',
+        'headers' => ['content-type' => 'application/grpc', 'te' => 'trailers'],
+        'body' => $grpcFrame,
+    ]);
+
+    // trailers arrive after the body, so wait for the complete response
+    $response->getContent(false);
+
+    // e.g. ['grpc-status' => ['0'], 'grpc-message' => ['']]
+    $trailers = $response->getInfo('trailers');
+
+    // gRPC servers send "trailers-only" responses (with no body) as regular headers
+    $grpcStatus = $trailers['grpc-status'][0]
+        ?? $response->getHeaders(false)['grpc-status'][0];
+
+The ``trailers`` info is ``null`` until the transfer completes and it stays
+``null`` if the transfer fails or is canceled. Then, it has the same format as
+``getHeaders(false)`` (lower-cased names mapped to lists of values) or it's an
+empty array when the server sends no trailers (which is always the case for
+responses served from the cache of ``CachingHttpClient``). Trailers are never
+merged into the response headers.
+
+In tests, pass the trailers in the ``info`` argument of
+:class:`Symfony\\Component\\HttpClient\\Response\\MockResponse`. As with real
+responses, they are only available once the mock response completes::
+
+    $response = new MockResponse($grpcResponseFrame, [
+        'trailers' => ['grpc-status' => ['0']],
+    ]);
+
+.. versionadded:: 8.2
+
+    The ``trailers`` response info was introduced in Symfony 8.2.
 
 .. _http-client-streaming-responses:
 
@@ -1445,6 +1575,22 @@ again and get the remaining contents, which might lead to a new timeout, etc.
 
     Use the ``max_duration`` option to limit the time a full request/response can last.
 
+    To specifically limit the time spent establishing the connection (DNS resolution,
+    TCP connection and TLS handshake), use the ``max_connect_duration`` option::
+
+        $response = $client->request('GET', 'https://...', [
+            // fail fast if the connection cannot be established quickly
+            'max_connect_duration' => 0.5,
+            'timeout' => 10,
+        ]);
+
+    A value lower than or equal to ``0`` means unlimited, as long as the ``timeout``
+    option is respected.
+
+    .. versionadded:: 8.1
+
+        The ``max_connect_duration`` was introduced in Symfony 8.1.
+
 .. _http-client_network-errors:
 
 Dealing with Network Errors
@@ -1513,6 +1659,16 @@ storage on subsequent requests, as described in `RFC 9111`_.
 Internally, it relies on a :class:`tag aware cache <Symfony\\Contracts\\Cache\\TagAwareCacheInterface>`,
 so the :doc:`Cache component </cache>` must be installed in your application.
 
+Only the responses of ``GET``, ``HEAD`` and ``QUERY`` requests are cached.
+``QUERY`` is a safe HTTP method that sends its parameters in the request body
+instead of the URL, so that body and the ``Content-Type`` header are part of
+the cache key. ``QUERY`` requests without a ``Content-Type`` header or with a
+streamed body are never cached.
+
+.. versionadded:: 8.2
+
+    Support for caching ``QUERY`` requests was introduced in Symfony 8.2.
+
 .. tip::
 
     The caching mechanism is asynchronous. The response must be fully consumed
@@ -1538,54 +1694,33 @@ so the :doc:`Cache component </cache>` must be installed in your application.
                         adapter: cache.adapter.redis_tag_aware
                         tags: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <framework:scoped-client name="example.client"
-                        base-uri="https://example.com"
-                    >
-                        <framework:caching cache-pool="example_cache_pool"/>
-                    </framework:scoped-client>
-                </framework:http-client>
-
-                <framework:cache>
-                    <framework:pool name="example_cache_pool"
-                        adapter="cache.adapter.redis_tag_aware"
-                        tags="true"
-                    />
-                </framework:cache>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->httpClient()->scopedClient('example.client')
-                ->baseUri('https://example.com')
-                ->caching()
-                    ->cachePool('example_cache_pool')
-                // ...
-            ;
-
-            $framework->cache()
-                ->pool('example_cache_pool')
-                    ->adapter('cache.adapter.redis_tag_aware')
-                    ->tags(true)
-                ;
-        };
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'scoped_clients' => [
+                        'example.client' => [
+                            'base_uri' => 'https://example.com',
+                            'caching' => [
+                                'cache_pool' => 'example_cache_pool'
+                            ]
+                        ],
+                    ],
+                ],
+                'cache' => [
+                    'pools' => [
+                        'example_cache_pool' => [
+                            'adapter' => 'cache.adapter.redis_tag_aware',
+                            'tags' => true
+                        ]
+                    ]
+                ]
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -1602,17 +1737,146 @@ Besides ``cache_pool``, the ``caching`` option also defines whether the cache is
 :ref:`shared <reference-http-client-caching-shared>` and the
 :ref:`maximum TTL <reference-http-client-caching-max-ttl>` of cached responses.
 
+By default, cached responses are limited to a maximum TTL of 86,400 seconds
+(24 hours). This prevents cache items from living forever when the origin
+server does not send explicit cache control directives.
+
+You can customize this value using the ``max_ttl`` option:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/framework.yaml
+        framework:
+            http_client:
+                scoped_clients:
+                    example.client:
+                        base_uri: 'https://example.com'
+                        caching:
+                            max_ttl: 3600
+
+    .. code-block:: php
+
+        // config/packages/framework.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'scoped_clients' => [
+                        'example.client' => [
+                            'base_uri' => 'https://example.com',
+                            'caching' => [
+                                'max_ttl' => 3600
+                            ]
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+    .. code-block:: php-standalone
+
+        $cachingClient = new CachingHttpClient($client, $cache, maxTtl: 3600);
+
+.. deprecated:: 8.1
+
+    Setting ``max_ttl`` to ``null`` is deprecated since Symfony 8.1. Use a
+    positive integer instead.
+
 .. tip::
 
     It is strongly recommended to configure a
     :ref:`retry strategy <http-client-retry-failed-requests>` to gracefully
     handle temporary cache inconsistencies or validation failures.
 
-.. versionadded:: 7.4
+When a request fails (because of a network error, a timeout, or a 5xx
+response), ``CachingHttpClient`` can serve a stale cached response instead,
+as allowed by the ``stale-if-error`` cache directive. Each time this fallback
+happens, the client logs an ``info`` message on the ``http_client`` channel,
+so you can detect unhealthy servers before the stale period expires and
+errors start reaching your users.
 
-    In Symfony 7.4, caching was refactored to comply with `RFC 9111`_ and to
-    leverage the :doc:`Cache component </cache>`. In previous versions,
-    it relied on ``HttpCache`` from the HttpKernel component.
+``CachingHttpClient`` implements ``Psr\Log\LoggerAwareInterface``. When using
+the full-stack framework, the logger is injected automatically; when using
+the component standalone, call the ``setLogger()`` method to define it.
+
+.. versionadded:: 8.1
+
+    Logging of ``stale-if-error`` fallbacks in ``CachingHttpClient`` was
+    introduced in Symfony 8.1.
+
+Customizing How Responses Are Cached
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+By default, the cache directives of each response decide whether it's stored
+and for how long. Use the ``extra.cache_policy`` option to tag cached responses
+(so you can invalidate them later) or to cache responses for a fixed time,
+whatever their directives say. Its value is a callable that runs once the
+response headers are received::
+
+    use Symfony\Component\HttpClient\CachePolicy;
+
+    // $headers maps lowercase header names to lists of values
+    $cachePolicy = function (CachePolicy $policy, int $statusCode, array $headers) {
+        $policy->tag('new-products')->expiresAfter(3600);
+    };
+
+    $response = $cachingClient->request('GET', 'https://example.com/products/new', [
+        'extra' => ['cache_policy' => $cachePolicy],
+    ]);
+
+:method:`Symfony\\Component\\HttpClient\\CachePolicy::tag` adds one or more
+cache tags to the stored response. Call ``invalidateTags()`` on the cache pool
+to remove all the responses tagged with any of the given tags::
+
+    // $cachePool is the tag-aware pool used by CachingHttpClient
+    $cachePool->invalidateTags(['new-products', 'sold-out']);
+
+:method:`Symfony\\Component\\HttpClient\\CachePolicy::expiresAfter` considers
+the response fresh for the given number of seconds. The response is cached even
+if its directives forbid it (e.g. ``Cache-Control: no-store``), and the given
+lifetime replaces the one computed from its headers. Pass ``null`` to use the
+headers again. The ``max_ttl`` option still limits how long the response is kept
+in the cache pool.
+
+Use :method:`Symfony\\Component\\HttpClient\\CachePolicy::tagFromBody` to add
+tags that depend on the response content. Its callable receives the full
+response body once it's received and returns the tags::
+
+    $response = $cachingClient->request('GET', 'https://example.com/products/42', [
+        'extra' => [
+            'cache_policy' => fn (CachePolicy $policy) => $policy->tagFromBody(
+                function (string $body): array {
+                    $product = json_decode($body, true);
+                    $tags = ['product-'.$product['id']];
+
+                    if ($product['is_new']) {
+                        $tags[] = 'new-products';
+                    }
+
+                    if (0 === $product['stock']) {
+                        $tags[] = 'sold-out';
+                    }
+
+                    return $tags;
+                }
+            ),
+        ],
+    ]);
+
+This requires the response to be buffered, which is the default behavior. If
+the ``buffer`` option is ``false`` or a closure, these tags are ignored and a
+warning is logged.
+
+The ``cache_policy`` callable also runs when a stale response is revalidated,
+with the updated headers. It can add new tags to the cached response, but the
+existing tags are kept.
+
+.. versionadded:: 8.2
+
+    The ``extra.cache_policy`` option was introduced in Symfony 8.2.
 
 Limit the Number of Requests
 ----------------------------
@@ -1645,59 +1909,31 @@ installed in your application::
                     limit: 10
                     rate: { interval: '5 seconds', amount: 10 }
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client>
-                    <framework:scoped-client name="example.client"
-                        base-uri="https://example.com"
-                        rate-limiter="http_example_limiter"
-                    />
-                </framework:http-client>
-
-                <framework:rate-limiter>
-                    <!-- Don't send more than 10 requests in 5 seconds -->
-                    <framework:limiter name="http_example_limiter"
-                        policy="token_bucket"
-                        limit="10"
-                    >
-                        <framework:rate interval="5 seconds" amount="10"/>
-                    </framework:limiter>
-                </framework:rate-limiter>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->httpClient()->scopedClient('example.client')
-                ->baseUri('https://example.com')
-                ->rateLimiter('http_example_limiter');
-                // ...
-            ;
-
-            $framework->rateLimiter()
-                // Don't send more than 10 requests in 5 seconds
-                ->limiter('http_example_limiter')
-                    ->policy('token_bucket')
-                    ->limit(10)
-                    ->rate()
-                        ->interval('5 seconds')
-                        ->amount(10)
-                ;
-        };
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'scoped_clients' => [
+                        'example.client' => [
+                            'base_uri' => 'https://example.com',
+                            'rate_limiter' => 'http_example_limiter',
+                        ],
+                    ],
+                ],
+                'rate_limiter' => [
+                    // Don't send more than 10 requests in 5 seconds
+                    'http_example_limiter' => [
+                        'policy' => 'token_bucket',
+                        'limit' => 10,
+                        'rate' => ['interval' => '5 seconds', 'amount' => 10],
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -1717,10 +1953,79 @@ installed in your application::
         $client = HttpClient::createForBaseUri('https://example.com');
         $throttlingClient = new ThrottlingHttpClient($client, $limiter);
 
-.. versionadded:: 7.1
+Using a Custom DNS Resolver
+---------------------------
 
-    The :class:`Symfony\\Component\\HttpClient\\ThrottlingHttpClient` was
-    introduced in Symfony 7.1.
+.. versionadded:: 8.1
+
+    Support for custom DNS resolvers in the HTTP client was introduced in Symfony 8.1.
+
+The :class:`Symfony\\Component\\HttpClient\\DnsResolvingHttpClient` decorator
+lets you replace the default DNS lookup with a callable of your own. It applies
+to the initial request and to every redirect that follows.
+
+This is useful for enforcing custom routing rules, debugging, caching lookups,
+or adding logging and metrics around name resolution.
+
+Start by writing an invokable service that maps a hostname to an IP
+address (return ``null`` to signal a lookup failure)::
+
+    namespace App\Service;
+
+    class MyCustomDnsResolver
+    {
+        public function __invoke(string $hostname): ?string
+        {
+            // implement your resolution logic (with caching, logging, etc.)
+
+            return $ip; // or null if resolution failed
+        }
+    }
+
+Then register the decorator in the service container:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            # Example 1: decorate CurlHttpClient directly
+            Symfony\Component\HttpClient\DnsResolvingHttpClient:
+                decorates: Symfony\Component\HttpClient\CurlHttpClient
+                arguments:
+                    $resolver: !closure '@App\Service\MyCustomDnsResolver'
+
+            Symfony\Contracts\HttpClient\HttpClientInterface: '@Symfony\Component\HttpClient\DnsResolvingHttpClient'
+
+            # Example 2: combine with NoPrivateNetworkHttpClient
+            Symfony\Component\HttpClient\CurlHttpClient: ~
+
+            Symfony\Component\HttpClient\NoPrivateNetworkHttpClient:
+                decorates: Symfony\Component\HttpClient\CurlHttpClient
+
+            Symfony\Component\HttpClient\DnsResolvingHttpClient:
+                decorates: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+                arguments:
+                    $resolver: !closure '@App\Service\MyCustomDnsResolver'
+
+            Symfony\Contracts\HttpClient\HttpClientInterface: '@Symfony\Component\HttpClient\DnsResolvingHttpClient'
+
+    .. code-block:: php-standalone
+
+        use App\Service\MyCustomDnsResolver;
+        use Symfony\Component\HttpClient\DnsResolvingHttpClient;
+        use Symfony\Component\HttpClient\HttpClient;
+        use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
+
+        // Example 1: wrap the default client
+        $client = HttpClient::create();
+        $dnsResolvingClient = new DnsResolvingHttpClient($client, new MyCustomDnsResolver());
+
+        // Example 2: combine with NoPrivateNetworkHttpClient
+        $client = HttpClient::create();
+        $secureClient = new NoPrivateNetworkHttpClient($client);
+        $dnsResolvingClient = new DnsResolvingHttpClient($secureClient, new MyCustomDnsResolver());
 
 Consuming Server-Sent Events
 ----------------------------
@@ -1779,8 +2084,8 @@ to wrap your HTTP client, open a connection to a server that responds with a
 Interoperability
 ----------------
 
-The component is interoperable with four different abstractions for HTTP
-clients: `Symfony Contracts`_, `PSR-18`_, `HTTPlug`_ v1/v2 and native PHP streams.
+The component is interoperable with five different abstractions for HTTP
+clients: `Symfony Contracts`_, `PSR-18`_, `HTTPlug`_ v1/v2, `Guzzle`_ and native PHP streams.
 If your application uses libraries that need any of them, the component is compatible
 with all of them. They also benefit from :ref:`autowiring aliases <service-autowiring-alias>`
 when the :doc:`framework bundle </reference/configuration/framework>` is used.
@@ -1881,7 +2186,7 @@ You can also pass a set of default options to your client thanks to the
 
     use Symfony\Component\HttpClient\Psr18Client;
 
-    $client = (new Psr18Client())
+    $client = new Psr18Client()
         ->withOptions([
             'base_uri' => 'https://symfony.com',
             'headers' => [
@@ -1898,7 +2203,7 @@ You can also pass a set of default options to your client thanks to the
 You can use the ``auto_upgrade_http_version`` option to control whether the HTTP
 protocol version is automatically upgraded::
 
-    $client = (new Psr18Client())
+    $client = new Psr18Client()
         ->withOptions([
             // set to false to always use the HTTP version defined in your request;
             // set to true to allow the server to upgrade the HTTP version in its response
@@ -1910,10 +2215,6 @@ protocol version is automatically upgraded::
 
     The ``auto_upgrade_http_version`` option is ignored for HTTP/1.0 requests,
     which always keep that protocol version.
-
-.. versionadded:: 7.4
-
-    The ``auto_upgrade_http_version`` option was introduced in Symfony 7.4.
 
 HTTPlug
 ~~~~~~~
@@ -2008,7 +2309,7 @@ You can also pass a set of default options to your client thanks to the
     use Psr\Http\Message\ResponseInterface;
     use Symfony\Component\HttpClient\HttplugClient;
 
-    $httpClient = (new HttplugClient())
+    $httpClient = new HttplugClient()
         ->withOptions([
             'base_uri' => 'https://my.api.com',
         ]);
@@ -2019,6 +2320,123 @@ You can also pass a set of default options to your client thanks to the
 
 See the :ref:`auto_upgrade_http_version <auto-upgrade-http-version>` option for
 details about how the HTTP protocol version selection works.
+
+Guzzle
+~~~~~~
+
+.. versionadded:: 8.1
+
+    The ``GuzzleHttpHandler`` class was introduced in Symfony 8.1.
+
+Many third-party SDKs are tightly coupled to `Guzzle`_. The
+:class:`Symfony\\Component\\HttpClient\\GuzzleHttpHandler` replaces Guzzle's
+transport layer with Symfony's HttpClient, giving you access to features such
+as HTTP/2, retry, tracing, scoping and mocking for every request made through
+these SDKs.
+
+.. code-block:: terminal
+
+    $ composer require guzzlehttp/guzzle
+
+Once installed, create a handler and pass it to Guzzle::
+
+    use GuzzleHttp\Client;
+    use Symfony\Component\HttpClient\GuzzleHttpHandler;
+
+    $guzzle = new Client(['handler' => new GuzzleHttpHandler()]);
+
+    $response = $guzzle->request('GET', 'https://symfony.com/versions.json');
+
+When using the Symfony framework, you can register the handler as a service
+and inject any :class:`Symfony\\Contracts\\HttpClient\\HttpClientInterface`
+(including scoped clients) into it:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            GuzzleHttp\Client:
+                arguments:
+                    - handler: !service { class: Symfony\Component\HttpClient\GuzzleHttpHandler }
+            GuzzleHttp\ClientInterface: '@GuzzleHttp\Client'
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use GuzzleHttp\Client;
+        use GuzzleHttp\ClientInterface;
+        use Symfony\Component\HttpClient\GuzzleHttpHandler;
+
+        return function (ContainerConfigurator $container): void {
+            $services = $container->services();
+
+            $services->set(Client::class)
+                ->args([['handler' => inline_service(GuzzleHttpHandler::class)]]);
+
+            $services->alias(ClientInterface::class, Client::class);
+        };
+
+The handler also provides two methods for controlling the event loop when
+sending concurrent requests::
+
+    use GuzzleHttp\Client;
+    use Symfony\Component\HttpClient\GuzzleHttpHandler;
+
+    $handler = new GuzzleHttpHandler();
+    $guzzle = new Client(['handler' => $handler]);
+
+    // queue several async requests
+    $promises = [
+        $guzzle->requestAsync('GET', 'https://example.com/api/users'),
+        $guzzle->requestAsync('GET', 'https://example.com/api/posts'),
+    ];
+
+    // process a single batch of I/O without blocking
+    $handler->tick();
+
+    // or block until all pending requests are complete
+    $handler->execute();
+
+The ``tick()`` method processes a single batch of network activity and Guzzle
+callbacks. This is useful when integrating with an existing event loop. The
+``execute()`` method blocks until every pending request has completed.
+
+The handler also supports the ``on_trailers`` request option of Guzzle, which
+lets you read the HTTP trailers (the header fields sent after the response
+body, like the ``grpc-status`` field of gRPC services)::
+
+    use GuzzleHttp\Client;
+    use Psr\Http\Message\RequestInterface;
+    use Psr\Http\Message\ResponseInterface;
+    use Symfony\Component\HttpClient\GuzzleHttpHandler;
+
+    $guzzle = new Client(['handler' => new GuzzleHttpHandler()]);
+
+    $guzzle->request('GET', 'https://example.com/api/users', [
+        // called once the response is complete (including error responses) and
+        // before the 'on_stats' callback; it's not called if the transfer fails
+        'on_trailers' => function (
+            array $trailers,
+            ResponseInterface $response,
+            RequestInterface $request,
+        ): void {
+            // lowercased trailer names mapped to lists of values, e.g.
+            // ['grpc-status' => ['0']]; it's empty when there are no trailers
+            $grpcStatus = $trailers['grpc-status'][0] ?? null;
+        },
+    ]);
+
+If the callback throws an exception, or if the decorated HTTP client doesn't
+provide the ``trailers`` response info, the request fails with a Guzzle
+``RequestException`` instead of ignoring the option.
+
+.. versionadded:: 8.2
+
+    The ``on_trailers`` request option support was introduced in Symfony 8.2.
 
 Native PHP Streams
 ~~~~~~~~~~~~~~~~~~
@@ -2144,6 +2562,8 @@ has many safety checks that will throw a ``LogicException`` if the chunk
 passthru doesn't behave correctly; e.g. if a chunk is yielded after an ``isLast()``
 one, or if a content chunk is yielded before an ``isFirst()`` one, etc.
 
+.. _http-client-testing:
+
 Testing
 -------
 
@@ -2195,11 +2615,6 @@ snapshots in files::
     use Symfony\Component\HttpClient\Response\MockResponse;
 
     $response = MockResponse::fromFile('tests/fixtures/response.xml');
-
-.. versionadded:: 7.1
-
-    The :method:`Symfony\\Component\\HttpClient\\Response\\MockResponse::fromFile`
-    method was introduced in Symfony 7.1.
 
 Another way of using :class:`Symfony\\Component\\HttpClient\\MockHttpClient` is to
 pass a callback that generates the responses dynamically when it's called::
@@ -2305,55 +2720,79 @@ Then configure Symfony to use your callback:
 
     .. code-block:: yaml
 
-        # config/services_test.yaml
-        services:
-            # ...
-            App\Tests\MockClientCallback: ~
-
-        # config/packages/test/framework.yaml
-        framework:
-            http_client:
-                mock_response_factory: App\Tests\MockClientCallback
-
-    .. code-block:: xml
-
-        <!-- config/services_test.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance"
-            xsd:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Tests\MockClientCallback"/>
-            </services>
-        </container>
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:http-client mock-response-factory="App\Tests\MockClientCallback">
-                    <!-- ... -->
-                </framework-http-client>
-            </framework:config>
-        </container>
+        # config/packages/framework.yaml
+        when@test:
+            framework:
+                http_client:
+                    mock_response_factory: App\Tests\MockClientCallback
 
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->httpClient()
-                ->mockResponseFactory(MockClientCallback::class)
-            ;
-        };
+        use App\Tests\MockClientCallback;
+
+        return App::config([
+            'when@test' => 'framework' => [
+                'http_client' => [
+                    'mock_response_factory' => MockClientCallback::class,
+                ],
+            ],
+        ]);
+
+You can also set ``mock_response_factory`` to ``true`` to replace all HTTP
+clients with a ``MockHttpClient`` that returns empty ``200`` responses. When
+``mock_response_factory`` is set at the ``http_client`` level, all scoped
+clients inherit it. You can override this per scoped client: set it to ``false``
+to disable mocking for a specific client, to ``true`` to use an empty
+``MockHttpClient``, or to a different service ID:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/test/framework.yaml
+        framework:
+            http_client:
+                mock_response_factory: true
+                scoped_clients:
+                    my_api.client:
+                        base_uri: 'https://my-api.com'
+                        mock_response_factory: App\Tests\MyApiMockClientCallback
+                    not_mocked.client:
+                        base_uri: 'https://example.com'
+                        mock_response_factory: false
+
+    .. code-block:: php
+
+        // config/packages/test/framework.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Tests\MyApiMockClientCallback;
+
+        return App::config([
+            'framework' => [
+                'http_client' => [
+                    'mock_response_factory' => true,
+                    'scoped_clients' => [
+                        'my_api.client' => [
+                            'base_uri' => 'https://my-api.com',
+                            'mock_response_factory' => MyApiMockClientCallback::class,
+                        ],
+                        'not_mocked.client' => [
+                            'base_uri' => 'https://example.com',
+                            'mock_response_factory' => false,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+.. versionadded:: 8.1
+
+    Support for setting ``mock_response_factory`` per scoped HTTP client
+    and the ``true``/``false`` values were introduced in Symfony 8.1.
 
 To return JSON, you would normally do::
 
@@ -2382,11 +2821,6 @@ directly from a file::
     use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
     $response = JsonMockResponse::fromFile('tests/fixtures/response.json');
-
-.. versionadded:: 7.1
-
-    The :method:`Symfony\\Component\\HttpClient\\Response\\JsonMockResponse::fromFile`
-    method was introduced in Symfony 7.1.
 
 Testing Request Data
 ~~~~~~~~~~~~~~~~~~~~
@@ -2539,6 +2973,167 @@ will find the associated response based on the request method, URL and body (if 
 Note that **this won't work** if the request body or URI is random / always
 changing (e.g. if it contains the current date or random UUIDs).
 
+When the file contains several responses for the same request, the factory
+returns them in the order of the file and keeps returning the last one after
+all of them have been used.
+
+.. versionadded:: 8.2
+
+    Returning several responses for the same request in the order of the file
+    was introduced in Symfony 8.2.
+
+.. _http-client-record-replay:
+
+Recording and Replaying HTTP Requests
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The HTTP recorder was introduced in Symfony 8.2.
+
+Mocking every response by hand is tedious, and the mocked responses can become
+different from what the real service returns. Calling the real service instead
+makes tests slow and unreliable. The HTTP recorder solves both problems: it makes
+the real requests once, stores them in ``.har`` files that you commit with your
+tests and replays them in all later test runs.
+
+The recorder is enabled by default in the ``test`` environment (more precisely,
+whenever the :ref:`framework.test <reference-framework-test>` option is
+enabled). To disable it, set the
+:ref:`recorder <reference-http-client-recorder>` option to ``false``.
+
+The recorder is controlled by the PHPUnit extension of the
+:doc:`PHPUnit Bridge </components/phpunit_bridge>`. Register that extension in
+your PHPUnit configuration file (the Symfony Flex recipe of the bridge already
+does this for you):
+
+.. code-block:: xml
+
+    <!-- phpunit.dist.xml -->
+    <!-- ... -->
+    <extensions>
+        <bootstrap class="Symfony\Bridge\PhpUnit\SymfonyExtension"/>
+    </extensions>
+
+Then, add the ``#[UseRecord]`` attribute to the tests whose HTTP requests must
+be replayed::
+
+    // tests/Controller/WeatherControllerTest.php
+    namespace App\Tests\Controller;
+
+    use Symfony\Bridge\PhpUnit\Attribute\UseRecord;
+    use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+    class WeatherControllerTest extends WebTestCase
+    {
+        // replays tests/Controller/WeatherControllerTest/testForecast.har
+        #[UseRecord]
+        public function testForecast(): void
+        {
+            $client = static::createClient();
+            $client->request('GET', '/forecast/paris');
+
+            $this->assertResponseIsSuccessful();
+        }
+    }
+
+The recorder matches requests by their method, URL and body. When a request
+isn't found in the file, the test fails without making the real request. If
+the tested code catches that failure (e.g. to fall back to a default value),
+PHPUnit also reports the missing request as a warning.
+
+By default, the recorder only replays the existing files. To create or update
+them, run the tests with the ``SYMFONY_HTTP_RECORDER`` environment variable,
+then review the files and commit them:
+
+.. code-block:: terminal
+
+    # make only the real requests that are missing from the files and record them
+    $ SYMFONY_HTTP_RECORDER=missing php bin/phpunit --filter testForecast
+
+    # make all the real requests again and overwrite the files
+    $ SYMFONY_HTTP_RECORDER=record php bin/phpunit --group weather
+
+    # make the real requests without reading or writing any file
+    $ SYMFONY_HTTP_RECORDER=passthrough php bin/phpunit
+
+If the responses of a service didn't change, recording them again leaves the
+files unchanged, so the diff of your repository only shows the real changes.
+
+Before writing a file, the recorder masks credentials: the ``Authorization``,
+``Cookie``, ``Set-Cookie`` and other authentication headers, and the
+query-string, form and JSON fields that usually contain secrets, such as the
+OAuth, OpenID Connect and SAML parameters (e.g. ``access_token``,
+``client_secret``, ``code``) and fields like ``password``, ``token`` or
+``api_key``. The recorder also masks the requests made by your tests before
+matching them, so you can mask values that change on every request to make
+them match the recorded ones:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/http_client.yaml
+        when@test:
+            http_client:
+                recorder:
+                    # names masked in addition to the built-in ones
+                    redact: ['X-Acme-Signature', 'nonce']
+                    # names never masked, e.g. when "code" holds a country code
+                    redact_except: ['code']
+
+    .. code-block:: php
+
+        // config/packages/http_client.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'when@test' => [
+                'http_client' => [
+                    'recorder' => [
+                        // names masked in addition to the built-in ones
+                        'redact' => ['X-Acme-Signature', 'nonce'],
+                        // names never masked, e.g. when "code" holds a country code
+                        'redact_except' => ['code'],
+                    ],
+                ],
+            ],
+        ]);
+
+To replace the built-in masking logic entirely, define your own service and set
+it in the ``redactor`` option of the
+:ref:`recorder configuration <reference-http-client-recorder>`.
+
+By default, the file of each test is named after its test method and stored in
+a directory named after its test class, next to the test file. Tests that use a
+data provider get one file per data set
+(e.g. ``WeatherControllerTest/testForecast@paris.har``). Pass a file path to the
+attribute to use another file (e.g. to share it between several tests); relative
+paths start from the directory of the test. Add the attribute to the test class
+to apply it to all its test methods.
+
+To store all the files in a single directory instead, set the
+``http-recorder-directory`` parameter of the extension. Relative paths then
+start from that directory, and the default files are stored in subdirectories
+named after the namespace of each test (e.g.
+``tests/records/App/Tests/Controller/WeatherControllerTest/testForecast.har``):
+
+.. code-block:: xml
+
+    <!-- phpunit.dist.xml -->
+    <!-- ... -->
+    <extensions>
+        <bootstrap class="Symfony\Bridge\PhpUnit\SymfonyExtension">
+            <parameter name="http-recorder-directory" value="tests/records"/>
+        </bootstrap>
+    </extensions>
+
+The recorder only stores the responses whose content was read entirely. Use
+``getContent(false)`` to read the content of error responses without throwing
+an exception. The recorder doesn't compare streamed request bodies, and it
+only records the requests made by the kernels booted by the test itself, not
+by an application running in another process (e.g. a web server).
+
 Testing Network Transport Exceptions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2613,6 +3208,7 @@ The following example code illustrates all three options::
 .. _`PSR-17`: https://www.php-fig.org/psr/psr-17/
 .. _`PSR-18`: https://www.php-fig.org/psr/psr-18/
 .. _`HTTPlug`: https://github.com/php-http/httplug/#readme
+.. _`Guzzle`: https://github.com/guzzle/guzzle
 .. _`Symfony Contracts`: https://github.com/symfony/contracts
 .. _`libcurl`: https://curl.haxx.se/libcurl/
 .. _`amphp/http-client`: https://packagist.org/packages/amphp/http-client

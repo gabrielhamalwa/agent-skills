@@ -37,9 +37,10 @@ PHP and without introducing security problems:
     product.stock < 15
 
 Expressions can be seen as a very restricted PHP sandbox and are less vulnerable
-to external injections because you must explicitly declare which variables are
-available in an expression (but you should still sanitize any data given by end
-users and passed to expressions).
+to external injections because you must explicitly declare which variables and
+:ref:`constants <expression-language-constants>` are available in an expression
+(but you should still sanitize any data given by end users and passed to
+expressions).
 
 Installation
 ------------
@@ -81,54 +82,6 @@ The main class of the component is
     See :doc:`/reference/formats/expression_language` to learn the syntax of
     the ExpressionLanguage component.
 
-Parsing and Linting Expressions
-...............................
-
-The ExpressionLanguage component provides a way to parse and lint expressions.
-The :method:`Symfony\\Component\\ExpressionLanguage\\ExpressionLanguage::parse`
-method returns a :class:`Symfony\\Component\\ExpressionLanguage\\ParsedExpression`
-instance that can be used to inspect and manipulate the expression. The
-:method:`Symfony\\Component\\ExpressionLanguage\\ExpressionLanguage::lint` method,
-on the other hand, throws a :class:`Symfony\\Component\\ExpressionLanguage\\SyntaxError`
-if the expression is not valid::
-
-    use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
-
-    $expressionLanguage = new ExpressionLanguage();
-
-    var_dump($expressionLanguage->parse('1 + 2', []));
-    // displays the AST nodes of the expression which can be
-    // inspected and manipulated
-
-    $expressionLanguage->lint('1 + 2', []); // doesn't throw anything
-
-    $expressionLanguage->lint('1 + a', []);
-    // throws a SyntaxError exception:
-    // "Variable "a" is not valid around position 5 for expression `1 + a`."
-
-The behavior of these methods can be configured with some flags defined in the
-:class:`Symfony\\Component\\ExpressionLanguage\\Parser` class:
-
-* ``IGNORE_UNKNOWN_VARIABLES``: don't throw an exception if a variable is not
-  defined in the expression;
-* ``IGNORE_UNKNOWN_FUNCTIONS``: don't throw an exception if a function is not
-  defined in the expression.
-
-This is how you can use these flags::
-
-    use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
-    use Symfony\Component\ExpressionLanguage\Parser;
-
-    $expressionLanguage = new ExpressionLanguage();
-
-    // does not throw a SyntaxError because the unknown variables and functions are ignored
-    $expressionLanguage->lint('unknown_var + unknown_function()', [], Parser::IGNORE_UNKNOWN_VARIABLES | Parser::IGNORE_UNKNOWN_FUNCTIONS);
-
-.. versionadded:: 7.1
-
-    The support for flags in the ``parse()`` and ``lint()`` methods
-    was introduced in Symfony 7.1.
-
 Passing in Variables
 --------------------
 
@@ -161,6 +114,135 @@ expressions (e.g. the request, the current user, etc.):
 * :doc:`Variables available in security expressions </security/expressions>`;
 * :ref:`Variables available in service container expressions <services-expressions>`;
 * :ref:`Variables available in routing expressions <routing-matching-expressions>`.
+
+.. _expression-language-constants:
+
+Limiting Access to Constants
+----------------------------
+
+The ``constant()`` and ``enum()`` functions can read any PHP constant and enum
+case of your application. When expressions come from end users, this lets them
+read sensitive values stored in constants (e.g. passwords or API keys). Register
+a :class:`Symfony\\Component\\ExpressionLanguage\\ConstantFunctionProvider` to
+list the only constants that these functions can read::
+
+    use Symfony\Component\ExpressionLanguage\ConstantFunctionProvider;
+    use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
+
+    $expressionLanguage = new ExpressionLanguage(null, [
+        new ConstantFunctionProvider([
+            // a single global constant
+            'PHP_EOL',
+            // the constants of this class whose name starts with ROLE_
+            'App\Security\Roles::ROLE_*',
+            // the constants and enum cases of all classes and enums defined
+            // in this namespace and its sub-namespaces
+            'App\Enum\*::*',
+        ]),
+    ]);
+
+    // returns App\Enum\Suit::Hearts
+    $expressionLanguage->evaluate('enum("App\\\\Enum\\\\Suit::Hearts")');
+
+    // throws an exception: Constant "DB_PASSWORD" is not allowed.
+    $expressionLanguage->evaluate('constant("DB_PASSWORD")');
+
+In each entry, ``*`` matches any sequence of characters except ``::``. Names
+are case-sensitive, and ``self::``, ``static::`` and ``parent::`` are never
+allowed because their meaning depends on where the expression runs. Use
+``['*', '*::*']`` to allow all global constants, class constants and enum cases.
+
+The expressions evaluated by Symfony itself (security, routing, validation,
+service container, etc.) can read all constants.
+
+.. versionadded:: 8.2
+
+    The ``ConstantFunctionProvider`` class was introduced in Symfony 8.2.
+
+.. deprecated:: 8.2
+
+    Using the ``constant()`` and ``enum()`` functions without registering a
+    ``ConstantFunctionProvider`` was deprecated in Symfony 8.2.
+
+Parsing Expressions
+-------------------
+
+The :method:`Symfony\\Component\\ExpressionLanguage\\ExpressionLanguage::parse`
+method returns a :class:`Symfony\\Component\\ExpressionLanguage\\ParsedExpression`
+instance that can be used to inspect and manipulate the expression::
+
+    use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
+
+    $expressionLanguage = new ExpressionLanguage();
+
+    var_dump($expressionLanguage->parse('1 + 2', []));
+    // displays the AST nodes of the expression which can be
+    // inspected and manipulated
+
+Linting Expressions
+-------------------
+
+.. versionadded:: 8.2
+
+    The ``lint:expressions`` command was introduced in Symfony 8.2.
+
+Expressions are stored as strings, so their errors only show up when they are
+evaluated. In a Symfony application, run the ``lint:expressions`` command to
+find these errors in advance. It checks the expressions defined in controller
+attributes (e.g. ``#[IsGranted]``, ``#[IsCsrfTokenValid]`` and ``#[Cache]``)
+and in the configuration (e.g. the :ref:`allow_if <security-allow-if>` option
+of ``access_control`` and the ``guard`` option of workflow transitions):
+
+.. code-block:: terminal
+
+    $ php bin/console lint:expressions
+      ERROR  in security.access_control
+      >> Variable "usr" is not valid around position 1 for expression `usr.id == 1`. Did you mean "user"?
+
+     [ERROR] Found 1 error while linting 2 expressions.
+
+Each expression is linted with the same expression language that evaluates it.
+That's why the command always reports unknown functions, but it only reports
+unknown variables when that expression language knows which variables are
+available.
+
+The command requires the debug mode to be enabled. It returns a non-zero exit
+code when some expression is not valid, so you can run it in your continuous
+integration pipeline along with the other ``lint:*`` commands.
+
+When using the ExpressionLanguage component as a standalone library, call the
+:method:`Symfony\\Component\\ExpressionLanguage\\ExpressionLanguage::lint`
+method instead. It throws a :class:`Symfony\\Component\\ExpressionLanguage\\SyntaxError`
+if the expression is not valid::
+
+    use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
+
+    $expressionLanguage = new ExpressionLanguage();
+
+    $expressionLanguage->lint('1 + 2', []); // doesn't throw anything
+
+    $expressionLanguage->lint('1 + a', []);
+    // throws a SyntaxError exception:
+    // "Variable "a" is not valid around position 5 for expression `1 + a`."
+
+The behavior of the ``parse()`` and ``lint()`` methods can be configured with
+some flags defined in the
+:class:`Symfony\\Component\\ExpressionLanguage\\Parser` class:
+
+* ``IGNORE_UNKNOWN_VARIABLES``: don't throw an exception if a variable is not
+  defined in the expression;
+* ``IGNORE_UNKNOWN_FUNCTIONS``: don't throw an exception if a function is not
+  defined in the expression.
+
+This is how you can use these flags::
+
+    use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
+    use Symfony\Component\ExpressionLanguage\Parser;
+
+    $expressionLanguage = new ExpressionLanguage();
+
+    // does not throw a SyntaxError because the unknown variables and functions are ignored
+    $expressionLanguage->lint('unknown_var + unknown_function()', [], Parser::IGNORE_UNKNOWN_VARIABLES | Parser::IGNORE_UNKNOWN_FUNCTIONS);
 
 .. _expression-language-caching:
 
@@ -250,7 +332,7 @@ method after parsing any expression to get its AST::
 
     use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 
-    $ast = (new ExpressionLanguage())
+    $ast = new ExpressionLanguage()
         ->parse('1 + 2', [])
         ->getNodes()
     ;
@@ -270,7 +352,7 @@ method to turn the AST into an array::
 
     // ...
 
-    $astAsArray = (new ExpressionLanguage())
+    $astAsArray = new ExpressionLanguage()
         ->parse('1 + 2', [])
         ->getNodes()
         ->toArray()

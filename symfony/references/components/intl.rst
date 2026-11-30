@@ -208,10 +208,6 @@ numeric country codes::
     the Symfony Intl component will also recognize user-assigned codes: ``XK``, ``XKK``, and ``983``.
     This allows applications to handle these codes, which is useful for supporting regions that need to use them.
 
-.. versionadded:: 7.4
-
-    Support for ``SYMFONY_INTL_WITH_USER_ASSIGNED`` was introduced in Symfony 7.4.
-
 Locales
 ~~~~~~~
 
@@ -352,11 +348,6 @@ Note that some currencies (especially non-legal-tender ones) do not have validit
 ranges defined. In such cases, a ``RuntimeException`` will be thrown. In addition,
 an ``InvalidArgumentException`` will be thrown if the specified currency is invalid.
 
-.. versionadded:: 7.4
-
-    The ``forCountry()``, ``isValidInCountry()`` and ``isValidInAnyCountry()``
-    methods were introduced in Symfony 7.4.
-
 .. _component-intl-timezones:
 
 Timezones
@@ -456,6 +447,25 @@ internal Symfony Intl data files using the PHP ``zlib`` extension:
 
     # adjust the path to the 'compress' binary based on your application installation
     $ php ./vendor/symfony/intl/Resources/bin/compress
+
+If your application only uses some locales, you can also remove the data of all
+the other locales. Run the ``prune`` script after ``composer install`` too and
+pass it the locales to keep:
+
+.. code-block:: terminal
+
+    # keeps 'fr', 'de', their regional variants (e.g. 'fr_CA') and English
+    $ php ./vendor/symfony/intl/Resources/bin/prune fr de
+
+The script always keeps the English data because English is the fallback locale
+used when a name isn't translated. If you ask for names in a removed locale, you
+get the English names (e.g. ``Countries::getName('FR', 'it')`` returns ``France``
+instead of ``Francia``). Pruning doesn't change the list of valid codes, so
+``Locales::exists('it')`` still returns ``true``.
+
+.. versionadded:: 8.2
+
+    The ``prune`` script was introduced in Symfony 8.2.
 
 Learn more
 ----------

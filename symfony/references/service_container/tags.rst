@@ -24,22 +24,6 @@ This is how you would apply that tag to your service:
             App\Twig\AppExtension:
                 tags: ['twig.extension']
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Twig\AppExtension">
-                    <tag name="twig.extension"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -47,12 +31,13 @@ This is how you would apply that tag to your service:
 
         use App\Twig\AppExtension;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set(AppExtension::class)
-                ->tag('twig.extension');
-        };
+        return App::config([
+            'services' => [
+                AppExtension::class => [
+                    'tags' => ['twig.extension'],
+                ],
+            ],
+        ]);
 
 Other tags are used to integrate your services into other systems. For a list of
 all the tags available in the core Symfony Framework, check out
@@ -103,14 +88,6 @@ When no tag name is specified, the fully qualified class name (FQCN) of the targ
     like their laziness, their bindings or their calls for example, you can use
     the :class:`Symfony\\Component\\DependencyInjection\\Attribute\\Autoconfigure` attribute.
 
-.. versionadded:: 7.4
-
-    In Symfony 7.4, autoconfiguration attributes (such as ``#[AutoconfigureTag]``)
-    placed on abstract classes are also parsed when using
-    :ref:`resource-based service loading <service-container-services-load-example>`.
-    Previously, abstract classes were skipped during this process, meaning their
-    attributes were not fully processed.
-
 You can achieve the same in configuration files with the ``_instanceof`` option:
 
 .. configuration-block::
@@ -126,20 +103,6 @@ You can achieve the same in configuration files with the ``_instanceof`` option:
                     tags: ['app.custom_tag']
             # ...
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd">
-            <services>
-                <!-- this config only applies to the services created by this file -->
-                <instanceof id="App\Security\CustomInterface" autowire="true">
-                    <!-- services whose classes are instances of CustomInterface will be tagged automatically -->
-                    <tag name="app.custom_tag"/>
-                </instanceof>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -147,20 +110,17 @@ You can achieve the same in configuration files with the ``_instanceof`` option:
 
         use App\Security\CustomInterface;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            // this config only applies to the services created by this file
-            $services
-                ->instanceof(CustomInterface::class)
+        return App::config([
+            'services' => [
+                // this config only applies to the services created by this file
+                '_instanceof' => [
                     // services whose classes are instances of CustomInterface will be tagged automatically
-                    ->tag('app.custom_tag');
-        };
-
-.. warning::
-
-    If you're using PHP configuration, you need to call ``instanceof`` before
-    any service registration to make sure tags are correctly applied.
+                    CustomInterface::class => [
+                        'tags' => ['app.custom_tag'],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -192,26 +152,6 @@ tagged in the following example define a ``key`` attribute:
                 tags:
                     - { name: 'app.handler', key: 'handler_two' }
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Handler\One">
-                    <tag name="app.handler" key="handler_one"/>
-                </service>
-
-                <service id="App\Handler\Two">
-                    <tag name="app.handler" key="handler_two"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -220,17 +160,20 @@ tagged in the following example define a ``key`` attribute:
         use App\Handler\One;
         use App\Handler\Two;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set(One::class)
-                ->tag('app.handler', ['key' => 'handler_one'])
-            ;
-
-            $services->set(Two::class)
-                ->tag('app.handler', ['key' => 'handler_two'])
-            ;
-        };
+        return App::config([
+            'services' => [
+                One::class => [
+                    'tags' => [
+                        ['app.handler' => ['key' => 'handler_one']],
+                    ],
+                ],
+                Two::class => [
+                    'tags' => [
+                        ['app.handler' => ['key' => 'handler_two']],
+                    ],
+                ],
+            ],
+        ]);
 
 Tag attributes are used, for example, to :ref:`index tagged services <tags_index-by>`
 or to pass extra information to the :ref:`compiler pass that processes the tag
@@ -239,40 +182,19 @@ or to pass extra information to the :ref:`compiler pass that processes the tag
 .. tip::
 
     The ``name`` attribute is used by default to define the name of the tag.
-    If you want to add a ``name`` attribute to some tag in XML or YAML formats,
+    If you want to add a ``name`` attribute to some tag in YAML format,
     you need to use this special syntax:
 
-    .. configuration-block::
+    .. code-block:: yaml
 
-        .. code-block:: yaml
-
-            # config/services.yaml
-            services:
-                App\Handler\One:
-                    tags:
-                        # this is a tag called 'app.handler'
-                        - { name: 'app.handler', key: 'handler_one' }
-                        # this is a tag called 'app.handler' with two attributes ('name' and 'key')
-                        - app.handler: { name: 'arbitrary-value', key: 'handler_one' }
-
-        .. code-block:: xml
-
-            <!-- config/services.xml -->
-            <?xml version="1.0" encoding="UTF-8" ?>
-            <container xmlns="http://symfony.com/schema/dic/services"
-                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                xsi:schemaLocation="http://symfony.com/schema/dic/services
-                    https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-                <services>
-                    <service id="App\Handler\One">
-                        <!-- this is a tag called 'app.handler' -->
-                        <tag name="app.handler" key="handler_one"/>
-                        <!-- this is a tag called 'app.handler' with two attributes ('name' and 'key') -->
-                        <tag name="arbitrary-value" key="handler_one">app.handler</tag>
-                    </service>
-                </services>
-            </container>
+        # config/services.yaml
+        services:
+            App\Handler\One:
+                tags:
+                    # this is a tag called 'app.handler'
+                    - { name: 'app.handler', key: 'handler_one' }
+                    # this is a tag called 'app.handler' with two attributes ('name' and 'key')
+                    - app.handler: { name: 'arbitrary-value', key: 'handler_one' }
 
 .. tip::
 
@@ -292,6 +214,112 @@ or to pass extra information to the :ref:`compiler pass that processes the tag
             App\Handler\One:
                 tags:
                     - { name: 'app.handler' }
+
+.. _di-tag-attributes-per-tagged-service:
+
+Computing Tag Attributes per Tagged Service
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    Support for computing tag attributes per tagged service was introduced in
+    Symfony 8.2.
+
+Autoconfigured tags attach the same attributes to every tagged service. To
+compute the attributes of each service instead, pass a callable in the form
+``[SomeClass::class, 'someMethod']`` as the tag attributes. When compiling
+the container, Symfony calls that static method on each class implementing
+the interface::
+
+    // src/Handler/BatchHandlerInterface.php
+    namespace App\Handler;
+
+    use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+
+    #[AutoconfigureTag('app.handler', attributes: [self::class, 'getTagAttributes'])]
+    interface BatchHandlerInterface
+    {
+        /**
+         * @return array<string, mixed>
+         */
+        public static function getTagAttributes(): array;
+    }
+
+Because the method is declared by the interface, PHP requires every class
+implementing it to define the method, and static analysis tools can detect
+mistakes in the callable. The method is called on the concrete class, so it
+can return attributes that depend on each class::
+
+    // src/Handler/RefundHandler.php
+    namespace App\Handler;
+
+    class RefundHandler implements BatchHandlerInterface
+    {
+        public static function getTagAttributes(): array
+        {
+            return ['key' => 'refund'];
+        }
+    }
+
+The same callable can be used with the ``#[Autoconfigure]`` attribute and with
+the ``_instanceof`` option:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            _instanceof:
+                App\Handler\BatchHandlerInterface:
+                    tags:
+                        - app.handler: [App\Handler\BatchHandlerInterface, getTagAttributes]
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Handler\BatchHandlerInterface;
+
+        return App::config([
+            'services' => [
+                '_instanceof' => [
+                    BatchHandlerInterface::class => [
+                        'tags' => [
+                            ['app.handler' => [BatchHandlerInterface::class, 'getTagAttributes']],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+On PHP 8.5 and later, where closures are allowed in attributes, you can pass a
+closure receiving the concrete class-string instead of a static method::
+
+    // src/Handler/BatchHandlerInterface.php
+
+    // ...
+    use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+
+    #[AutoconfigureTag('app.handler', attributes: static function (string $class): array {
+        return ['key' => $class::getSupportedBatchAction()];
+    })]
+    interface BatchHandlerInterface
+    {
+        public static function getSupportedBatchAction(): string;
+    }
+
+Closures cannot be used in YAML files, so the static method callable is the
+only form available in that format.
+
+.. note::
+
+    Tag attributes are computed once per tagged class when the container is
+    compiled. Classes don't need to be instantiable (enums and classes with a
+    private constructor are included), but interfaces are always skipped.
+    Abstract classes are skipped too when using a closure; the static method
+    callable runs on them if they implement the method.
 
 .. _tags_reference-tagged-services:
 
@@ -341,52 +369,29 @@ all services tagged with ``app.handler`` into its constructor argument:
                 arguments:
                     - !tagged_iterator app.handler
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Handler\One">
-                    <tag name="app.handler"/>
-                </service>
-
-                <service id="App\Handler\Two">
-                    <tag name="app.handler"/>
-                </service>
-
-                <service id="App\HandlerCollection">
-                    <!-- inject all services tagged with app.handler as first argument -->
-                    <argument type="tagged_iterator" tag="app.handler"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
         namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
+        use App\Handler\One;
+        use App\Handler\Two;
+        use App\HandlerCollection;
 
-            $services->set(App\Handler\One::class)
-                ->tag('app.handler')
-            ;
-
-            $services->set(App\Handler\Two::class)
-                ->tag('app.handler')
-            ;
-
-            $services->set(App\HandlerCollection::class)
-                // inject all services tagged with app.handler as first argument
-                ->args([tagged_iterator('app.handler')])
-            ;
-        };
+        return App::config([
+            'services' => [
+                One::class => [
+                    'tags' => ['app.handler'],
+                ],
+                Two::class => [
+                    'tags' => ['app.handler'],
+                ],
+                HandlerCollection::class => [
+                    // inject all services tagged with app.handler as first argument
+                    'arguments' => [tagged_iterator('app.handler')],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -441,52 +446,26 @@ iterator, add the ``exclude`` option:
                 arguments:
                     - !tagged_iterator { tag: app.handler, exclude: ['App\Handler\Three'] }
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <!-- ... -->
-
-                <!-- This is the service we want to exclude, even if the 'app.handler' tag is attached -->
-                <service id="App\Handler\Three">
-                    <tag name="app.handler"/>
-                </service>
-
-                <service id="App\HandlerCollection">
-                    <!-- inject all services tagged with app.handler as first argument -->
-                    <argument type="tagged_iterator" tag="app.handler">
-                        <exclude>App\Handler\Three</exclude>
-                    </argument>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
         namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return function(ContainerConfigurator $containerConfigurator) {
-            $services = $containerConfigurator->services();
+        use App\Handler\Three as HandlerThree;
+        use App\HandlerCollection;
 
-            // ...
-
-            // This is the service we want to exclude, even if the 'app.handler' tag is attached
-            $services->set(App\Handler\Three::class)
-                ->tag('app.handler')
-            ;
-
-            $services->set(App\HandlerCollection::class)
-                // inject all services tagged with app.handler as first argument
-                ->args([tagged_iterator('app.handler', exclude: [App\Handler\Three::class])])
-            ;
-        };
+        return App::config([
+            'services' => [
+                // This is the service we want to exclude, even if the 'app.handler' tag is attached
+                HandlerThree::class => [
+                    'tags' => ['app.handler'],
+                ],
+                HandlerCollection::class => [
+                    // inject all services tagged with app.handler as first argument
+                    'arguments' => [tagged_iterator('app.handler', exclude: [HandlerThree::class])],
+                ],
+            ],
+        ]);
 
 If the referencing service is itself tagged with the tag being used in the
 tagged iterator, it is automatically excluded from the injected iterable. This
@@ -524,52 +503,26 @@ behavior can be disabled by setting the ``exclude_self`` option to ``false``:
                 arguments:
                     - !tagged_iterator { tag: app.handler, exclude: ['App\Handler\Three'], exclude_self: false }
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <!-- ... -->
-
-                <!-- This is the service we want to exclude, even if the 'app.handler' tag is attached -->
-                <service id="App\Handler\Three">
-                    <tag name="app.handler"/>
-                </service>
-
-                <service id="App\HandlerCollection">
-                    <!-- inject all services tagged with app.handler as first argument -->
-                    <argument type="tagged_iterator" tag="app.handler" exclude-self="false">
-                        <exclude>App\Handler\Three</exclude>
-                    </argument>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
         namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return function(ContainerConfigurator $containerConfigurator) {
-            $services = $containerConfigurator->services();
+        use App\Handler\Three;
+        use App\HandlerCollection;
 
-            // ...
-
-            // This is the service we want to exclude, even if the 'app.handler' tag is attached
-            $services->set(App\Handler\Three::class)
-                ->tag('app.handler')
-            ;
-
-            $services->set(App\HandlerCollection::class)
-                // inject all services tagged with app.handler as first argument
-                ->args([tagged_iterator('app.handler', exclude: [App\Handler\Three::class], excludeSelf: false)])
-            ;
-        };
+        return App::config([
+            'services' => [
+                // This is the service we want to exclude, even if the 'app.handler' tag is attached
+                Three::class => [
+                    'tags' => ['app.handler'],
+                ],
+                HandlerCollection::class => [
+                    // inject all services tagged with app.handler as first argument
+                    'arguments' => [tagged_iterator('app.handler', exclude: [Three::class], excludeSelf: false)],
+                ],
+            ],
+        ]);
 
 Tagged Services with Priority
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -601,22 +554,6 @@ the number, the earlier the tagged service will be located in the collection:
                 tags:
                     - { name: 'app.handler', priority: 20 }
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Handler\One">
-                    <tag name="app.handler" priority="20"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -624,13 +561,20 @@ the number, the earlier the tagged service will be located in the collection:
 
         use App\Handler\One;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
+        return App::config([
+            'services' => [
+                One::class => [
+                    'tags' => [
+                        ['app.handler' => ['priority' => 20]],
+                    ],
+                ],
+            ],
+        ]);
 
-            $services->set(One::class)
-                ->tag('app.handler', ['priority' => 20])
-            ;
-        };
+.. deprecated:: 8.1
+
+    The ``getDefaultPriority()`` method is deprecated since Symfony 8.1.
+    Use the :ref:`#[AsTaggedItem] attribute <tags_as-tagged-item>` instead.
 
 Another option, which is particularly useful when autoconfiguring tags, is to
 implement the static ``getDefaultPriority()`` method on the service itself::
@@ -645,6 +589,11 @@ implement the static ``getDefaultPriority()`` method on the service itself::
             return 3;
         }
     }
+
+.. deprecated:: 8.1
+
+    The ``default_priority_method`` option is deprecated since Symfony 8.1.
+    Use the :ref:`#[AsTaggedItem] attribute <tags_as-tagged-item>` instead.
 
 If you want to have another method defining the priority
 (e.g. ``getPriority()`` rather than ``getDefaultPriority()``),
@@ -677,37 +626,105 @@ you can define it in the configuration of the collecting service:
                 arguments:
                     - !tagged_iterator { tag: app.handler, default_priority_method: getPriority }
 
-    .. code-block:: xml
+    .. code-block:: php
 
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-            <services>
-                <service id="App\HandlerCollection">
-                    <argument type="tagged_iterator" tag="app.handler" default-priority-method="getPriority"/>
-                </service>
-            </services>
-        </container>
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\HandlerCollection;
+
+        return App::config([
+            'services' => [
+                HandlerCollection::class => [
+                    // inject all services tagged with app.handler as first argument
+                    'arguments' => [tagged_iterator('app.handler', defaultPriorityMethod: 'getPriority')],
+                ],
+            ],
+        ]);
+
+.. _tags_before-after:
+
+Tagged Services with Ordering Constraints
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``before`` and ``after`` tag attributes were introduced in Symfony 8.2.
+
+Priorities can't place a service between two other services that have the same
+priority, for example when those services come from a bundle you don't
+control. Instead, use the ``before`` and ``after`` attributes to name those
+services and Symfony will compute the resulting order when compiling the
+container:
+
+.. configuration-block::
+
+    .. code-block:: php-attributes
+
+        // src/Handler/TsvHandler.php
+        namespace App\Handler;
+
+        use Acme\ImportBundle\Handler\CsvHandler;
+        use Acme\ImportBundle\Handler\XlsxHandler;
+        use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+
+        #[AsTaggedItem(after: CsvHandler::class, before: XlsxHandler::class)]
+        class TsvHandler
+        {
+            // ...
+        }
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\Handler\TsvHandler:
+                tags:
+                    - name: 'app.handler'
+                      after: 'Acme\ImportBundle\Handler\CsvHandler'
+                      before: 'Acme\ImportBundle\Handler\XlsxHandler'
 
     .. code-block:: php
 
         // config/services.php
         namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return function (ContainerConfigurator $container): void {
-            $services = $container->services();
+        use Acme\ImportBundle\Handler\CsvHandler;
+        use Acme\ImportBundle\Handler\XlsxHandler;
+        use App\Handler\TsvHandler;
 
-            // ...
+        return App::config([
+            'services' => [
+                TsvHandler::class => [
+                    'tags' => [
+                        ['app.handler' => [
+                            'after' => CsvHandler::class,
+                            'before' => XlsxHandler::class,
+                        ]],
+                    ],
+                ],
+            ],
+        ]);
 
-            $services->set(App\HandlerCollection::class)
-                ->args([
-                    tagged_iterator('app.handler', null, null, 'getPriority'),
-                ])
-            ;
-        };
+Both attributes accept a single service or a list of services, defined by their
+service IDs or their class names. Symfony checks the service IDs first, so the
+class name is only used when no service in the collection has that ID. This
+allows targeting bundle services whose IDs are different from their classes
+(e.g. ``acme_import.handler.csv``). ``A before B`` and ``B after A`` define the
+same order, so add the constraint to the service that you control.
+
+The constraints work together with priorities:
+
+* A service without priority, like ``TsvHandler`` above, gets the priority
+  required by its constraints, or ``0`` when they don't require any specific
+  value;
+* A service with a priority keeps it, and its constraints only reorder it among
+  the services with that same priority. If a constraint contradicts the
+  priority, compiling the container fails.
+
+Symfony ignores targets that are not part of the collection, so a constraint
+that targets an optional bundle keeps working when that bundle isn't
+installed. Cyclic constraints make compiling the container fail.
 
 .. _tags_index-by:
 
@@ -757,30 +774,6 @@ to index the services:
             App\HandlerCollection:
                 arguments: [!tagged_iterator { tag: 'app.handler', index_by: 'key' }]
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Handler\One">
-                    <tag name="app.handler" key="handler_one"/>
-                </service>
-
-                <service id="App\Handler\Two">
-                    <tag name="app.handler" key="handler_two"/>
-                </service>
-
-                <service id="App\HandlerCollection">
-                    <argument type="tagged_iterator" tag="app.handler" index-by="key"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -788,23 +781,26 @@ to index the services:
 
         use App\Handler\One;
         use App\Handler\Two;
+        use App\HandlerCollection;
 
-        return function (ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set(One::class)
-                ->tag('app.handler', ['key' => 'handler_one']);
-
-            $services->set(Two::class)
-                ->tag('app.handler', ['key' => 'handler_two']);
-
-            $services->set(App\HandlerCollection::class)
-                ->args([
+        return App::config([
+            'services' => [
+                One::class => [
+                    'tags' => [
+                        ['app.handler' => ['key' => 'handler_one']],
+                    ],
+                ],
+                Two::class => [
+                    'tags' => [
+                        ['app.handler' => ['key' => 'handler_two']],
+                    ],
+                ],
+                HandlerCollection::class => [
                     // 2nd argument is the index attribute name
-                    tagged_iterator('app.handler', 'key'),
-                ])
-            ;
-        };
+                    'arguments' => [tagged_iterator('app.handler', 'key')],
+                ],
+            ],
+        ]);
 
 In this example, the ``index_by`` option is ``key``. All services define that
 option/attribute, so that will be the value used to index the services. For example,
@@ -831,8 +827,19 @@ Symfony applies this fallback process:
    (in this example, ``getDefaultKeyName()``), call it and use the returned value;
 #. Otherwise, fall back to the default behavior and use the service ID.
 
+.. deprecated:: 8.1
+
+    The ``getDefault<CamelCase index_by value>Name()`` method convention is
+    deprecated since Symfony 8.1. Use the
+    :ref:`#[AsTaggedItem] attribute <tags_as-tagged-item>` instead.
+
 The ``default_index_method`` Option
 ...................................
+
+.. deprecated:: 8.1
+
+    The ``default_index_method`` option is deprecated since Symfony 8.1.
+    Use the :ref:`#[AsTaggedItem] attribute <tags_as-tagged-item>` instead.
 
 This option defines the name of the service class method that will be called to
 get the value used to index the services:
@@ -864,27 +871,6 @@ get the value used to index the services:
             App\HandlerCollection:
                 arguments: [!tagged_iterator { tag: 'app.handler', default_index_method: 'getIndex' }]
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <!-- ... -->
-
-                <service id="App\HandlerCollection">
-                    <argument type="tagged_iterator"
-                        tag="app.handler"
-                        default-index-method="getIndex"
-                    />
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -892,17 +878,13 @@ get the value used to index the services:
 
         use App\HandlerCollection;
 
-        return function (ContainerConfigurator $container) {
-            $services = $container->services();
-
-            // ...
-
-            $services->set(HandlerCollection::class)
-                ->args([
-                    tagged_iterator('app.handler', null, 'getIndex'),
-                ])
-            ;
-        };
+        return App::config([
+            'services' => [
+                HandlerCollection::class => [
+                    'arguments' => [tagged_iterator('app.handler', defaultIndexMethod: 'getIndex')],
+                ],
+            ],
+        ]);
 
 If some service class doesn't define the method configured in ``default_index_method``,
 Symfony will fall back to using the service ID as its index inside the tagged services.
@@ -922,9 +904,9 @@ will process them in the following order:
 The ``#[AsTaggedItem]`` Attribute
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-It is possible to define both the priority and the index of a tagged
-item thanks to the ``#[AsTaggedItem]`` attribute. This attribute must
-be used directly on the class of the service you want to configure::
+The ``#[AsTaggedItem]`` attribute defines the index, the priority and the
+:ref:`ordering constraints <tags_before-after>` of a tagged item. Apply this
+attribute directly to the class of the service that you want to configure::
 
     // src/Handler/One.php
     namespace App\Handler;
@@ -947,11 +929,7 @@ same service under different indexes::
         // ...
     }
 
-.. versionadded:: 7.3
-
-    The feature to apply the ``#[AsTaggedItem]`` attribute multiple times was
-    introduced in Symfony 7.3.
-
+.. _service-tags-resource-tags:
 .. _di-resource-tags:
 
 Tagging Non-Service Classes
@@ -1006,23 +984,6 @@ The same definitions can be declared per service in configuration files:
                     - { name: 'app.report_item', type: 'invoice' }
                     - 'app.exportable'
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\Model\Invoice">
-                    <resource-tag name="app.report_item" type="invoice"/>
-                    <resource-tag>app.exportable</resource-tag>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -1030,30 +991,196 @@ The same definitions can be declared per service in configuration files:
 
         use App\Model\Invoice;
 
-        return function (ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set(Invoice::class)
-                ->resourceTag('app.report_item', ['type' => 'invoice'])
-                ->resourceTag('app.exportable')
-            ;
-        };
+        return App::config([
+            'services' => [
+                Invoice::class => [
+                    'resource_tags' => [
+                        ['app.report_item' => ['type' => 'invoice']],
+                        'app.exportable',
+                    ],
+                ],
+            ],
+        ]);
 
 .. tip::
 
     Resource tags can also be declared in the ``_defaults`` section to apply
-    them to every service defined in the same file, using the same option names
-    (``resource_tags:`` in YAML, ``<resource-tag>`` inside ``<defaults>`` in
-    XML, ``->defaults()->resourceTag(...)`` in PHP).
+    them to every service defined in the same file, using the same
+    ``resource_tags`` option name in YAML and PHP.
 
-.. versionadded:: 7.4
+.. _di-resource-tag-attributes-per-tagged-class:
 
-    Declaring resource tags through configuration files, and the
-    ``#[AutoconfigureResourceTag]`` attribute, was introduced in Symfony 7.4.
+Computing Resource Tag Attributes per Tagged Class
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-When the resource tag setup requires custom logic, use the
-:method:`Symfony\\Component\\DependencyInjection\\Definition::addResourceTag`
-method from PHP code::
+.. versionadded:: 8.2
+
+    Support for computing resource tag attributes per tagged class was
+    introduced in Symfony 8.2.
+
+Resource tags added through autoconfiguration attach the same attributes to
+every tagged class. As with :ref:`service tags <di-tag-attributes-per-tagged-service>`,
+you can compute the attributes of each class instead. When compiling the
+container, Symfony calls the given closure or static method once per class
+implementing the interface:
+
+.. configuration-block::
+
+    .. code-block:: php-attributes
+
+        // src/Model/ReportItemInterface.php
+        namespace App\Model;
+
+        use Symfony\Component\DependencyInjection\Attribute\AutoconfigureResourceTag;
+
+        // the closure receives the class-string of each tagged class
+        #[AutoconfigureResourceTag('app.report_item', static function (string $class): array {
+            return ['type' => $class::getType()];
+        })]
+        interface ReportItemInterface
+        {
+            public static function getType(): string;
+        }
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            _instanceof:
+                App\Model\ReportItemInterface:
+                    resource_tags:
+                        # calls the static getTagAttributes() method on each tagged class
+                        - app.report_item: [App\Model\ReportItemInterface, getTagAttributes]
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Model\ReportItemInterface;
+
+        return App::config([
+            'services' => [
+                '_instanceof' => [
+                    ReportItemInterface::class => [
+                        'resource_tags' => [
+                            // calls the static getTagAttributes() method on each tagged class
+                            ['app.report_item' => [ReportItemInterface::class, 'getTagAttributes']],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+.. note::
+
+    Closures are allowed in attributes only since PHP 8.5. On older PHP
+    versions, pass a static method callable in the form
+    ``[SomeClass::class, 'someMethod']`` instead::
+
+        #[AutoconfigureResourceTag('app.report_item', [self::class, 'getTagAttributes'])]
+        interface ReportItemInterface
+        {
+            // ...
+        }
+
+.. _service-tags-resource-tags-class-map:
+
+Injecting the Tagged Classes into a Service
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``#[AutowireClassMap]`` attribute was introduced in Symfony 8.2.
+
+To use the tagged classes in a service, inject them with ``#[AutowireClassMap]``.
+The container builds an array that maps an index to each tagged class name:
+
+.. configuration-block::
+
+    .. code-block:: php-attributes
+
+        // src/Report/ReportGenerator.php
+        namespace App\Report;
+
+        use Symfony\Component\DependencyInjection\Attribute\AutowireClassMap;
+
+        class ReportGenerator
+        {
+            public function __construct(
+                // e.g. ['invoice' => Invoice::class, 'order' => Order::class]
+                #[AutowireClassMap('app.report_item', indexAttribute: 'type')]
+                private array $reportItemClasses,
+            ) {
+            }
+        }
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\Model\Invoice:
+                resource_tags:
+                    - { name: 'app.report_item', type: 'invoice' }
+
+            App\Model\Order:
+                resource_tags:
+                    - { name: 'app.report_item', type: 'order' }
+
+            App\Report\ReportGenerator:
+                arguments: [!tagged_class_map { tag: 'app.report_item', index_by: 'type' }]
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Model\Invoice;
+        use App\Model\Order;
+        use App\Report\ReportGenerator;
+
+        return App::config([
+            'services' => [
+                Invoice::class => [
+                    'resource_tags' => [
+                        ['app.report_item' => ['type' => 'invoice']],
+                    ],
+                ],
+                Order::class => [
+                    'resource_tags' => [
+                        ['app.report_item' => ['type' => 'order']],
+                    ],
+                ],
+                ReportGenerator::class => [
+                    // 2nd argument is the index attribute name
+                    'arguments' => [tagged_class_map('app.report_item', 'type')],
+                ],
+            ],
+        ]);
+
+The array contains class names, not service instances: the tagged classes are
+never instantiated by the container. Only concrete classes are included, so an
+interface or abstract class tagged with ``#[AutoconfigureResourceTag]`` (like
+``ReportItemInterface`` above) doesn't appear in the array.
+
+The ``indexAttribute`` argument (``index_by`` in config files) is the name of
+the tag attribute used as the array key (``type`` in the example above, which
+is why the ``Invoice`` class is stored under the ``invoice`` key). If you omit
+it, the key is read from the tag attribute named after the last part of the tag
+name (``report_item`` for the ``app.report_item`` tag). If a class doesn't
+define that tag attribute, its fully-qualified class name is used as the key
+(or the index of its ``#[AsTaggedItem]`` attribute, if it has one).
+
+When several classes share the same key, the one with the highest ``priority``
+tag attribute wins. Use the ``exclude`` argument to leave some classes out of
+the array (e.g. ``exclude: [DraftInvoice::class]``).
+
+Processing Resource Tags with Compiler Passes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When you need more control than the class map provides, work with resource tags
+from PHP code. To add them with custom logic, use the
+:method:`Symfony\\Component\\DependencyInjection\\Definition::addResourceTag` method::
 
     // src/Attribute/AppModel.php
     namespace App\Attribute;
@@ -1084,7 +1211,7 @@ method from PHP code::
         }
     }
 
-You can then retrieve these classes in a :ref:`compiler pass <service-container-compiler-pass-tags>`
+To process the tagged classes, retrieve them in a :ref:`compiler pass <service-container-compiler-pass-tags>`
 using :method:`Symfony\\Component\\DependencyInjection\\ContainerBuilder::findTaggedResourceIds`::
 
     // src/DependencyInjection/Compiler/ModelDiscoveryPass.php
@@ -1107,10 +1234,42 @@ using :method:`Symfony\\Component\\DependencyInjection\\ContainerBuilder::findTa
         }
     }
 
-.. versionadded:: 7.3
+.. _service-tags-resource-tags-class-map:
 
-    The ``addResourceTag()`` and ``findTaggedResourceIds()`` methods were
-    introduced in Symfony 7.3.
+Injecting a Class Map of Tagged Classes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For the most common use case (injecting the map of tagged classes into a
+service) you don't need a compiler pass: use the ``#[AutowireClassMap]``
+attribute to inject an array that maps an index to each tagged class name::
+
+    // src/Report/ReportGenerator.php
+    namespace App\Report;
+
+    use Symfony\Component\DependencyInjection\Attribute\AutowireClassMap;
+
+    class ReportGenerator
+    {
+        public function __construct(
+            // e.g. ['invoice' => Invoice::class, 'order' => Order::class]
+            #[AutowireClassMap('app.report_item', indexAttribute: 'type')]
+            private array $reportItemClasses,
+        ) {
+        }
+    }
+
+The ``indexAttribute`` argument defines which tag attribute provides the key
+of each class in the map. When not passed, it defaults to the last dot-segment
+of the tag name (``report_item`` for the ``app.report_item`` tag). Classes
+whose tag doesn't define the index attribute are keyed by the index of their
+``#[AsTaggedItem]`` attribute if they have one, or by their own fully-qualified
+class name; a ``priority`` tag attribute (or the priority of ``#[AsTaggedItem]``)
+decides which class wins when several of them share the same index. Use the
+``exclude`` argument to leave some class names out of the map.
+
+.. versionadded:: 8.2
+
+    The ``#[AutowireClassMap]`` attribute was introduced in Symfony 8.2.
 
 Creating Custom Tags and Processing Them with Compiler Passes
 -------------------------------------------------------------

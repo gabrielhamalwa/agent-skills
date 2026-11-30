@@ -151,10 +151,12 @@ frequency of the messages.
     The schedule name must be unique and by default, it is ``default``. The transport name follows
     the syntax: ``scheduler_nameofyourschedule`` (e.g. ``scheduler_default``).
 
-.. versionadded:: 7.4
+.. tip::
 
-    Throwing an exception for duplicate schedule names instead of replacing the existing schedule
-    was introduced in Symfony 7.4.
+    You can consume all your scheduler transports at once by using a regular
+    expression with the ``messenger:consume`` command (e.g.
+    ``php bin/console messenger:consume 'scheduler_.*'``). Quote the pattern
+    so your shell doesn't expand it.
 
 .. tip::
 
@@ -176,6 +178,10 @@ the frequency of the message. Symfony provides different types of triggers:
 :class:`Symfony\\Component\\Scheduler\\Trigger\\ExcludeTimeTrigger`
     A trigger that excludes certain times from a given trigger.
 
+:class:`Symfony\\Component\\Scheduler\\Trigger\\ExcludeTimeOfDayTrigger`
+    A trigger that excludes the same time window every day from a given
+    trigger.
+
 :class:`Symfony\\Component\\Scheduler\\Trigger\\JitterTrigger`
     A trigger that adds a random jitter to a given trigger. The jitter is some
     time that is added to the original triggering date/time. This
@@ -185,10 +191,11 @@ the frequency of the message. Symfony provides different types of triggers:
 :class:`Symfony\\Component\\Scheduler\\Trigger\\PeriodicalTrigger`
     A trigger that uses a ``DateInterval`` to determine the next run date.
 
-The :class:`Symfony\\Component\\Scheduler\\Trigger\\JitterTrigger` and
-:class:`Symfony\\Component\\Scheduler\\Trigger\\ExcludeTimeTrigger` are decorators
-and modify the behavior of the trigger they wrap. You can get the decorated
-trigger as well as the decorators by calling the
+The :class:`Symfony\\Component\\Scheduler\\Trigger\\JitterTrigger`,
+:class:`Symfony\\Component\\Scheduler\\Trigger\\ExcludeTimeTrigger` and
+:class:`Symfony\\Component\\Scheduler\\Trigger\\ExcludeTimeOfDayTrigger`
+are decorators and modify the behavior of the trigger they wrap. You can get
+the decorated trigger as well as the decorators by calling the
 :method:`Symfony\\Component\\Scheduler\\Trigger\\AbstractDecoratedTrigger::inner`
 and :method:`Symfony\\Component\\Scheduler\\Trigger\\AbstractDecoratedTrigger::decorators`
 methods::
@@ -330,6 +337,57 @@ If you don't set a ``from`` parameter, the first frequency period starts from th
 moment the scheduler runs. For example, if you start it at 8:33 and the message
 is scheduled hourly, it will run at 9:33, 10:33, 11:33, etc.
 
+Excluding a Daily Time Window
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``ExcludeTimeOfDayTrigger`` class was introduced in Symfony 8.2.
+
+Some messages must not run during a period that repeats every day, such as
+a nightly maintenance or backup window. The ``ExcludeTimeTrigger`` can't
+handle this case because it excludes a single period between two absolute
+dates. Instead, wrap the trigger in an
+:class:`Symfony\\Component\\Scheduler\\Trigger\\ExcludeTimeOfDayTrigger`
+and pass the start and end times of the window (in ``H:i`` or ``H:i:s``
+format)::
+
+    use App\Message\ProcessPendingOrders;
+    use Symfony\Component\Scheduler\RecurringMessage;
+    use Symfony\Component\Scheduler\Trigger\CronExpressionTrigger;
+    use Symfony\Component\Scheduler\Trigger\ExcludeTimeOfDayTrigger;
+
+    // runs every 10 minutes, except between 23:00 and 04:00 (both included)
+    RecurringMessage::trigger(
+        new ExcludeTimeOfDayTrigger(
+            CronExpressionTrigger::fromSpec('*/10 * * * *'),
+            '23:00',
+            '04:00'
+        ),
+        new ProcessPendingOrders()
+    );
+
+When the end time is earlier than the start time, as in the previous example,
+the window spans midnight. The start and end times must be different.
+
+By default, the window times use the timezone of the run dates calculated
+by the decorated trigger. Pass a ``DateTimeZone`` object as the fourth
+argument to use another timezone. This keeps the window at the same local
+time even if the decorated trigger works in UTC::
+
+    new ExcludeTimeOfDayTrigger(
+        CronExpressionTrigger::fromSpec('*/10 * * * *'),
+        '23:00',
+        '04:00',
+        new \DateTimeZone('Europe/Paris')
+    );
+
+The window uses local clock times, so it doesn't move on the days when
+a daylight saving time change skips or repeats an hour.
+
+If all the run dates of the decorated trigger fall inside the window, the
+trigger stops searching after one year and returns no next run date.
+
 Custom Triggers
 ~~~~~~~~~~~~~~~
 
@@ -394,8 +452,8 @@ Finally, the recurring message has to be attached to a schedule::
     {
         public function getSchedule(): Schedule
         {
-            return $this->schedule ??= (new Schedule())
-                ->with(
+            return $this->schedule ??= new Schedule()
+                ->add(
                     RecurringMessage::trigger(
                         new ExcludeHolidaysTrigger(
                             CronExpressionTrigger::fromSpec('@daily'),
@@ -438,8 +496,8 @@ checks for messages to be generated::
     {
         public function getSchedule(): Schedule
         {
-            return $this->schedule ??= (new Schedule())
-                ->with(
+            return $this->schedule ??= new Schedule()
+                ->add(
                     RecurringMessage::trigger(
                         new ExcludeHolidaysTrigger(
                             CronExpressionTrigger::fromSpec('@daily'),
@@ -472,6 +530,48 @@ use via the ``schedule`` option. By default, the ``default`` named schedule will
 be used. Also, by default, the ``__invoke`` method of your service will be called,
 but it's also possible to specify the method to call via the ``method`` option
 and you can define arguments via the ``arguments`` option if necessary.
+
+By default, tasks are scheduled in all
+:ref:`configuration environments <configuration-environments>`. Use the ``env``
+option to schedule them only in some environments (e.g. to not send reports
+while developing the application).
+
+.. versionadded:: 8.2
+
+    The ``env`` option was introduced in Symfony 8.2.
+
+Use the ``stamps`` option to add
+:ref:`Messenger stamps <messenger-envelopes-stamps>` to the message dispatched
+for the task (e.g. to delay it). Attributes can't hold objects, so list the
+stamp classes instead of their instances. When a stamp needs constructor
+arguments, map its class to them::
+
+    // src/Scheduler/Task/SendDailySalesReports.php
+    namespace App\Scheduler\Task;
+
+    use Symfony\Component\Messenger\Stamp\DelayStamp;
+    use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
+    use Symfony\Component\Scheduler\Attribute\AsCronTask;
+
+    #[AsCronTask('0 2 * * *', transports: 'async', stamps: [
+        // a stamp without constructor arguments
+        DispatchAfterCurrentBusStamp::class,
+        // a stamp with its constructor arguments; a single argument can also be
+        // passed without the array (e.g. DelayStamp::class => 7000). A DelayStamp
+        // only delays the task when it's dispatched to a Messenger transport
+        DelayStamp::class => [7000],
+    ])]
+    class SendDailySalesReports
+    {
+        public function __invoke()
+        {
+            // ...
+        }
+    }
+
+.. versionadded:: 8.2
+
+    The ``stamps`` option was introduced in Symfony 8.2.
 
 .. _scheduler-attributes-cron-task:
 
@@ -508,6 +608,15 @@ The attribute takes more parameters to customize the trigger::
     // dispatches the task to the given Messenger transport instead of running
     // it in the scheduler worker (see "Efficient Management With Symfony Scheduler")
     #[AsCronTask('0 0 * * *', transports: 'async')]
+
+    // schedules the task only in the given environment(s); pass an array
+    // of environment names to schedule it in several environments
+    #[AsCronTask('0 0 * * *', env: 'prod')]
+
+    // adds Messenger stamps to the message dispatched for the task
+    #[AsCronTask('0 0 * * *', transports: 'async', stamps: [
+        DelayStamp::class => [1000],
+    ])]
 
     // when applying this attribute to a Symfony console command, you can pass
     // arguments and options to the command using the 'arguments' option:
@@ -553,6 +662,14 @@ The ``#[AsPeriodicTask]`` attribute takes many parameters to customize the trigg
     // it in the scheduler worker (see "Efficient Management With Symfony Scheduler")
     #[AsPeriodicTask(frequency: '1 day', transports: 'async')]
 
+    // schedules the task only in the given environment(s)
+    #[AsPeriodicTask(frequency: '1 day', env: ['prod', 'staging'])]
+
+    // adds Messenger stamps to the message dispatched for the task
+    #[AsPeriodicTask(frequency: '1 day', transports: 'async', stamps: [
+        DelayStamp::class => [1000],
+    ])]
+
     // defines the method name to call instead as well as the arguments to pass to it
     #[AsPeriodicTask(frequency: '1 day', method: 'sendEmail', arguments: ['email' => 'admin@symfony.com'])]
     class SendDailySalesReports
@@ -591,6 +708,8 @@ under certain circumstances.
 This is why the ``Scheduler`` incorporates a mechanism to dynamically modify the
 schedule and consider all changes in real time.
 
+.. _scheduler-modify-schedule:
+
 Strategies for Adding, Removing, and Modifying Entries within the Schedule
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -621,10 +740,10 @@ In your handler, you can check a condition and, if it's met, access the
         {
             $this->removeOldReports = RecurringMessage::cron('3 8 * * 1', new CleanUpOldSalesReport());
 
-            return $this->schedule ??= (new Schedule())
-                ->with(
+            return $this->schedule ??= new Schedule()
+                ->add(
                     // ...
-                    $this->removeOldReports;
+                    $this->removeOldReports,
                 );
         }
 
@@ -652,6 +771,11 @@ In your handler, you can check a condition and, if it's met, access the
         }
     }
 
+These methods change the schedule kept in memory by the process that calls
+them, so they only have an effect in the worker that consumes the schedule. The
+handler above runs in that worker as long as its message isn't
+:ref:`routed to another transport <scheduler-messenger-routing>`.
+
 However, this system may not be the most suitable for all scenarios. Also,
 the handler should ideally be designed to process the type of message it is
 intended for, without making decisions about adding or removing a new recurring
@@ -662,7 +786,48 @@ message aimed at deleting reports, it can be challenging to achieve within the
 handler. This is because the handler will no longer be called or executed once
 there are no more messages of that type.
 
-However, the Scheduler also features an event system that is integrated into a
+When the recurring messages come from data that changes outside the worker (for
+example, tasks edited by users in a form), read that data in the schedule
+provider and restart the workers of the schedule after each change. The new
+workers call the provider again and, if the schedule is
+:ref:`stateful <scheduler-stateful-schedules>`, they resume from the last run
+instead of starting over::
+
+    // src/Controller/TaskController.php
+    namespace App\Controller;
+
+    use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+    use Symfony\Component\HttpFoundation\Response;
+    use Symfony\Component\Messenger\WorkerRestarter;
+
+    class TaskController extends AbstractController
+    {
+        public function __construct(
+            private WorkerRestarter $workerRestarter,
+        ) {
+        }
+
+        public function save(): Response
+        {
+            // ... save the task in the database
+
+            // the workers of the "default" schedule (transport "scheduler_default")
+            // exit after handling their current message and the process
+            // manager (e.g. Supervisor) starts new ones with the updated schedule
+            ($this->workerRestarter)('scheduler_default');
+
+            // ...
+        }
+    }
+
+Run the ``messenger:stop-workers scheduler_default`` command to do the same
+from the command line.
+
+.. versionadded:: 8.2
+
+    The ``WorkerRestarter`` class was introduced in Symfony 8.2.
+
+The Scheduler also features an event system that is integrated into a
 Symfony full-stack application by building on top of Symfony Messenger events.
 These events are dispatched through a listener, providing a useful way to
 respond.
@@ -709,8 +874,8 @@ being transferred and processed by its handler::
         {
             $this->removeOldReports = RecurringMessage::cron('3 8 * * 1', new CleanUpOldSalesReport());
 
-            return $this->schedule ??= (new Schedule($this->dispatcher))
-                ->with(
+            return $this->schedule ??= new Schedule($this->dispatcher)
+                ->add(
                     // ...
                 )
                 ->before(function(PreRunEvent $event) {
@@ -734,6 +899,8 @@ being transferred and processed by its handler::
                 });
         }
     }
+
+.. _scheduler-events:
 
 Scheduler Events
 ~~~~~~~~~~~~~~~~
@@ -788,10 +955,6 @@ after a message is consumed::
 
         // do something with the schedule, context, message or result
     }
-
-.. versionadded:: 7.3
-
-    The ``getResult()`` method was introduced in Symfony 7.3.
 
 Execute this command to find out which listeners are registered for this event
 and their priorities:
@@ -880,8 +1043,8 @@ code::
 
     use Symfony\Component\Scheduler\Scheduler;
 
-    $schedule = (new Schedule())
-        ->with(
+    $schedule = new Schedule()
+        ->add(
             RecurringMessage::trigger(
                 new ExcludeHolidaysTrigger(
                     CronExpressionTrigger::fromSpec('@daily'),
@@ -926,8 +1089,8 @@ This enables dynamic control of scheduled tasks at runtime::
 
         public function getSchedule(): Schedule
         {
-            return $this->schedule ??= (new Schedule())
-                ->with(
+            return $this->schedule ??= new Schedule()
+                ->add(
                     // ...
                 )
             ;
@@ -960,12 +1123,12 @@ recurring messages. You can narrow down the list to a specific schedule:
       default
       -------
 
-        ------------------- ------------------------- ----------------------
-        Trigger             Provider                  Next Run
-        ------------------- ------------------------- ----------------------
-        every 2 days        App\Messenger\Foo(0:17..)  Sun, 03 Dec 2023 ...
-        15 4 */3 * *        App\Messenger\Foo(0:17..)  Mon, 18 Dec 2023 ...
-       -------------------- -------------------------- ---------------------
+        ------------------- ------------------------- ---------------------- -------------------
+        Trigger             Provider                  Next Run On            Next Run In
+        ------------------- ------------------------- ---------------------- -------------------
+        every 2 days        App\Messenger\Foo(0:17..)  Sun, 03 Dec 2023 ...   1 day, 6 hours
+        15 4 */3 * *        App\Messenger\Foo(0:17..)  Mon, 18 Dec 2023 ...   16 days, 4 hours
+       -------------------- -------------------------- --------------------- -------------------
 
     # you can also specify a date to use for the next run date:
     $ php bin/console debug:scheduler --date=2025-10-18
@@ -976,6 +1139,13 @@ recurring messages. You can narrow down the list to a specific schedule:
     # use the --all option to also display the terminated recurring messages
     $ php bin/console debug:scheduler --all
 
+.. versionadded:: 8.2
+
+    The ``Next Run In`` column showing the time remaining until the next run
+    was introduced in Symfony 8.2.
+
+.. _scheduler-stateful-schedules:
+
 Efficient Management With Symfony Scheduler
 -------------------------------------------
 
@@ -985,6 +1155,10 @@ After the restart, it will recalculate the messages to be generated from that po
 
 To illustrate, consider a recurring message set to be sent every 3 days.
 If a worker is restarted on day 2, the message will be sent 3 days from the restart, on day 5.
+
+The same happens to messages that a worker generated but didn't handle before
+stopping (e.g. when it reaches the ``--limit`` or ``--time-limit`` option of the
+``messenger:consume`` command): the next worker skips them.
 
 While this behavior may not necessarily pose a problem, there is a possibility that it may not align with what you are seeking.
 
@@ -1003,8 +1177,8 @@ worker is restarted, it resumes from where it left off::
         {
             $this->removeOldReports = RecurringMessage::cron('3 8 * * 1', new CleanUpOldSalesReport());
 
-            return $this->schedule ??= (new Schedule())
-                ->with(
+            return $this->schedule ??= new Schedule()
+                ->add(
                     // ...
                 )
                 ->stateful($this->cache)
@@ -1024,18 +1198,14 @@ handle a message only once, you can use the ``processOnlyLastMissedRun`` option:
         {
             $this->removeOldReports = RecurringMessage::cron('3 8 * * 1', new CleanUpOldSalesReport());
 
-            return $this->schedule ??= (new Schedule())
-                ->with(
+            return $this->schedule ??= new Schedule()
+                ->add(
                     // ...
                 )
                 ->stateful($this->cache)
                 ->processOnlyLastMissedRun(true)
         }
     }
-
-.. versionadded:: 7.2
-
-    The ``processOnlyLastMissedRun`` option was introduced in Symfony 7.2.
 
 When running multiple workers for the same schedule, add a
 :doc:`lock </lock>` to prevent the same task from running more than
@@ -1051,8 +1221,8 @@ once::
         {
             $this->removeOldReports = RecurringMessage::cron('3 8 * * 1', new CleanUpOldSalesReport());
 
-            return $this->schedule ??= (new Schedule())
-                ->with(
+            return $this->schedule ??= new Schedule()
+                ->add(
                     // ...
                 )
                 ->lock($this->lockFactory->createLock('my-lock'));
@@ -1077,11 +1247,75 @@ once::
     tasks to a Messenger transport as explained below, so the scheduler worker
     only dispatches them.
 
+Schedules built from the ``#[AsCronTask]`` and ``#[AsPeriodicTask]``
+attributes have no provider where you can call these methods. Configure them
+with the ``schedules`` option instead, using the schedule name as the key:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/scheduler.yaml
+        framework:
+            scheduler:
+                schedules:
+                    default:
+                        # stores the state in the "cache.scheduler" pool and,
+                        # when the lock is enabled, locks the schedule with
+                        # the "lock.factory" service
+                        stateful: true
+
+                        # use these options to store the state and lock the
+                        # schedule with other services
+                        # cache_pool: cache.app
+                        # lock_factory: app.lock.factory
+
+                        # runs each missed task only once, instead of
+                        # once per missed run
+                        process_only_last_missed_run: true
+
+    .. code-block:: php
+
+        // config/packages/scheduler.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'scheduler' => [
+                    'schedules' => [
+                        'default' => [
+                            // stores the state in the "cache.scheduler" pool and,
+                            // when the lock is enabled, locks the schedule with
+                            // the "lock.factory" service
+                            'stateful' => true,
+
+                            // use these options to store the state and lock the
+                            // schedule with other services
+                            // 'cache_pool' => 'cache.app',
+                            // 'lock_factory' => 'app.lock.factory',
+
+                            // runs each missed task only once, instead of
+                            // once per missed run
+                            'process_only_last_missed_run' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+These options also apply to the schedules created by providers.
+
+.. versionadded:: 8.2
+
+    The ``schedules`` option was introduced in Symfony 8.2.
+
 .. tip::
 
     The processing time of a message matters. If it takes a long time, all subsequent
     message processing may be delayed. So, it's a good practice to anticipate this
     and plan for frequencies greater than the processing time of a message.
+
+.. _scheduler-redispatch-messages:
 
 To scale the processing of your tasks, don't run them inside the scheduler
 worker. Instead, redispatch them to a :doc:`Messenger transport </messenger>` so
@@ -1106,16 +1340,126 @@ name of the transport as its second argument::
     {
         public function getSchedule(): Schedule
         {
-            return $this->schedule ??= (new Schedule())
-                ->with(
+            return $this->schedule ??= new Schedule()
+                ->add(
                     RecurringMessage::every('5 seconds', new RedispatchMessage(new Message(), 'async'))
                 );
         }
     }
 
+The transport name is optional: leave it out and the message is redispatched to
+the senders configured for its class, in the ``framework.messenger.routing``
+option or in its ``#[AsMessage]`` attribute::
+
+    RecurringMessage::every('5 seconds', new RedispatchMessage(new Message()));
+
+.. versionadded:: 8.2
+
+    Redispatching to the senders configured for the message was introduced in
+    Symfony 8.2.
+
 When using the ``RedispatchMessage``, Symfony will attach a
 :class:`Symfony\\Component\\Scheduler\\Messenger\\ScheduledStamp` to the message,
 helping you identify those messages when needed.
+
+The scheduler transport doesn't yield the ``RedispatchMessage`` itself but the
+message it wraps, with a
+:class:`Symfony\\Component\\Messenger\\Stamp\\RedispatchStamp` that makes the
+worker send it to its transports instead of handling it. This means that the
+middleware of your bus receives your own message, not a ``RedispatchMessage``.
+
+.. versionadded:: 8.2
+
+    The ``RedispatchStamp`` was introduced in Symfony 8.2.
+
+.. _scheduler-messenger-routing:
+
+Routing Scheduled Messages with Messenger
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``use_messenger_routing`` option was introduced in Symfony 8.2.
+
+By default, the scheduler worker handles scheduled messages itself, even
+when their class is routed to a transport in the ``framework.messenger.routing``
+option or in its ``#[AsMessage]`` attribute. Instead of wrapping each message
+in a ``RedispatchMessage``, enable the ``use_messenger_routing`` option to send
+all scheduled messages to the senders configured for their class, like any
+other dispatched message:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/scheduler.yaml
+        framework:
+            scheduler:
+                use_messenger_routing: true
+
+    .. code-block:: php
+
+        // config/packages/scheduler.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'scheduler' => [
+                    'use_messenger_routing' => true,
+                ],
+            ],
+        ]);
+
+.. deprecated:: 8.2
+
+    Not setting the ``use_messenger_routing`` option was deprecated in Symfony
+    8.2 because its default value will change to ``true`` in Symfony 9.0.
+
+Messages whose class has no sender configured are still handled in the
+scheduler worker. Messages that you wrap in a ``RedispatchMessage`` with some
+transport names are still sent to those transports.
+
+Tasks defined with the ``#[AsCronTask]`` and ``#[AsPeriodicTask]`` attributes
+are dispatched as a
+:class:`Symfony\\Component\\Scheduler\\Messenger\\ServiceCallMessage` (or as a
+:class:`Symfony\\Component\\Console\\Messenger\\RunCommandMessage` for
+commands), not as an instance of the class holding the attribute, so the
+routing of that class doesn't apply to them. Route ``ServiceCallMessage`` or
+``RunCommandMessage`` instead, or use the ``transports`` argument of the
+attributes, which takes precedence over the routing. Because the handlers of
+these messages :ref:`require a signature <messenger-message-signing>`, send
+them to a transport that :ref:`signs all its messages <messenger-transport-signing>`.
+
+A routed message behaves like any other asynchronous message:
+
+* a ``messenger:consume`` worker must consume its transport; otherwise, the
+  task never runs;
+* :ref:`retries and the failure transport <messenger-retries-failures>` apply
+  to it;
+* the message and all its properties must be serializable.
+
+The ``PreRunEvent``, ``PostRunEvent`` and ``FailureEvent``
+:ref:`scheduler events <scheduler-events>` are dispatched twice: first in the
+scheduler worker when the message is sent (``PostRunEvent::getResult()``
+returns ``null`` there) and then in the worker that handles the message. In
+both cases, ``getMessage()`` returns the scheduled message, not the
+``RedispatchMessage`` wrapping it.
+
+In the worker that handles the message, the trigger of the message context is
+a :class:`Symfony\\Component\\Scheduler\\Trigger\\SerializedTrigger`. It only
+holds the description of the original trigger and can't calculate the next run
+date; use the ``nextTriggerAt`` property of the message context instead.
+
+To keep handling a task in the scheduler worker, send it to a transport that
+uses the ``sync://`` DSN. When building the schedule manually, wrap the message
+in a ``RedispatchMessage`` with the name of that transport. When using
+attributes, pass that name in the ``transports`` argument::
+
+    #[AsCronTask('0 0 * * *', transports: 'sync')]
+    class SendDailySalesReports
+    {
+        // ...
+    }
 
 .. _`Deploying to Production`: https://symfony.com/doc/current/messenger.html#deploying-to-production
 .. _`Memoizing`: https://en.wikipedia.org/wiki/Memoization

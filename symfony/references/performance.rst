@@ -23,6 +23,7 @@ for maximum performance:
   #. :ref:`Don't check PHP files timestamps <performance-dont-check-timestamps>`
   #. :ref:`Configure the PHP realpath Cache <performance-configure-realpath-cache>`
   #. :ref:`Optimize Composer Autoloader <performance-optimize-composer-autoloader>`
+  #. :ref:`Install the deepclone PHP extension <performance-deepclone-extension>`
 
 .. _performance-enabled-locales:
 
@@ -51,28 +52,16 @@ PHP `class preloading`_:
             # ...
             .container.dumper.inline_factories: true
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <parameters>
-                <!-- ... -->
-                <parameter key=".container.dumper.inline_factories">true</parameter>
-            </parameters>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
         namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return function(ContainerConfigurator $container): void {
-            $container->parameters()->set('.container.dumper.inline_factories', true);
-        };
+        return App::config([
+            'parameters' => [
+                '.container.dumper.inline_factories' => true,
+            ],
+        ]);
 
 .. tip::
 
@@ -116,6 +105,33 @@ If this file is missing, run this command to update the Symfony Flex recipe:
 Use the :ref:`container.preload <dic-tags-container-preload>` and
 :ref:`container.no_preload <dic-tags-container-nopreload>` service tags to define
 which classes should or should not be preloaded by PHP.
+
+Preloading also follows the types used in the public properties, the method
+arguments and the return types of each preloaded class. A service that
+references a large third-party SDK can pull thousands of classes into
+preloading this way. The ``container.no_preload`` tag doesn't help here,
+because those classes are not services. Call ``Preloader::ignore()`` in your
+``config/preload.php`` file to exclude them::
+
+    // config/preload.php
+    use Symfony\Component\DependencyInjection\Dumper\Preloader;
+
+    // the Preloader class needs the Composer autoloader
+    require_once dirname(__DIR__).'/vendor/autoload.php';
+
+    // ignore a single class...
+    Preloader::ignore('Microsoft\Graph\GraphServiceClient');
+    // ...or a whole namespace (the name must end with a backslash)
+    Preloader::ignore('Microsoft\\Graph\\');
+
+    // this is the code added by the Symfony Flex recipe; call ignore() before it
+    if (file_exists(dirname(__DIR__).'/var/cache/prod/App_KernelProdContainer.preload.php')) {
+        require dirname(__DIR__).'/var/cache/prod/App_KernelProdContainer.preload.php';
+    }
+
+.. versionadded:: 8.2
+
+    The ``Preloader::ignore()`` method was introduced in Symfony 8.2.
 
 .. _performance-configure-opcache:
 
@@ -212,6 +228,23 @@ deployment process too):
   used in your application and prevents Composer from scanning the file system for
   classes that are not found in the class map. (see: `Composer's autoloader optimization`_).
 
+.. _performance-deepclone-extension:
+
+Install the deepclone PHP Extension
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Symfony uses the functions of the `deepclone extension`_ to restore the objects
+stored in the PHP files of cache pools, and to copy the service container while
+compiling it. When the extension isn't installed, the ``symfony/polyfill-deepclone``
+package provides the same functions in plain PHP, which is several times slower.
+
+Install the extension with `PIE`_, on production servers and on development
+machines, where it also makes rebuilding the container faster:
+
+.. code-block:: terminal
+
+    $ pie install symfony/deepclone
+
 Disable Dumping the Container as XML in Debug Mode
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -233,26 +266,16 @@ in performance, you can stop generating the file as follows:
             # ...
             debug.container.dump: false
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <parameters>
-                <!-- ... -->
-                <parameter key="debug.container.dump">false</parameter>
-            </parameters>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        // ...
-        $container->parameters()->set('debug.container.dump', false);
+        return App::config([
+            'parameters' => [
+                'debug.container.dump' => false,
+            ],
+        ]);
 
 .. _profiling-applications:
 
@@ -356,10 +379,6 @@ method does, which stops an event and then restarts it immediately::
     // Gets the last event period:
     // $event->getLastPeriod();
 
-.. versionadded:: 7.2
-
-    The ``getLastPeriod()`` method was introduced in Symfony 7.2.
-
 Profiling Sections
 ..................
 
@@ -386,10 +405,6 @@ know their names, as follows::
         echo (string) $event;
     }
 
-.. versionadded:: 7.2
-
-    The ``Stopwatch::ROOT`` constant as a shortcut for ``__root__`` was introduced in Symfony 7.2.
-
 Learn more
 ----------
 
@@ -404,3 +419,5 @@ Learn more
 .. _`Stopwatch component`: https://symfony.com/components/Stopwatch
 .. _`real-world stopwatch`: https://en.wikipedia.org/wiki/Stopwatch
 .. _`class preloading`: https://php.net/manual/opcache.preloading
+.. _`deepclone extension`: https://github.com/symfony/php-ext-deepclone
+.. _`PIE`: https://github.com/php/pie

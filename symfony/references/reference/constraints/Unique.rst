@@ -168,16 +168,44 @@ collection:
             }
         }
 
+The elements of the collection can also be objects. In that case, the ``fields``
+option refers to their properties::
+
+    // src/Entity/Itinerary.php
+    namespace App\Entity;
+
+    use Symfony\Component\Validator\Constraints as Assert;
+
+    class Itinerary
+    {
+        // each element is a PointOfInterest object
+        #[Assert\Unique(fields: ['latitude', 'longitude'])]
+        protected array $stops;
+    }
+
+.. versionadded:: 8.2
+
+    Support for objects in the ``fields`` option was introduced in Symfony 8.2.
+
+Public properties are read directly. Any other property is read with the
+:doc:`PropertyAccess component </components/property_access>`, so getters such
+as ``getLatitude()`` work too and you can use property paths such as
+``address.city`` or ``coordinates[latitude]``. Fields that can't be read from an
+element are ignored, both for missing array keys and for unreadable object
+properties, and the element is compared using the other fields.
+
+.. note::
+
+    Reading anything other than a public property requires having the
+    ``symfony/property-access`` package installed in your application (e.g. by
+    running ``composer require symfony/property-access``).
+
 .. include:: /reference/constraints/_groups-option.rst.inc
 
 ``errorPath``
 ~~~~~~~~~~~~~
 
 **type**: ``string`` **default**: ``null``
-
-.. versionadded:: 7.2
-
-    The ``errorPath`` option was introduced in Symfony 7.2.
 
 If a validation error occurs, the error message is, by default, bound to the
 first element in the collection. Use this option to bind the error message to a
@@ -224,9 +252,5 @@ trailing whitespace during validation.
 By default, this constraint stops at the first violation. If this option is set
 to ``false``, validation continues on all elements and returns all detected
 :class:`Symfony\\Component\\Validator\\ConstraintViolation` objects.
-
-.. versionadded:: 7.3
-
-    The ``stopOnFirstError`` option was introduced in Symfony 7.3.
 
 .. _`PHP callable`: https://www.php.net/callable

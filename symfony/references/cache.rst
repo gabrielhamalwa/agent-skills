@@ -165,6 +165,43 @@ The callback passed to the ``get()`` method provides two extra features:
   argument passed by reference. If you set ``$save`` to ``false`` inside the
   callback, the returned value *won't* be stored in the backend.
 
+.. _cache-detecting-failed-saves:
+
+Detecting Failed Saves
+~~~~~~~~~~~~~~~~~~~~~~
+
+When the callback computes a new value, ``get()`` returns it even if the cache
+backend can't store it (e.g. because the backend is down). This failure is
+silent, so every following call runs the callback again. If computing the
+value is expensive, you may want to log or report these failures.
+
+To do so, pass a variable as the fourth argument of ``get()``. It's filled by
+reference with the metadata of the cache item and it contains the
+``ItemInterface::METADATA_SAVE_FAILED`` key only when the computed value
+couldn't be saved::
+
+    use Symfony\Contracts\Cache\ItemInterface;
+
+    // the third argument is the $beta value used for stampede prevention
+    // (null means the default value)
+    $value = $cache->get('my_cache_key', function (ItemInterface $item): string {
+        $item->expiresAfter(3600);
+
+        // ... do some HTTP request or heavy computations
+        return $computedValue;
+    }, null, $metadata);
+
+    // this key is never set when the value is read from the cache or when
+    // the callback sets $save to false
+    if (isset($metadata[ItemInterface::METADATA_SAVE_FAILED])) {
+        $logger->warning('The "my_cache_key" value could not be stored in the cache.');
+    }
+
+.. versionadded:: 8.2
+
+    The ``ItemInterface::METADATA_SAVE_FAILED`` constant was introduced in
+    Symfony 8.2.
+
 .. _cache-items:
 
 Cache Items
@@ -253,17 +290,15 @@ you can use them when defining your cache pools:
 * :doc:`cache.adapter.doctrine_dbal </cache/adapters/doctrine_dbal_adapter>`
 * :doc:`cache.adapter.filesystem </cache/adapters/filesystem_adapter>`
 * :doc:`cache.adapter.memcached </cache/adapters/memcached_adapter>`
+* :doc:`cache.adapter.mongodb </cache/adapters/mongodb_adapter>`
+* :ref:`cache.adapter.mongodb_tag_aware <mongodb-tag-aware-adapter>` (MongoDB adapter optimized to work with tags)
 * :doc:`cache.adapter.pdo </cache/adapters/pdo_adapter>`
+* :ref:`cache.adapter.pdo_tag_aware <pdo-tag-aware-adapter>` (PDO adapter optimized to work with tags)
 * :doc:`cache.adapter.psr6 </cache/adapters/proxy_adapter>`
 * :doc:`cache.adapter.redis </cache/adapters/redis_adapter>`
 * :ref:`cache.adapter.redis_tag_aware <redis-tag-aware-adapter>` (Redis adapter optimized to work with tags)
 * :doc:`cache.adapter.valkey </cache/adapters/redis_adapter>`
 * :ref:`cache.adapter.valkey_tag_aware <redis-tag-aware-adapter>` (Valkey adapter optimized to work with tags)
-
-.. versionadded:: 7.3
-
-    The ``cache.adapter.valkey`` and ``cache.adapter.valkey_tag_aware``
-    adapters were introduced in Symfony 7.3.
 
 .. note::
 
@@ -308,61 +343,29 @@ by all the pools based on that adapter:
                 default_redis_provider: 'redis://localhost'
                 default_valkey_provider: 'valkey://localhost'
                 default_memcached_provider: 'memcached://localhost'
+                default_mongodb_provider: 'mongodb://localhost/app'
                 default_pdo_provider: 'pgsql:host=localhost'
-
-    .. code-block:: xml
-
-        <!-- config/packages/cache.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <!-- "directory" attribute is only used with cache.adapter.filesystem -->
-                <framework:cache prefix-seed="acme_store.%kernel.environment%"
-                    directory="%kernel.cache_dir%/pools"
-                    default-doctrine-dbal-provider="doctrine.dbal.default_connection"
-                    default-psr6-provider="app.my_psr6_service"
-                    default-redis-provider="redis://localhost"
-                    default-valkey-provider="valkey://localhost"
-                    default-memcached-provider="memcached://localhost"
-                    default-pdo-provider="pgsql:host=localhost"
-                />
-            </framework:config>
-        </container>
 
     .. code-block:: php
 
         // config/packages/cache.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->cache()
-                ->prefixSeed('acme_store.%kernel.environment%')
-                // Only used with cache.adapter.filesystem
-                ->directory('%kernel.cache_dir%/pools')
-
-                ->defaultDoctrineDbalProvider('doctrine.dbal.default_connection')
-                ->defaultPsr6Provider('app.my_psr6_service')
-                ->defaultRedisProvider('redis://localhost')
-                ->defaultValkeyProvider('valkey://localhost')
-                ->defaultMemcachedProvider('memcached://localhost')
-                ->defaultPdoProvider('pgsql:host=localhost')
-            ;
-        };
-
-.. versionadded:: 7.1
-
-    Using a DSN as the provider for the PDO adapter was introduced in Symfony 7.1.
-
-.. versionadded:: 7.3
-
-    The ``default_valkey_provider`` option was introduced in Symfony 7.3.
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'prefix_seed' => 'acme_store.%kernel.environment%',
+                    'directory' => '%kernel.cache_dir%/pools', // Only used with cache.adapter.filesystem
+                    'default_doctrine_dbal_provider' => 'doctrine.dbal.default_connection',
+                    'default_psr6_provider' => 'app.my_psr6_service',
+                    'default_redis_provider' => 'redis://localhost',
+                    'default_valkey_provider' => 'valkey://localhost',
+                    'default_memcached_provider' => 'memcached://localhost',
+                    'default_mongodb_provider' => 'mongodb://localhost/app',
+                    'default_pdo_provider' => 'pgsql:host=localhost',
+                ],
+            ],
+        ]);
 
 .. _cache-app-system:
 
@@ -414,34 +417,114 @@ You can configure the adapter used by each predefined pool via the ``app`` and
                 app: cache.adapter.filesystem
                 system: cache.adapter.system
 
-    .. code-block:: xml
+    .. code-block:: php
 
-        <!-- config/packages/cache.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
+        // config/packages/cache.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-            <framework:config>
-                <framework:cache app="cache.adapter.filesystem"
-                    system="cache.adapter.system"
-                />
-            </framework:config>
-        </container>
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'app' => 'cache.adapter.filesystem',
+                    'system' => 'cache.adapter.system',
+                ],
+            ],
+        ]);
+
+.. _cache-app-dsn:
+
+Configuring the App Cache with a DSN
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``default_provider`` option was introduced in Symfony 8.2.
+
+Instead of choosing an adapter for ``cache.app``, you can set the DSN of the
+cache backend in the ``default_provider`` option. Symfony deduces the adapter
+from the DSN, so the hosting platform can define the backend with an
+environment variable and your configuration doesn't change when the backend
+changes:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/cache.yaml
+        framework:
+            cache:
+                default_provider: '%env(APP_CACHE_DSN)%'
 
     .. code-block:: php
 
         // config/packages/cache.php
-        $container->loadFromExtension('framework', [
-            'cache' => [
-                'app' => 'cache.adapter.filesystem',
-                'system' => 'cache.adapter.system',
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'default_provider' => env('APP_CACHE_DSN'),
+                ],
             ],
         ]);
+
+.. code-block:: env
+
+    # .env
+    APP_CACHE_DSN=redis://localhost
+
+    # other supported schemes: rediss, valkey, valkeys, memcached, couchbase,
+    # mysql, oci, pgsql, sqlsrv and sqlite
+    # APP_CACHE_DSN=memcached://localhost
+    # APP_CACHE_DSN=pgsql:host=localhost;dbname=app
+
+The ``default_provider`` option replaces the ``app`` option, so you can't use
+both at the same time.
+
+A custom pool works the same way when it defines a ``provider`` but no
+``adapter``:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/cache.yaml
+        framework:
+            cache:
+                pools:
+                    # the adapter is deduced from the DSN
+                    product_catalog.cache:
+                        provider: '%env(PRODUCT_CATALOG_CACHE_DSN)%'
+
+    .. code-block:: php
+
+        // config/packages/cache.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        // the adapter is deduced from the DSN
+                        'product_catalog.cache' => [
+                            'provider' => env('PRODUCT_CATALOG_CACHE_DSN'),
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+If you enable ``tags`` in such a pool, it uses the generic
+:class:`Symfony\\Component\\Cache\\Adapter\\TagAwareAdapter`, even when the
+DSN points to Redis or Valkey. To get their optimized tag handling, use the
+``cache.adapter.redis_tag_aware`` or ``cache.adapter.valkey_tag_aware``
+adapter instead.
+
+.. note::
+
+    ``cache.system`` has no DSN option on purpose. Its adapter stores data in
+    PHP files that OPcache keeps in memory, and a remote backend would lose
+    that benefit.
 
 .. _cache-create-pools:
 
@@ -460,14 +543,13 @@ You can also create more customized pools:
                 default_memcached_provider: 'memcached://localhost'
 
                 pools:
-                    # creates a "custom_thing.cache" service
-                    # autowireable via "CacheInterface $customThingCache"
+                    # creates a "custom_thing.cache" service and a named
+                    # autowiring alias to inject it (see the example below)
                     # uses the "app" cache configuration
                     custom_thing.cache:
                         adapter: cache.app
 
                     # creates a "my_cache_pool" service
-                    # autowireable via "CacheInterface $myCachePool"
                     my_cache_pool:
                         adapter: cache.adapter.filesystem
 
@@ -486,77 +568,45 @@ You can also create more customized pools:
                         adapter: foobar.cache
                         default_lifetime: 60
 
-    .. code-block:: xml
-
-        <!-- config/packages/cache.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:cache default-memcached-provider="memcached://localhost">
-                    <!-- creates a "custom_thing.cache" service
-                         autowireable via "CacheInterface $customThingCache"
-                         uses the "app" cache configuration -->
-                    <framework:pool name="custom_thing.cache" adapter="cache.app"/>
-
-                    <!-- creates a "my_cache_pool" service
-                         autowireable via "CacheInterface $myCachePool" -->
-                    <framework:pool name="my_cache_pool" adapter="cache.adapter.filesystem"/>
-
-                    <!-- uses the default_memcached_provider from above -->
-                    <framework:pool name="acme.cache" adapter="cache.adapter.memcached"/>
-
-                    <!-- control the adapter's configuration -->
-                    <framework:pool name="foobar.cache" adapter="cache.adapter.memcached"
-                        provider="memcached://user:password@example.com"
-                    />
-
-                    <!-- uses the "foobar.cache" pool as its backend but controls
-                         the lifetime and (like all pools) has a separate cache namespace -->
-                    <framework:pool name="short_cache" adapter="foobar.cache" default-lifetime="60"/>
-                </framework:cache>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/cache.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $cache = $framework->cache();
-            $cache->defaultMemcachedProvider('memcached://localhost');
-
-            // creates a "custom_thing.cache" service
-            // autowireable via "CacheInterface $customThingCache"
-            // uses the "app" cache configuration
-            $cache->pool('custom_thing.cache')
-                ->adapters(['cache.app']);
-
-            // creates a "my_cache_pool" service
-            // autowireable via "CacheInterface $myCachePool"
-            $cache->pool('my_cache_pool')
-                ->adapters(['cache.adapter.filesystem']);
-
-            // uses the default_memcached_provider from above
-            $cache->pool('acme.cache')
-                ->adapters(['cache.adapter.memcached']);
-
-             // control the adapter's configuration
-            $cache->pool('foobar.cache')
-                ->adapters(['cache.adapter.memcached'])
-                ->provider('memcached://user:password@example.com');
-
-            $cache->pool('short_cache')
-                ->adapters(['foobar.cache'])
-                ->defaultLifetime(60);
-        };
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'default_memcached_provider' => 'memcached://localhost',
+                    'pools' => [
+                        // creates a "custom_thing.cache" service and a named
+                        // autowiring alias to inject it (see the example below)
+                        // uses the "app" cache configuration
+                        'custom_thing.cache' => [
+                            'adapter' => 'cache.app',
+                        ],
+                        // creates a "my_cache_pool" service
+                        'my_cache_pool' => [
+                            'adapter' => 'cache.adapter.filesystem',
+                        ],
+                        // uses the default_memcached_provider from above
+                        'acme.cache' => [
+                            'adapter' => 'cache.adapter.memcached',
+                        ],
+                        // control the adapter's configuration
+                        'foobar.cache' => [
+                            'adapter' => 'cache.adapter.memcached',
+                            'provider' => 'memcached://user:password@example.com',
+                        ],
+                        // uses the "foobar.cache" pool as its backend but controls
+                        // the lifetime and (like all pools) has a separate cache namespace
+                        'short_cache' => [
+                            'adapter' => 'foobar.cache',
+                            'default_lifetime' => 60,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Each pool manages a set of independent cache keys: keys from different pools
 *never* collide, even if they share the same backend. This is achieved by prefixing
@@ -571,26 +621,35 @@ value to avoid this. Use the same seed in all releases and servers that share
 the cache, but a different seed for each application and environment.
 
 Each custom pool becomes a service whose service ID is the name of the pool
-(e.g. ``custom_thing.cache``). An autowiring alias is also created for each pool
-using the camel case version of its name - e.g. ``custom_thing.cache`` can be
-injected automatically by naming the argument ``$customThingCache`` and type-hinting it
-with either :class:`Symfony\\Contracts\\Cache\\CacheInterface` or
+(e.g. ``custom_thing.cache``). Each pool also gets a
+:ref:`named autowiring alias <autowiring-alias>`, so you can inject the pool
+with the ``#[Target]`` attribute and a type-hint of either
+:class:`Symfony\\Contracts\\Cache\\CacheInterface` or
 ``Psr\Cache\CacheItemPoolInterface``::
 
+    use Symfony\Component\DependencyInjection\Attribute\Target;
     use Symfony\Contracts\Cache\CacheInterface;
     // ...
 
     // from a controller method
-    public function listProducts(CacheInterface $customThingCache): Response
-    {
+    public function listProducts(
+        #[Target('custom_thing.cache')] CacheInterface $cache,
+    ): Response {
         // ...
     }
 
     // in a service
-    public function __construct(private CacheInterface $customThingCache)
-    {
+    public function __construct(
+        #[Target('custom_thing.cache')] private CacheInterface $cache,
+    ) {
         // ...
     }
+
+.. deprecated:: 8.1
+
+    Injecting a cache pool by naming the argument after the pool (e.g.
+    ``$customThingCache``) instead of using ``#[Target]`` was deprecated in
+    Symfony 8.1.
 
 When using the component in any PHP application, pools are namespaced with the
 first constructor argument of the adapters, which also allow configuring the
@@ -622,39 +681,6 @@ default lifetime of the items::
                     tags:
                         - { name: 'cache.pool', namespace: 'my_custom_namespace' }
 
-        .. code-block:: xml
-
-            <!-- config/services.xml -->
-            <?xml version="1.0" encoding="UTF-8" ?>
-            <container xmlns="http://symfony.com/schema/dic/services"
-                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                xsi:schemaLocation="http://symfony.com/schema/dic/services
-                    https://symfony.com/schema/dic/services/services-1.0.xsd"
-            >
-                <services>
-                    <!-- ... -->
-
-                    <service id="app.cache.adapter.redis" parent="cache.adapter.redis">
-                        <tag name="cache.pool" namespace="my_custom_namespace"/>
-                    </service>
-                </services>
-            </container>
-
-        .. code-block:: php
-
-            // config/services.php
-            namespace Symfony\Component\DependencyInjection\Loader\Configurator;
-
-            return function(ContainerConfigurator $container): void {
-                $container->services()
-                    // ...
-
-                    ->set('app.cache.adapter.redis')
-                        ->parent('cache.adapter.redis')
-                        ->tag('cache.pool', ['namespace' => 'my_custom_namespace'])
-                ;
-            };
-
 Custom Provider Options
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -684,63 +710,32 @@ and use that when configuring the pool.
                     - 'redis://localhost'
                     - { retry_interval: 2, timeout: 10 }
 
-    .. code-block:: xml
-
-        <!-- config/packages/cache.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:cache>
-                    <framework:pool name="cache.my_redis"
-                        adapter="cache.adapter.redis"
-                        provider="app.my_custom_redis_provider"
-                    />
-                </framework:cache>
-            </framework:config>
-
-            <services>
-                <service id="app.my_custom_redis_provider" class="\Redis">
-                    <factory class="Symfony\Component\Cache\Adapter\RedisAdapter" method="createConnection"/>
-                    <argument>redis://localhost</argument>
-                    <argument type="collection">
-                        <argument key="retry_interval">2</argument>
-                        <argument key="timeout">10</argument>
-                    </argument>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/packages/cache.php
         namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
         use Symfony\Component\Cache\Adapter\RedisAdapter;
-        use Symfony\Component\DependencyInjection\ContainerBuilder;
-        use Symfony\Config\FrameworkConfig;
 
-        return static function (ContainerBuilder $container, FrameworkConfig $framework): void {
-            $framework->cache()
-                ->pool('cache.my_redis')
-                    ->adapters(['cache.adapter.redis'])
-                    ->provider('app.my_custom_redis_provider');
-
-            $container->register('app.my_custom_redis_provider', \Redis::class)
-                ->setFactory([RedisAdapter::class, 'createConnection'])
-                ->addArgument('redis://localhost')
-                ->addArgument([
-                    'retry_interval' => 2,
-                    'timeout' => 10
-                ])
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        'cache.my_redis' => [
+                            'adapter' => 'cache.adapter.redis',
+                            'provider' => 'app.my_custom_redis_provider',
+                        ],
+                    ],
+                ],
+            ],
+            'services' => [
+                'app.my_custom_redis_provider' => [
+                    'class' => \Redis::class,
+                    'factory' => [RedisAdapter::class, 'createConnection'],
+                    'arguments' => ['redis://localhost', ['retry_interval' => 2, 'timeout' => 10]],
+                ],
+            ],
+        ]);
 
 .. _cache-chain:
 
@@ -778,46 +773,27 @@ Symfony stores the item automatically in all the missing pools.
                           - cache.adapter.apcu
                           - {name: cache.adapter.redis, provider: 'redis://user:password@example.com'}
 
-    .. code-block:: xml
-
-        <!-- config/packages/cache.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:cache>
-                    <framework:pool name="my_cache_pool"
-                        default-lifetime="31536000"> <!-- One year -->
-                        <framework:adapter name="cache.adapter.array"/>
-                        <framework:adapter name="cache.adapter.apcu"/>
-                        <framework:adapter name="cache.adapter.redis" provider="redis://user:password@example.com"/>
-                    </framework:pool>
-                </framework:cache>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/cache.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->cache()
-                ->pool('my_cache_pool')
-                    ->defaultLifetime(31536000) // One year
-                    ->adapters([
-                        'cache.adapter.array',
-                        'cache.adapter.apcu',
-                        ['name' => 'cache.adapter.redis', 'provider' => 'redis://user:password@example.com'],
-                    ])
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        'my_cache_pool' => [
+                            'default_lifetime' => 31536000, // One year
+                            'adapters' => [
+                                'cache.adapter.array',
+                                'cache.adapter.apcu',
+                                ['name' => 'cache.adapter.redis', 'provider' => 'redis://user:password@example.com'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -836,10 +812,6 @@ Symfony stores the item automatically in all the missing pools.
 
 Creating Sub-Namespaces
 -----------------------
-
-.. versionadded:: 7.3
-
-   Cache sub-namespaces were introduced in Symfony 7.3.
 
 Sometimes you need to create context-dependent variations of data that should be
 cached. For example, the data used to render a dashboard page may be expensive
@@ -949,6 +921,143 @@ recompute::
     when using the PSR-6 methods (``getItem()``, ``save()``, etc.) you have to
     protect the application against cache stampedes yourself.
 
+.. _cache-custom-marshaller-per-pool:
+
+Configuring a Custom Marshaller per Cache Pool
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.1
+
+    The ``marshaller`` option for cache pools was introduced in Symfony 8.1.
+
+The above configuration decorates the ``cache.default_marshaller`` service, so
+the custom marshaller applies to **all** cache pools. If you need a custom
+marshaller only for specific pools, use the ``marshaller`` option instead:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/cache.yaml
+        framework:
+            cache:
+                pools:
+                    cache.encrypted:
+                        adapter: cache.adapter.filesystem
+                        marshaller: 'app.sodium_marshaller'
+
+        services:
+            app.sodium_marshaller:
+                class: Symfony\Component\Cache\Marshaller\SodiumMarshaller
+                arguments:
+                    - ['%env(base64:CACHE_DECRYPTION_KEY)%']
+                    - '@cache.default_marshaller'
+
+    .. code-block:: php
+
+        // config/packages/cache.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use Symfony\Component\Cache\Marshaller\SodiumMarshaller;
+
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        'cache.encrypted' => [
+                            'adapter' => 'cache.adapter.filesystem',
+                            'marshaller' => 'app.sodium_marshaller',
+                        ],
+                    ],
+                ],
+            ],
+            'services' => [
+                'app.sodium_marshaller' => [
+                    'class' => SodiumMarshaller::class,
+                    'arguments' => [
+                        [env('CACHE_DECRYPTION_KEY')->base64()],
+                        service('cache.default_marshaller'),
+                    ],
+                ],
+            ],
+        ]);
+
+This approach lets you mix different marshalling strategies across pools
+(e.g. encrypting data in one pool and compressing it in another) while
+leaving other pools with the default marshaller:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/cache.yaml
+        framework:
+            cache:
+                pools:
+                    cache.tokens:
+                        adapter: cache.adapter.redis
+                        marshaller: 'app.sodium_marshaller'
+                    cache.large_data:
+                        adapter: cache.adapter.filesystem
+                        marshaller: 'app.deflate_marshaller'
+                    cache.regular:
+                        adapter: cache.adapter.filesystem
+
+        services:
+            app.sodium_marshaller:
+                class: Symfony\Component\Cache\Marshaller\SodiumMarshaller
+                arguments:
+                    - ['%env(base64:CACHE_DECRYPTION_KEY)%']
+                    - '@cache.default_marshaller'
+
+            app.deflate_marshaller:
+                class: Symfony\Component\Cache\Marshaller\DeflateMarshaller
+                arguments:
+                    - '@cache.default_marshaller'
+
+    .. code-block:: php
+
+        // config/packages/cache.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use Symfony\Component\Cache\Marshaller\DeflateMarshaller;
+        use Symfony\Component\Cache\Marshaller\SodiumMarshaller;
+
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        'cache.tokens' => [
+                            'adapter' => 'cache.adapter.redis',
+                            'marshaller' => 'app.sodium_marshaller',
+                        ],
+                        'cache.large_data' => [
+                            'adapter' => 'cache.adapter.filesystem',
+                            'marshaller' => 'app.deflate_marshaller',
+                        ],
+                        'cache.regular' => [
+                            'adapter' => 'cache.adapter.filesystem',
+                        ],
+                    ],
+                ],
+            ],
+            'services' => [
+                'app.sodium_marshaller' => [
+                    'class' => SodiumMarshaller::class,
+                    'arguments' => [
+                        [env('CACHE_DECRYPTION_KEY')->base64()],
+                        service('cache.default_marshaller'),
+                    ],
+                ],
+                'app.deflate_marshaller' => [
+                    'class' => DeflateMarshaller::class,
+                    'arguments' => [
+                        service('cache.default_marshaller'),
+                    ],
+                ],
+            ],
+        ]);
+
 Computing Cache Values Asynchronously
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1029,52 +1138,32 @@ a message bus to compute values in a worker:
                 routing:
                     'Symfony\Component\Cache\Messenger\EarlyExpirationMessage': async_bus
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-           xmlns:framework="http://symfony.com/schema/dic/symfony"
-           xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:cache>
-                    <framework:pool name="async.cache" early-expiration-message-bus="messenger.default_bus"/>
-                </framework:cache>
-
-                <framework:messenger>
-                    <framework:transport name="async_bus">%env(MESSENGER_TRANSPORT_DSN)%</framework:transport>
-                    <framework:routing message-class="Symfony\Component\Cache\Messenger\EarlyExpirationMessage">
-                        <framework:sender service="async_bus"/>
-                    </framework:routing>
-                </framework:messenger>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use Symfony\Component\Cache\Messenger\EarlyExpirationMessage;
-        use Symfony\Config\FrameworkConfig;
-        use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->cache()
-                ->pool('async.cache')
-                    ->earlyExpirationMessageBus('messenger.default_bus');
-
-            $messenger = $framework->messenger();
-
-            $messenger->transport('async_bus')
-                ->dsn(env('MESSENGER_TRANSPORT_DSN'));
-
-            $messenger->routing(EarlyExpirationMessage::class)
-                ->senders(['async_bus']);
-        };
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        'async.cache' => [
+                            'early_expiration_message_bus' => 'messenger.default_bus',
+                        ],
+                    ],
+                ],
+                'messenger' => [
+                    'transports' => [
+                        'async_bus' => env('MESSENGER_TRANSPORT_DSN'),
+                    ],
+                    'routing' => [
+                        EarlyExpirationMessage::class => 'async_bus',
+                    ],
+                ],
+            ],
+        ]);
 
 You can now start the consumer:
 
@@ -1123,6 +1212,7 @@ method of the cache pool:
 
     .. code-block:: php-symfony
 
+        use Symfony\Component\DependencyInjection\Attribute\Target;
         use Symfony\Contracts\Cache\ItemInterface;
         use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
@@ -1131,29 +1221,29 @@ method of the cache pool:
             // using autowiring to inject the "my_cache_pool" pool
             // defined in the configuration shown below
             public function __construct(
-                private TagAwareCacheInterface $myCachePool,
+                #[Target('my_cache_pool')] private TagAwareCacheInterface $cache,
             ) {
             }
 
             public function someMethod(): void
             {
-                $value0 = $this->myCachePool->get('item_0', function (ItemInterface $item): string {
+                $value0 = $this->cache->get('item_0', function (ItemInterface $item): string {
                     $item->tag(['foo', 'bar']);
 
                     return 'debug';
                 });
 
-                $value1 = $this->myCachePool->get('item_1', function (ItemInterface $item): string {
+                $value1 = $this->cache->get('item_1', function (ItemInterface $item): string {
                     $item->tag('foo');
 
                     return 'debug';
                 });
 
                 // remove all cache keys tagged with "bar"
-                $this->myCachePool->invalidateTags(['bar']);
+                $this->cache->invalidateTags(['bar']);
 
                 // if you know the cache key, you can also delete the item directly
-                $this->myCachePool->delete('item_1');
+                $this->cache->delete('item_1');
             }
         }
 
@@ -1202,40 +1292,23 @@ feature. In Symfony applications, use the ``tags`` option of the pool:
                         adapter: cache.adapter.redis_tag_aware
                         tags: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/cache.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:cache>
-                    <framework:pool name="my_cache_pool"
-                        adapter="cache.adapter.redis_tag_aware"
-                        tags="true"
-                    />
-                </framework:cache>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/cache.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->cache()
-                ->pool('my_cache_pool')
-                    ->tags(true)
-                    ->adapters(['cache.adapter.redis_tag_aware'])
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        'my_cache_pool' => [
+                            'adapter' => 'cache.adapter.redis_tag_aware',
+                            'tags' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 The ``cache.adapter.redis_tag_aware`` adapter stores the keys of the items of
 each tag in a Redis set. Reading an item requires a single Redis call, but
@@ -1283,46 +1356,26 @@ achieved by specifying the adapter.
                     tag_pool:
                         adapter: cache.adapter.apcu
 
-    .. code-block:: xml
-
-        <!-- config/packages/cache.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:cache>
-                    <framework:pool name="my_cache_pool"
-                        adapter="cache.adapter.redis"
-                        tags="tag_pool"
-                    />
-                    <framework:pool name="tag_pool" adapter="cache.adapter.apcu"/>
-                </framework:cache>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/cache.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->cache()
-                ->pool('my_cache_pool')
-                    ->tags('tag_pool')
-                    ->adapters(['cache.adapter.redis'])
-            ;
-
-            $framework->cache()
-                ->pool('tag_pool')
-                    ->adapters(['cache.adapter.apcu'])
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'cache' => [
+                    'pools' => [
+                        'my_cache_pool' => [
+                            'adapter' => 'cache.adapter.redis',
+                            'tags' => 'tag_pool',
+                        ],
+                        'tag_pool' => [
+                            'adapter' => 'cache.adapter.apcu',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Tag Aware Adapters
 ~~~~~~~~~~~~~~~~~~
@@ -1337,7 +1390,8 @@ shown in the previous section wraps the pool adapter automatically.
 
     When using a Redis backend, consider using :ref:`RedisTagAwareAdapter <redis-tag-aware-adapter>`
     which is optimized for this purpose. When using the filesystem, consider
-    using :ref:`FilesystemTagAwareAdapter <filesystem-tag-aware-adapter>`.
+    using :ref:`FilesystemTagAwareAdapter <filesystem-tag-aware-adapter>`. When
+    using a PDO database, consider using :ref:`PdoTagAwareAdapter <pdo-tag-aware-adapter>`.
 
 The :class:`Symfony\\Component\\Cache\\Adapter\\TagAwareAdapter` class implements
 instantaneous invalidation (time complexity is ``O(N)`` where ``N`` is the number
@@ -1390,19 +1444,44 @@ To solve this, the component provides the
 :class:`Symfony\\Component\\Cache\\PruneableInterface`, which defines the
 :method:`Symfony\\Component\\Cache\\PruneableInterface::prune` method to remove
 all the expired items from the storage. The adapters that need this feature
-implement it: :doc:`ChainAdapter </cache/adapters/chain_adapter>`,
-:doc:`DoctrineDbalAdapter </cache/adapters/doctrine_dbal_adapter>`,
-:doc:`FilesystemAdapter </cache/adapters/filesystem_adapter>`,
-:doc:`PdoAdapter </cache/adapters/pdo_adapter>` and
-:doc:`PhpFilesAdapter </cache/adapters/php_files_adapter>`, as well as the
-adapters that wrap other adapters (such as ``TagAwareAdapter``, ``ProxyAdapter``
-and ``Psr16Adapter``), which delegate the pruning to the wrapped adapter::
+implement it:
+
+* :doc:`ChainAdapter </cache/adapters/chain_adapter>`
+* :doc:`FilesystemAdapter </cache/adapters/filesystem_adapter>` and
+  :doc:`PhpFilesAdapter </cache/adapters/php_files_adapter>`
+* :doc:`DoctrineDbalAdapter </cache/adapters/doctrine_dbal_adapter>`,
+  :doc:`PdoAdapter </cache/adapters/pdo_adapter>` and
+  :doc:`PdoTagAwareAdapter </cache/adapters/pdo_adapter>`
+* :doc:`MongoDbAdapter </cache/adapters/mongodb_adapter>` and
+  :doc:`MongoDbTagAwareAdapter </cache/adapters/mongodb_adapter>`
+* :doc:`RedisTagAwareAdapter </cache/adapters/redis_adapter>`
+
+.. versionadded:: 8.2
+
+    The ``MongoDbAdapter``, ``MongoDbTagAwareAdapter`` and
+    ``PdoTagAwareAdapter`` were introduced in Symfony 8.2.
+
+The adapters that wrap other adapters (such as ``TagAwareAdapter``,
+``ProxyAdapter`` and ``Psr16Adapter``) delegate the pruning to the wrapped
+adapter::
 
     use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 
     $cache = new FilesystemAdapter('app.cache');
     // ... do some set and get operations
     $cache->prune();
+
+.. note::
+
+    Redis removes the expired items on its own, but the Sets that
+    :doc:`RedisTagAwareAdapter </cache/adapters/redis_adapter>` uses to relate
+    tags and items keep referencing them. Pruning that adapter removes those
+    stale references and deletes the Sets that don't reference any existing
+    item anymore.
+
+.. versionadded:: 8.2
+
+    Support for pruning ``RedisTagAwareAdapter`` was introduced in Symfony 8.2.
 
 The :doc:`ChainAdapter </cache/adapters/chain_adapter>` implementation does not directly
 contain any pruning logic itself. Instead, when calling the chain adapter's
@@ -1550,12 +1629,6 @@ the ``cache.default_marshaller`` service. You can
 :doc:`decorate that service </service_container/decoration>` to change how
 cached data is processed, as shown in the next section.
 
-.. versionadded:: 7.2
-
-    In Symfony versions prior to 7.2, the ``igbinary_serialize()`` function was
-    used by default when the Igbinary extension was installed. Starting from
-    Symfony 7.2, you have to enable Igbinary support explicitly.
-
 .. _cache-compressing-values:
 
 Compressing Cache Values
@@ -1581,23 +1654,6 @@ adapters):
                 decorates: cache.default_marshaller
                 arguments: ['@.inner']
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="Symfony\Component\Cache\Marshaller\DeflateMarshaller"
-                    decorates="cache.default_marshaller">
-                    <argument type="service" id=".inner"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -1605,13 +1661,14 @@ adapters):
 
         use Symfony\Component\Cache\Marshaller\DeflateMarshaller;
 
-        return static function (ContainerConfigurator $container): void {
-            $container->services()
-                ->set(DeflateMarshaller::class)
-                    ->decorate('cache.default_marshaller')
-                    ->args([service('.inner')])
-            ;
-        };
+        return App::config([
+            'services' => [
+                DeflateMarshaller::class => [
+                    'decorates' => 'cache.default_marshaller',
+                    'arguments' => [service('.inner')],
+                ],
+            ],
+        ]);
 
 Encrypting the Cache
 --------------------
@@ -1644,45 +1701,26 @@ Then, register the ``SodiumMarshaller`` service using this key:
                     #- ['%env(base64:CACHE_DECRYPTION_KEY)%', '%env(base64:OLD_CACHE_DECRYPTION_KEY)%']
                     - '@.inner'
 
-    .. code-block:: xml
-
-        <!-- config/packages/cache.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <!-- ... -->
-
-            <services>
-                <service id="Symfony\Component\Cache\Marshaller\SodiumMarshaller" decorates="cache.default_marshaller">
-                    <argument type="collection">
-                        <argument>env(base64:CACHE_DECRYPTION_KEY)</argument>
-                        <!-- use multiple keys in order to rotate them -->
-                        <!-- <argument>env(base64:OLD_CACHE_DECRYPTION_KEY)</argument> -->
-                    </argument>
-                    <argument type="service" id=".inner"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/packages/cache.php
-        use Symfony\Component\Cache\Marshaller\SodiumMarshaller;
-        use Symfony\Component\DependencyInjection\ChildDefinition;
-        use Symfony\Component\DependencyInjection\Reference;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        // ...
-        $container->setDefinition(SodiumMarshaller::class, new ChildDefinition('cache.default_marshaller'))
-            ->addArgument(['env(base64:CACHE_DECRYPTION_KEY)'])
-            // use multiple keys in order to rotate them
-            //->addArgument(['env(base64:CACHE_DECRYPTION_KEY)', 'env(base64:OLD_CACHE_DECRYPTION_KEY)'])
-            ->addArgument(new Reference('.inner'));
+        use Symfony\Component\Cache\Marshaller\SodiumMarshaller;
+
+        return App::config([
+            'services' => [
+                SodiumMarshaller::class => [
+                    'decorates' => 'cache.default_marshaller',
+                    'arguments' => [
+                        [env('CACHE_DECRYPTION_KEY')->base64()],
+                        // use multiple keys in order to rotate them
+                        // [env('CACHE_DECRYPTION_KEY')->base64(), env('OLD_CACHE_DECRYPTION_KEY')->base64()]
+                        service('.inner'),
+                    ],
+                ],
+            ],
+        ]);
 
 .. danger::
 

@@ -46,7 +46,7 @@ Accessing Profiling Data Programmatically
 Most of the time, the profiler information is accessed and analyzed using its
 web-based interface. However, you can also retrieve profiling information
 programmatically thanks to the methods provided by the ``profiler`` service
-(e.g. to check that data in :doc:`functional tests </testing/profiling>`).
+(e.g. to check that data in :ref:`functional tests <testing-profiler-data>`).
 
 When the response object is available, use the
 :method:`Symfony\\Component\\HttpKernel\\Profiler\\Profiler::loadProfileFromResponse`
@@ -160,30 +160,27 @@ create an alias pointing to the existing ``profiler`` service:
 
     .. code-block:: yaml
 
-        # config/services_dev.yaml
-        services:
-            Symfony\Component\HttpKernel\Profiler\Profiler: '@profiler'
-
-    .. code-block:: xml
-
-        <!-- config/services_dev.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="Symfony\Component\HttpKernel\Profiler\Profiler" alias="profiler"/>
-            </services>
-        </container>
+        # config/services.yaml
+        when@dev:
+            services:
+                Symfony\Component\HttpKernel\Profiler\Profiler: '@profiler'
 
     .. code-block:: php
 
-        // config/services_dev.php
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use Symfony\Component\HttpKernel\Profiler\Profiler;
 
-        $container->setAlias(Profiler::class, 'profiler');
+        return App::config([
+            'when@dev' => [
+                'services' => [
+                    Profiler::class => [
+                        'alias' => 'profiler',
+                    ],
+                ],
+            ],
+        ]);
 
 .. _enabling-the-profiler-conditionally:
 
@@ -196,11 +193,28 @@ parameter is included in the URL):
 
 .. code-block:: yaml
 
-    # config/packages/dev/web_profiler.yaml
+    # config/packages/web_profiler.yaml
+    when@dev:
         framework:
             profiler:
                 collect: false
                 collect_parameter: 'profile'
+
+.. code-block:: php
+
+    // config/packages/web_profiler.php
+    namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+    return App::config([
+        'when@dev' => [
+            'framework' => [
+                'profiler' => [
+                    'collect' => false,
+                    'collect_parameter' => 'profile',
+                ],
+            ],
+        ],
+    ]);
 
 This configuration disables the profiler by default (``collect: false``) to
 improve the application performance, but enables it for requests that include a
@@ -209,6 +223,74 @@ query parameter called ``profile`` (you can freely choose this query parameter n
 In addition to the query parameter, this feature also works when submitting a
 form field with that name (useful to enable the profiler in ``POST`` requests)
 or when including it as a request attribute.
+
+.. _profiler-excluded-requests:
+
+Excluding Requests from the Profiler
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``excluded_paths`` and ``excluded_http_codes`` options were introduced
+    in Symfony 8.2.
+
+Some requests only add noise to the profiler: health checks, monitoring probes,
+``favicon.ico`` requests or the ``/.well-known/`` URLs polled by browser
+developer tools. Use the ``excluded_paths`` and ``excluded_http_codes`` options
+to skip them (nothing is excluded by default):
+
+.. code-block:: yaml
+
+    # config/packages/web_profiler.yaml
+    when@dev:
+        framework:
+            profiler:
+                # regular expressions matched against the path of the request
+                excluded_paths:
+                    - '^/\.well-known/'
+                    - '^/favicon\.ico$'
+                # HTTP status codes of the responses to skip, optionally
+                # restricted to some paths
+                excluded_http_codes:
+                    404: ~                     # every 404 response
+                    400: ['^/foo', '^/bar']    # only under these paths
+                    405: '^/api'               # a single path, as a string
+
+.. code-block:: php
+
+    // config/packages/web_profiler.php
+    namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+    return App::config([
+        'when@dev' => [
+            'framework' => [
+                'profiler' => [
+                    // regular expressions matched against the request path
+                    'excluded_paths' => [
+                        '^/\.well-known/',
+                        '^/favicon\.ico$',
+                    ],
+                    // HTTP status codes of the responses to skip, optionally
+                    // restricted to some paths
+                    'excluded_http_codes' => [
+                        404 => null,                 // every 404 response
+                        400 => ['^/foo', '^/bar'],   // only under these paths
+                        405 => '^/api',              // a single path string
+                    ],
+                ],
+            ],
+        ],
+    ]);
+
+The regular expressions are matched against the request path (e.g.
+``/blog/my-post``) without the query string. Write them without delimiters
+(``^/api/`` instead of ``#^/api/#``) and note that they are case-sensitive:
+``^/api/`` doesn't match ``/API/users``.
+
+Excluded requests are never profiled, not even when passing the ``collect_parameter``
+in the URL. :ref:`Sub-requests <http-kernel-sub-requests>` are matched separately
+using their own path, so excluding ``^/blog/`` doesn't exclude the fragments rendered
+inside those pages with ``render(controller(...))`` (their path is ``/_fragment``).
 
 Updating the Web Debug Toolbar After AJAX Requests
 --------------------------------------------------
@@ -231,31 +313,18 @@ toolbar to be refreshed after each AJAX request by enabling ``ajax_replace`` in 
             toolbar:
                 ajax_replace: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/web_profiler.xml -->
-        <?xml version="1.0" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xmlns:web-profiler="http://symfony.com/schema/dic/webprofiler"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-                <web-profiler:config>
-                    <web-profiler:toolbar ajax-replace="true"/>
-                </web-profiler:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/web_profiler.php
-        use Symfony\Config\WebProfilerConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (WebProfilerConfig $profiler): void {
-            $profiler->toolbar()
-                ->ajaxReplace(true);
-        };
+        return App::config([
+            'web_profiler' => [
+                'toolbar' => [
+                    'ajax_replace' => true,
+                ],
+            ],
+        ]);
 
 If you need a more advanced solution, you can set the
 ``Symfony-Debug-Toolbar-Replace`` header to a value of ``'1'`` in the response
@@ -288,6 +357,18 @@ event::
             $response->headers->set('Symfony-Debug-Toolbar-Replace', '1');
         }
     }
+
+The AJAX panel of the toolbar also lists the requests that the page sends with
+``fetch()`` and ``XMLHttpRequest`` while it loads (before the toolbar is
+initialized). The toolbar doesn't capture these early requests when the page is
+a streamed response (e.g. a
+:class:`Symfony\\Component\\HttpFoundation\\StreamedResponse`) and it never
+captures requests made with ``EventSource``.
+
+.. versionadded:: 8.2
+
+    Capturing the AJAX requests sent before the toolbar is initialized was
+    introduced in Symfony 8.2.
 
 .. _profiler-data-collector:
 
@@ -355,7 +436,8 @@ These are the methods that you can define in the data collector class:
     By default it returns the FQCN of the data collector class, but you can
     override this method to return a custom name (e.g. ``app.request_collector``).
     This value is used later to access the collector information (see
-    :doc:`/testing/profiling`) so you may prefer using short strings instead of FQCN strings.
+    :ref:`how to access the profiler data in tests <testing-profiler-data>`) so
+    you may prefer using short strings instead of FQCN strings.
 
 The ``collect()`` method is called during the :ref:`kernel.response <component-http-kernel-kernel-response>`
 event. If you need to collect data that is only available later, implement
@@ -371,10 +453,6 @@ data serialization (during :ref:`kernel.terminate <component-http-kernel-kernel-
 
 Supporting a Disabled Profiler
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. versionadded:: 7.3
-
-    The ``profiler.is_disabled_state_checker`` service was introduced in Symfony 7.3.
 
 Some data collectors rely on a decorated traceable service to gather data.
 Because the profiler can be disabled at runtime, you should check its state
@@ -619,28 +697,6 @@ you'll need to configure the data collector explicitly:
                         # optional priority (positive or negative integer; default = 0)
                         # priority: 300
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\DataCollector\RequestCollector">
-                    <!-- the 'template' attribute has higher priority than the value returned by getTemplate() -->
-                    <tag name="data_collector"
-                        id="App\DataCollector\RequestCollector"
-                        template="data_collector/template.html.twig"
-                    />
-                    <!-- optional 'priority' attribute (positive or negative integer; default = 0) -->
-                    <!-- priority="300" -->
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -648,18 +704,24 @@ you'll need to configure the data collector explicitly:
 
         use App\DataCollector\RequestCollector;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set(RequestCollector::class)
-                ->tag('data_collector', [
-                    'id' => RequestCollector::class,
-                    // optional template (it has higher priority than the value returned by getTemplate())
-                    'template' => 'data_collector/template.html.twig',
-                    // optional priority (positive or negative integer; default = 0)
-                    // 'priority' => 300,
-                ]);
-        };
+        return App::config([
+            'services' => [
+                RequestCollector::class => [
+                    'tags' => [
+                        [
+                            'data_collector' => [
+                                // must match the value returned by the getName() method
+                                'id' => RequestCollector::class,
+                                // optional template (it has higher priority than the value returned by getTemplate())
+                                'template' => 'data_collector/template.html.twig',
+                                // optional priority (positive or negative integer; default = 0)
+                                // 'priority' => 300,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. _`Single-page applications`: https://en.wikipedia.org/wiki/Single-page_application
 .. _`Blackfire`: https://blackfire.io/docs/introduction?utm_source=symfony&utm_medium=symfonycom_docs&utm_campaign=profiler

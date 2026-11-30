@@ -36,10 +36,6 @@ for web assets. Read more about :ref:`Linking to CSS, JavaScript and Image Asset
 access_decision
 ~~~~~~~~~~~~~~~
 
-.. versionadded:: 7.4
-
-    The ``access_decision()`` function was introduced in Symfony 7.4.
-
 .. code-block:: twig
 
     {{ access_decision(role, object = null) }}
@@ -56,10 +52,6 @@ gives the reason for a denial (``message``). More information can be found in
 
 access_decision_for_user
 ~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. versionadded:: 7.4
-
-    The ``access_decision_for_user()`` function was introduced in Symfony 7.4.
 
 .. code-block:: twig
 
@@ -281,6 +273,89 @@ fragment_uri
 
 Generates the URI of :ref:`a fragment <fragments-path-config>`.
 
+impersonation_button
+~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: twig
+
+    {{ impersonation_button(label, identifier, targetUri = null, attr = {}, formAttr = {}) }}
+
+``label``
+    **type**: ``string``
+``identifier``
+    **type**: ``string``
+``targetUri`` *(optional)*
+    **type**: ``string``
+``attr`` *(optional)*
+    **type**: ``array`` **default**: ``{}``
+``formAttr`` *(optional)*
+    **type**: ``array`` **default**: ``{}``
+
+Renders a form with a button to
+:doc:`impersonate a user </security/impersonating_user>` with a ``POST``
+request. ``label`` is the text of the button and ``identifier`` identifies the
+impersonated user. After the switch, the user is redirected to the current URI,
+or to ``targetUri`` when given. ``attr`` and ``formAttr`` define the HTML
+attributes of the button and of the form. Read more about
+:ref:`impersonating with a form <security-impersonation-form>`.
+
+.. versionadded:: 8.2
+
+    The ``impersonation_button()`` function was introduced in Symfony 8.2.
+
+impersonation_exit_button
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: twig
+
+    {{ impersonation_exit_button(label = 'Exit impersonation', targetUri = null, attr = {}, formAttr = {}) }}
+
+``label`` *(optional)*
+    **type**: ``string`` **default**: ``Exit impersonation``
+``targetUri`` *(optional)*
+    **type**: ``string``
+``attr`` *(optional)*
+    **type**: ``array`` **default**: ``{}``
+``formAttr`` *(optional)*
+    **type**: ``array`` **default**: ``{}``
+
+Renders a form with a button to exit
+:doc:`user impersonation </security/impersonating_user>` with a ``POST``
+request. After exiting impersonation, the user is redirected to the current
+URI, or to ``targetUri`` when given. ``attr`` and ``formAttr`` define the HTML
+attributes of the button and of the form. If no user is being impersonated, the
+function renders nothing. Read more about
+:ref:`impersonating with a form <security-impersonation-form>`.
+
+.. versionadded:: 8.2
+
+    The ``impersonation_exit_button()`` function was introduced in Symfony 8.2.
+
+impersonation_exit_form
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: twig
+
+    {{ impersonation_exit_form(targetUri = null) }}
+
+``targetUri`` *(optional)*
+    **type**: ``string``
+
+Returns the ``action`` and the ``fields`` needed to exit
+:doc:`user impersonation </security/impersonating_user>` with a form, so the
+switching route can be restricted to ``POST``. Use it to write the HTML of the
+form yourself; otherwise, use `impersonation_exit_button`_.
+
+If no user is being impersonated, ``action`` is an empty string and ``fields``
+is empty. The returned ``csrf_field`` is the name of the field that contains the
+CSRF token, or ``null`` when the firewall doesn't enable CSRF protection. Read
+more about
+:ref:`impersonating with a form <security-impersonation-form>`.
+
+.. versionadded:: 8.2
+
+    The ``impersonation_exit_form()`` function was introduced in Symfony 8.2.
+
 impersonation_exit_path
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -310,32 +385,76 @@ impersonation_exit_url
 It's similar to the `impersonation_exit_path`_ function, but it generates
 absolute URLs instead of relative URLs.
 
+impersonation_form
+~~~~~~~~~~~~~~~~~~
+
+.. code-block:: twig
+
+    {{ impersonation_form(identifier, targetUri = null) }}
+
+``identifier``
+    **type**: ``string``
+``targetUri`` *(optional)*
+    **type**: ``string``
+
+Returns the ``action`` and the ``fields`` needed to
+:doc:`impersonate a user </security/impersonating_user>` with a form, so the
+switching route can be restricted to ``POST``. The impersonated user is
+identified by the ``identifier`` argument. Use it to write the HTML of the form
+yourself; otherwise, use `impersonation_button`_.
+
+``fields`` contains the target identity and, when the firewall enables CSRF
+protection, the CSRF token, each under its configured parameter name. The
+returned ``csrf_field`` is the name of the field that contains the CSRF token,
+or ``null`` when the firewall doesn't enable CSRF protection. After the switch,
+the user is redirected to the current URI, or to ``targetUri`` when given. Read
+more about
+:ref:`impersonating with a form <security-impersonation-form>`.
+
+.. versionadded:: 8.2
+
+    The ``impersonation_form()`` function was introduced in Symfony 8.2.
+
 impersonation_path
 ~~~~~~~~~~~~~~~~~~
 
 .. code-block:: twig
 
-    {{ impersonation_path(identifier) }}
+    {{ impersonation_path(identifier, targetUri = null) }}
 
 ``identifier``
+    **type**: ``string``
+``targetUri`` *(optional)*
     **type**: ``string``
 
 Generates a URL that you can visit to
 :doc:`impersonate a user </security/impersonating_user>`, identified by the
-``identifier`` argument.
+``identifier`` argument. After the switch, the user is redirected to the current
+URI. If you prefer to redirect to a different URI, define its value in the
+``targetUri`` argument.
+
+.. versionadded:: 8.2
+
+    The ``targetUri`` argument was introduced in Symfony 8.2.
 
 impersonation_url
 ~~~~~~~~~~~~~~~~~
 
 .. code-block:: twig
 
-    {{ impersonation_url(identifier) }}
+    {{ impersonation_url(identifier, targetUri = null) }}
 
 ``identifier``
+    **type**: ``string``
+``targetUri`` *(optional)*
     **type**: ``string``
 
 It's similar to the `impersonation_path`_ function, but it generates
 absolute URLs instead of relative URLs.
+
+.. versionadded:: 8.2
+
+    The ``targetUri`` argument was introduced in Symfony 8.2.
 
 importmap
 ~~~~~~~~~
@@ -363,25 +482,27 @@ can be found in :ref:`security-template`.
 is_granted_for_user
 ~~~~~~~~~~~~~~~~~~~
 
-.. versionadded:: 7.3
-
-    The ``is_granted_for_user()`` function was introduced in Symfony 7.3.
-
 .. code-block:: twig
 
     {{ is_granted_for_user(user, attribute, subject = null) }}
 
 ``user``
-    **type**: ``object``
+    **type**: ``object`` | ``null``
 ``attribute``
     **type**: ``string``
 ``subject`` *(optional)*
     **type**: ``object``
 
-Returns ``true`` if the user is authorized for the specified attribute.
+Returns ``true`` if the user is authorized for the specified attribute. Pass
+``null`` as the user to check what an anonymous user (i.e. someone who is not
+logged in) is allowed to do.
 
 Optionally, an object can be passed to be used by the voter. More information
 can be found in :ref:`security-template`.
+
+.. versionadded:: 8.2
+
+    Support for passing ``null`` as the user was introduced in Symfony 8.2.
 
 link
 ~~~~
@@ -400,6 +521,57 @@ link
 Adds a ``Link`` HTTP header to the current response for the given link relation
 type (``rel``). It can be used for any link implementing the PSR-13 standard.
 Read more about :doc:`/web_link`.
+
+logout_button
+~~~~~~~~~~~~~
+
+.. code-block:: twig
+
+    {{ logout_button(label = 'Log out', key = null, attr = {}, formAttr = {}) }}
+
+``label`` *(optional)*
+    **type**: ``string`` **default**: ``Log out``
+``key`` *(optional)*
+    **type**: ``string``
+``attr`` *(optional)*
+    **type**: ``array`` **default**: ``{}``
+``formAttr`` *(optional)*
+    **type**: ``array`` **default**: ``{}``
+
+Renders a form with a button to log out with a ``POST`` request. ``label`` is
+the text of the button. If no key is provided, the form logs out of the current
+firewall the user is logged into. ``attr`` and ``formAttr`` define the HTML
+attributes of the button and of the form. Read more about
+:ref:`logging out with a form <security-logout-form>`.
+
+.. versionadded:: 8.2
+
+    The ``logout_button()`` function was introduced in Symfony 8.2.
+
+logout_form
+~~~~~~~~~~~
+
+.. code-block:: twig
+
+    {{ logout_form(key = null) }}
+
+``key`` *(optional)*
+    **type**: ``string``
+
+Returns the ``action`` and the ``fields`` needed to log out with a form, so the
+logout route can be restricted to ``POST``. If no key is provided, they are
+generated for the current firewall the user is logged into. Use it to write the
+HTML of the form yourself; otherwise, use `logout_button`_.
+
+``fields`` contains the CSRF token under its configured parameter name, and is
+empty when the firewall doesn't enable CSRF protection. The returned
+``csrf_field`` is the name of the field that contains the CSRF token, or
+``null`` in that case. Read more about
+:ref:`logging out with a form <security-logout-form>`.
+
+.. versionadded:: 8.2
+
+    The ``logout_form()`` function was introduced in Symfony 8.2.
 
 logout_path
 ~~~~~~~~~~~
@@ -641,8 +813,8 @@ falls back to the behavior of `render`_ otherwise.
 
     The ``render_esi()`` function is an example of the shortcut functions
     of ``render``. It automatically sets the strategy based on what's given
-    in the function name, e.g. ``render_hinclude()`` will use the hinclude.js
-    strategy. This works for all ``render_*()`` functions.
+    in the function name, e.g. ``render_ssi()`` will use the SSI strategy.
+    This works for all ``render_*()`` functions.
 
 .. _reference-twig-function-render-ssi:
 
@@ -716,6 +888,8 @@ Using the filter will be rendered as:
 
     {{ t(message = 'message', parameters = {'%name%': 'John'}, domain = 'blog')|trans }}
     {# output: Hello John #}
+
+.. _reference-twig-function-url:
 
 url
 ~~~
@@ -1017,10 +1191,6 @@ The above example will be rendered as:
 emojify
 ~~~~~~~
 
-.. versionadded:: 7.1
-
-    The ``emojify`` filter was introduced in Symfony 7.1.
-
 .. code-block:: twig
 
     {{ text|emojify(catalog = null) }}
@@ -1228,6 +1398,34 @@ the names of PHP properties/variables to end users:
     {{ 'date of birth'|humanize }}  {# renders: Date of birth #}
     {{ 'Date Of Birth'|humanize }}  {# renders: Date of birth #}
 
+.. _reference-twig-filter-sign-url:
+
+sign_url
+~~~~~~~~
+
+.. code-block:: twig
+
+    {{ url|sign_url(expiration = null) }}
+
+``url``
+    **type**: ``string``
+``expiration`` *(optional)*
+    **type**: ``\DateTimeInterface``, ``\DateInterval``, ``int`` or ``null`` **default**: ``null``
+
+Signs an absolute URL (e.g. one generated by the
+:ref:`url() <reference-twig-function-url>` or
+:ref:`absolute_url() <reference-twig-function-absolute-url>` functions) using
+the :class:`Symfony\\Component\\HttpFoundation\\UriSigner` service. The
+``expiration`` argument accepts the same values as the ``sign()`` method: a
+date, an interval added to the current time or a Unix timestamp. When it's
+``null``, the default expiration configured in the
+``framework.uri_signer.expiration`` option applies. Read more about
+:ref:`signing URIs <routing-signing-uris>`.
+
+.. versionadded:: 8.2
+
+    The ``sign_url`` filter was introduced in Symfony 8.2.
+
 .. _reference-twig-filter-trans:
 
 trans
@@ -1285,6 +1483,43 @@ Using the filter will be rendered as:
     {{ 'message'|trans(arguments = {'%name%': 'John'}, domain = 'messages', locale = 'en') }}
     {# output: Hello John #}
 
+.. _reference-twig-filter-trans-html:
+
+trans_html
+~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``trans_html`` filter was introduced in Symfony 8.2.
+
+.. code-block:: twig
+
+    {{ message|trans_html(tags, arguments = {}, domain = null, locale = null, count = null) }}
+
+``message``
+    **type**: ``string`` | ``Translatable``
+``tags``
+    **type**: ``array`` **required**
+``arguments`` *(optional)*
+    **type**: ``array`` **default**: ``{}``
+``domain`` *(optional)*
+    **type**: ``string`` **default**: ``null``
+``locale`` *(optional)*
+    **type**: ``string`` **default**: ``null``
+``count`` *(optional)*
+    **type**: ``integer`` **default**: ``null``
+
+Translates the text into the current language, renders the tags of the message
+as the HTML elements defined in ``tags`` and escapes everything else. When
+``count`` is set, the filter also passes it as the ``%count%`` parameter. More
+information in :ref:`Translating Messages That Contain HTML <translation-html>`.
+
+.. code-block:: html+twig
+
+    {# translated message: 'Read the <terms>terms of service</terms>.' #}
+    {{ 'signup.terms'|trans_html({terms: {tag: 'a', attr: {href: '/terms'}}}) }}
+    {# output: Read the <a href="/terms">terms of service</a>. #}
+
 sanitize_html
 ~~~~~~~~~~~~~
 
@@ -1299,6 +1534,47 @@ sanitize_html
 
 Sanitizes the text using the HTML Sanitizer component. More information in
 :ref:`HTML Sanitizer <html-sanitizer-twig>`.
+
+.. _reference-twig-filter-normalize:
+
+normalize
+~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``normalize`` filter was introduced in Symfony 8.2.
+
+.. code-block:: text
+
+    {{ object|normalize(format = null, context = []) }}
+
+``object``
+    **type**: ``mixed``
+
+``format`` *(optional)*
+    **type**: ``string`` | ``null`` **default**: ``null``
+
+``context`` *(optional)*
+    **type**: ``array`` **default**: ``[]``
+
+Accepts any data that can be normalized by the
+:doc:`Serializer component </serializer>` and returns the normalized value.
+Unlike the ``serialize`` filter, this filter does not encode the result into a
+string.
+
+Use this filter when another Twig function, component or helper encodes the
+value itself. For example, ``vue_component()`` encodes its props as JSON, so
+passing a serialized string would encode the data twice:
+
+.. code-block:: text
+
+    <div {{ vue_component('ProductCard', {
+        product: product|normalize(context = { groups: 'card' }),
+    }) }}></div>
+
+If the ``serializer`` service is replaced by an implementation that does not
+implement :class:`Symfony\\Component\\Serializer\\Normalizer\\NormalizerInterface`,
+using this filter throws a ``LogicException``.
 
 .. _reference-twig-filter-serialize:
 
@@ -1320,6 +1596,9 @@ serialize
 
 Accepts any data that can be serialized by the :doc:`Serializer component </serializer>`
 and returns a serialized string in the specified ``format``.
+
+Use the :ref:`normalize filter <reference-twig-filter-normalize>` instead when
+the consumer expects arrays or scalar values and encodes the value itself.
 
 For example::
 
@@ -1524,11 +1803,20 @@ trans_default_domain
 .. code-block:: twig
 
     {% trans_default_domain domain %}
+    {% trans_default_domain domain for _self %}
 
 ``domain``
     **type**: ``string``
 
-This will set the default domain in the current template.
+This will set the default domain in the current template. By default, it doesn't
+apply to the contents of ``embed`` tags. Add ``for _self`` to apply the domain
+to the whole template, including the contents of ``embed`` tags. In that case,
+``domain`` must be a string (not a variable or an expression) and the tag can
+only be used once per template, before any ``embed`` tag.
+
+.. versionadded:: 8.2
+
+    Support for the ``for _self`` modifier was introduced in Symfony 8.2.
 
 .. _reference-twig-tests:
 

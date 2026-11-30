@@ -15,11 +15,15 @@ Command
 ~~~~~~~
 
 * :ref:`Argument <console-input-arguments>`
-* :ref:`Ask <console-interactive-input>`
 * :ref:`AsCommand <console_creating-command>`
+* :ref:`Ask <console-interactive-input>`
+* :ref:`AskChoice <console-input-ask-choice>`
+* :ref:`AsTargetedValueResolver <console-value-resolver-targeted>`
 * :ref:`Interact <console-interact-attribute>`
+* :ref:`MapDateTime <console-value-resolver-datetime>`
 * :ref:`MapInput <console-input-map-input>`
 * :ref:`Option <console-input-options>`
+* :ref:`ValueResolver <console-managing-value-resolvers>`
 
 Contracts
 ~~~~~~~~~
@@ -31,13 +35,16 @@ Dependency Injection
 ~~~~~~~~~~~~~~~~~~~~
 
 * :ref:`AsAlias <services-alias>`
+* :ref:`AsCallable <autowiring-methods-as-services>`
 * :doc:`AsDecorator </service_container/decoration>`
+* :ref:`AsTagDecorator <decoration-tagged-services>`
 * :ref:`AsTaggedItem <tags_as-tagged-item>`
 * :ref:`Autoconfigure <lazy-services_configuration>`
 * :ref:`AutoconfigureResourceTag <di-resource-tags>`
 * :ref:`AutoconfigureTag <di-instanceof>`
 * :ref:`Autowire <autowire-attribute>`
 * :ref:`AutowireCallable <autowiring_closures>`
+* :ref:`AutowireClassMap <service-tags-resource-tags-class-map>`
 * :doc:`AutowireDecorated </service_container/decoration>`
 * :ref:`AutowireInline <autowiring-anonymous-services-inline>`
 * :ref:`AutowireIterator <service-locator_autowire-iterator>`
@@ -46,43 +53,54 @@ Dependency Injection
 * :ref:`AutowireServiceClosure <autowiring_closures>`
 * :ref:`Exclude <service-psr4-loader>`
 * :ref:`Lazy <lazy-services_configuration>`
-* :ref:`TaggedIterator <tags_reference-tagged-services>`
-* :ref:`TaggedLocator <service-subscribers-locators_defining-service-locator>`
+* :ref:`RequiredBundle <bundles-required-bundles>`
 * :ref:`Target <autowiring-multiple-implementations-same-type>`
 * :ref:`When <service-container_limiting-to-env>`
 * :ref:`WhenNot <service-container_limiting-to-env>`
 
-.. deprecated:: 7.1
-
-    The :class:`Symfony\\Component\\DependencyInjection\\Attribute\\TaggedIterator`
-    and :class:`Symfony\\Component\\DependencyInjection\\Attribute\\TaggedLocator`
-    attributes were deprecated in Symfony 7.1.
 
 EventDispatcher
 ~~~~~~~~~~~~~~~
 
 * :ref:`AsEventListener <event-dispatcher_event-listener-attributes>`
 
-FrameworkBundle
-~~~~~~~~~~~~~~~
+Form
+~~~~
 
-* :ref:`AsRoutingConditionService <routing-matching-expressions>`
+* :ref:`AsFormType <form-attributes>`
+* :ref:`FormField <form-attributes>`
 
 HttpKernel
 ~~~~~~~~~~
 
 * :doc:`AsController </controller/service>`
+* :ref:`AsControllerAttributeListener <http-kernel-controller-attribute-events>`
 * :ref:`AsTargetedValueResolver <controller-targeted-value-resolver>`
 * :ref:`Cache <http-cache-expiration-intro>`
 * :ref:`IsSignatureValid <routing-signing-uris>`
+* :ref:`Lock <lock-controller>`
 * :ref:`MapDateTime <functionality-shipped-with-the-httpkernel>`
 * :ref:`MapQueryParameter <controller_map-request>`
 * :ref:`MapQueryString <controller_map-request>`
+* :ref:`MapRequestHeader <controller_map-request-header>`
 * :ref:`MapRequestPayload <controller_map-request>`
 * :ref:`MapUploadedFile <controller_map-uploaded-file>`
+* :ref:`RateLimit <rate-limiter-controller>`
+* :ref:`RecoverableAttribute <http-kernel-recoverable-attributes>`
+* :ref:`Serialize <controller_serialize>`
 * :ref:`ValueResolver <managing-value-resolvers>`
 * :ref:`WithHttpStatus <framework_exceptions>`
 * :ref:`WithLogLevel <framework_exceptions>`
+
+JsonPath
+~~~~~~~~
+
+* :ref:`AsJsonPathFunction <json-path-custom-functions>`
+
+JsonSchema
+~~~~~~~~~~
+
+* :ref:`JsonSchemaConstraint <json-schema-constraint-attribute>`
 
 JsonStreamer
 ~~~~~~~~~~~~
@@ -91,11 +109,18 @@ JsonStreamer
 * :ref:`StreamedName <json-streamer-configure-encoded-name>`
 * :ref:`ValueTransformer <json-streamer-configure-encoded-value>`
 
+KeyManagement
+~~~~~~~~~~~~~
+
+* :ref:`BlindIndexed <key-management-blind-index-doctrine>`
+* :ref:`Encrypted <key-management-doctrine>`
+
 Messenger
 ~~~~~~~~~
 
 * :ref:`AsMessage <messenger-message-attribute>`
 * :ref:`AsMessageHandler <messenger-handler>`
+* :ref:`AsMessageMiddleware <messenger-middleware-attribute>`
 
 ObjectMapper
 ~~~~~~~~~~~~
@@ -108,6 +133,11 @@ PHPUnit Bridge
 * :ref:`DnsSensitive <phpunit-bridge-dns-sensitive-tests>`
 * :ref:`TimeSensitive <phpunit-bridge-time-sensitive-tests>`
 
+PropertyInfo
+~~~~~~~~~~~~
+
+* :ref:`WithAccessors <property-info-with-accessors>`
+
 RemoteEvent
 ~~~~~~~~~~~
 
@@ -116,6 +146,8 @@ RemoteEvent
 Routing
 ~~~~~~~
 
+* :ref:`AsRouteLoader <routing-service-route-loaders>`
+* :ref:`AsRoutingConditionService <routing-matching-expressions>`
 * :doc:`Route </routing>`
 
 Scheduler
@@ -139,6 +171,7 @@ Serializer
 
 * :ref:`Context <serializer-context>`
 * :ref:`DiscriminatorMap <serializer_interfaces-and-abstract-classes>`
+* :ref:`DiscriminatorMapType <serializer-extensible-discriminator-map>`
 * :ref:`ExtendsSerializationFor <serializer-extends-serialization-for>`
 * :ref:`Groups <serializer-groups-attribute>`
 * :ref:`Ignore <serializer_ignoring-attributes>`
@@ -181,6 +214,9 @@ Workflow
 * :ref:`AsGuardListener <workflow_using-events>`
 * :ref:`AsLeaveListener <workflow_using-events>`
 * :ref:`AsTransitionListener <workflow_using-events>`
+* :ref:`AsWorkflow <workflow-attributes>`
+* :ref:`Place <workflow-attributes>`
+* :ref:`Transition <workflow-attributes>`
 
 .. _`AsEntityAutocompleteField`: https://symfony.com/bundles/ux-autocomplete/current/index.html#usage-in-a-form-with-ajax
 .. _`AsLiveComponent`: https://symfony.com/bundles/ux-live-component/current/index.html

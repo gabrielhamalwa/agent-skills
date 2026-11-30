@@ -30,6 +30,10 @@ messages use the default ``messages`` domain::
 
     echo $translator->trans('Hello World', domain: 'messages');
 
+Some Symfony features use their own domain. For example, validation error
+messages use the ``validators`` domain, as explained in
+:ref:`how to translate constraint messages <validation-translations>`.
+
 The translation process has several steps:
 
 #. :ref:`Enable and configure <translation-configuration>` Symfony's
@@ -79,38 +83,19 @@ are located:
             translator:
                 default_path: '%kernel.project_dir%/translations'
 
-    .. code-block:: xml
-
-        <!-- config/packages/translation.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config default-locale="en">
-                <framework:translator
-                    default-path="%kernel.project_dir%/translations"
-                />
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/translation.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework
-                ->defaultLocale('en')
-                ->translator()
-                    ->defaultPath('%kernel.project_dir%/translations')
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'default_locale' => 'en',
+                'translator' => [
+                    'default_path' => '%kernel.project_dir%/translations',
+                ],
+            ],
+        ]);
 
 .. tip::
 
@@ -516,11 +501,6 @@ translated. You can ensure this behavior by using the
 This can be useful when rendering user-defined content or other strings
 that must remain exactly as given.
 
-.. versionadded:: 7.4
-
-    The :class:`Symfony\\Component\\Translation\\StaticMessage` class was
-    introduced in Symfony 7.4.
-
 .. _translation-in-templates:
 
 Translations in Templates
@@ -543,16 +523,29 @@ The :ref:`trans filter <reference-twig-filter-trans>` can be used to translate
 
     {{ message|trans({'%name%': 'Fabien'}, 'app') }}
 
-.. tip::
+You can also set the translation domain for an entire Twig template with a single tag:
 
-    You can set the translation domain for an entire Twig template with a single tag:
+.. code-block:: twig
 
-    .. code-block:: twig
+   {% trans_default_domain 'app' %}
 
-       {% trans_default_domain 'app' %}
+Note that this only influences the current template, not any "included"
+template (in order to avoid side effects). It doesn't apply either to the
+contents of ``embed`` tags. To apply the domain to the whole template,
+including the contents of ``embed`` tags, add the ``for _self`` modifier:
 
-    Note that this only influences the current template, not any "included"
-    template (in order to avoid side effects).
+.. code-block:: twig
+
+    {% trans_default_domain 'app' for _self %}
+
+When using ``for _self``, the domain must be a string (not a variable or an
+expression) and the tag can only be used once per template, before any ``embed``
+tag. This is useful when working with :ref:`Twig Components <templates-twig-components>`,
+which use ``embed`` internally.
+
+.. versionadded:: 8.2
+
+    Support for the ``for _self`` modifier was introduced in Symfony 8.2.
 
 By default, the translated messages are output escaped; apply the ``raw``
 filter after the translation filter to avoid the automatic escaping:
@@ -564,6 +557,74 @@ filter after the translation filter to avoid the automatic escaping:
     {# strings and variables translated via a filter are escaped by default #}
     {{ message|trans|raw }}
     {{ '<h3>bar</h3>'|trans|raw }}
+
+.. _translation-html:
+
+Translating Messages That Contain HTML
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``trans_html`` filter and the ``HtmlTranslator`` class were introduced
+    in Symfony 8.2.
+
+Some messages need HTML elements, such as a link in the middle of a sentence.
+The ``raw`` filter outputs both the translation and its parameters unescaped,
+so any HTML they contain (including HTML entered by users) ends up in your page.
+The ``trans_html`` filter is safer: it escapes everything except the HTML
+elements defined in the template.
+
+In the message contents, wrap text in tags without attributes. You can use any
+tag name:
+
+.. code-block:: yaml
+
+    # translations/messages.en.yaml
+    order_shipped: 'Order %number% has shipped. <track_link>Track it</track_link>.'
+
+In the template, pass the HTML element of each tag as the first argument of the
+filter. The other arguments are the same as in the ``trans`` filter:
+
+.. code-block:: html+twig
+
+    {{ 'order_shipped'|trans_html({
+        track_link: {tag: 'a', attr: {href: path('order_track', {id: order.id})}},
+    }, {'%number%': order.number}) }}
+    {# output: Order AC-1234 has shipped. <a href="/orders/42/track">Track it</a>. #}
+
+To render a tag as several nested elements, pass a list of elements, from the
+outermost to the innermost (e.g. ``[{tag: 'strong'}, {tag: 'a', ...}]``).
+
+The filter escapes everything else: the message text, the parameter values
+(including :ref:`global parameters <translation-global-parameters>`), the
+attribute values and the tags not defined in the template. If the tags of a
+message are unbalanced (e.g. a tag is never closed), the filter escapes the
+whole message. Parameter values that Twig already considers safe, such as
+content captured with the ``set`` tag, are inserted as is.
+
+The filter also accepts translatable objects, such as the ones created with the
+:ref:`t() function <reference-twig-function-t>`.
+
+Outside templates, use the :class:`Symfony\\Component\\Translation\\HtmlTranslator`
+service. Its ``trans()`` method takes the tags right after the message ID,
+followed by the parameters, the domain and the locale::
+
+    // src/Controller/OrderController.php
+    use App\Entity\Order;
+    use Symfony\Component\HttpFoundation\JsonResponse;
+    use Symfony\Component\Translation\HtmlTranslator;
+    // ...
+
+    public function show(Order $order, HtmlTranslator $htmlTranslator): JsonResponse
+    {
+        $trackingUrl = $this->generateUrl('order_track', ['id' => $order->getId()]);
+
+        return $this->json([
+            'message' => $htmlTranslator->trans('order_shipped', [
+                'track_link' => ['tag' => 'a', 'attr' => ['href' => $trackingUrl]],
+            ], ['%number%' => $order->getNumber()]),
+        ]);
+    }
 
 .. _translation-tags:
 
@@ -606,12 +667,10 @@ You can also specify the message domain and pass some additional variables:
     If you need to use the translations in JavaScript code, check out the
     `Symfony UX Translator`_ package.
 
+.. _translation-global-parameters:
+
 Global Translation Parameters
 -----------------------------
-
-.. versionadded:: 7.3
-
-    The global translation parameters feature was introduced in Symfony 7.3.
 
 If the content of a translation parameter is repeated across multiple
 translation messages (e.g. a company name, or a version number), you can define
@@ -634,43 +693,24 @@ of your main configuration file using either ``%...%`` or ``{...}`` syntax:
                 '{app_version}': '1.2.3'
                 '{url}': { message: 'url', parameters: { scheme: 'https://' }, domain: 'global' }
 
-    .. code-block:: xml
-
-           <!-- config/packages/translation.xml -->
-           <?xml version="1.0" encoding="UTF-8" ?>
-           <container xmlns="http://symfony.com/schema/dic/services"
-               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-               xmlns:framework="http://symfony.com/schema/dic/symfony"
-               xsi:schemaLocation="http://symfony.com/schema/dic/services
-                   https://symfony.com/schema/dic/services/services-1.0.xsd
-                   http://symfony.com/schema/dic/symfony
-                   https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-               <framework:config>
-                   <framework:translator>
-                       <!-- ... -->
-                        <!-- when using the '%' wrapping characters, you must escape them -->
-                       <framework:global name="%%app_name%%">My application</framework:global>
-                       <framework:global name="{app_version}" value="1.2.3"/>
-                       <framework:global name="{url}" message="url" domain="global">
-                            <framework:parameter name="scheme">https://</framework:parameter>
-                        </framework:global>
-                   </framework:translator>
-               </framework:config>
-           </container>
-
     .. code-block:: php
 
         // config/packages/translator.php
-        use Symfony\Config\TwigConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (TwigConfig $translator): void {
-            // ...
-            // when using the '%' wrapping characters, you must escape them
-            $translator->globals('%%app_name%%')->value('My application');
-            $translator->globals('{app_version}')->value('1.2.3');
-            $translator->globals('{url}')->value(['message' => 'url', 'parameters' => ['scheme' => 'https://']]);
-        };
+        return App::config([
+            'framework' => [
+                // ...
+                'translator' => [
+                    'globals' => [
+                        // when using the '%' wrapping characters, you must escape them
+                        '%%app_name%%' => 'My application',
+                        '{app_version}' => '1.2.3',
+                        '{url}' => ['message' => 'url', 'parameters' => ['scheme' => 'https://']],
+                    ],
+                ],
+            ],
+        ]);
 
 Once defined, you can use these parameters in translation messages anywhere in
 your application:
@@ -737,6 +777,110 @@ The ``translation:extract`` command looks for missing translations in:
 
         $ composer require nikic/php-parser
 
+In PHP files, the message and domain arguments are extracted when their values
+are string literals, class constants or concatenations of them. Ternary
+(``? :``), short ternary (``?:``) and null-coalescing (``??``) expressions are
+also supported, and every value they can produce is extracted::
+
+    // extracts both "title.quote_amended" and "title.quote_new"
+    $translator->trans($isAmended ? 'title.quote_amended' : 'title.quote_new');
+
+    // extracts both "title.amended" and "title.new"
+    $translator->trans('title.'.($isAmended ? 'amended' : 'new'));
+
+    // both extract only "title.default" because the value of $customTitle is unknown
+    $translator->trans($customTitle ?? 'title.default');
+    $translator->trans($customTitle ?: 'title.default');
+
+    // extracts "title.dashboard" in both the "admin" and "front" domains
+    $translator->trans('title.dashboard', [], $isAdmin ? 'admin' : 'front');
+
+    // extracts nothing because one side of the concatenation can't be resolved
+    $translator->trans('title.'.$pageName);
+
+Concatenations that produce more than 256 combinations are ignored too.
+
+.. versionadded:: 8.2
+
+    Support for ternary and null-coalescing expressions when extracting
+    translation messages was introduced in Symfony 8.2.
+
+The AST parser also finds messages that aren't passed as literal strings:
+the values of ``match`` expressions, interpolated strings, variables
+assigned before the call and values returned by methods. For example,
+consider an enum that returns its label with a ``match`` expression::
+
+    // src/Enum/ArticleStatus.php
+    namespace App\Enum;
+
+    enum ArticleStatus: string
+    {
+        case Draft = 'draft';
+        case Published = 'published';
+
+        public function label(): string
+        {
+            return match ($this) {
+                self::Draft => 'article.status.draft',
+                self::Published => 'article.status.published',
+            };
+        }
+    }
+
+Methods are resolved only when the class of the object is known
+(``$this``, typed parameters and properties, enum cases, return types,
+etc.) and when they are defined in the extracted directories (methods
+defined in ``vendor/`` are ignored)::
+
+    // src/Controller/ArticleController.php
+    public function show(Article $article): Response
+    {
+        // extracts 'article.status.draft' and 'article.status.published'
+        // because $article is typed and getStatus() returns an ArticleStatus
+        $statusLabel = $this->translator->trans($article->getStatus()->label());
+
+        // ...
+    }
+
+.. versionadded:: 8.2
+
+    Extracting messages from ``match`` expressions, interpolated strings,
+    variables and method return values was introduced in Symfony 8.2.
+
+In Twig templates, the command also extracts the form labels and help
+messages passed as string literals to the ``form_label()``,
+``form_widget()``, ``form_help()`` and ``form_row()`` functions:
+
+.. code-block:: twig
+
+    {# extracts "company.api_token" in the default domain ("messages") #}
+    {{ form_label(form.apiToken, 'company.api_token') }}
+
+    {# extracts "user.email" and "user.email_help" in the "admin" domain #}
+    {{ form_row(form.email, {
+        label: 'user.email',
+        help: 'user.email_help',
+        translation_domain: 'admin',
+    }) }}
+
+    {# extracts nothing because the label is not a string literal #}
+    {{ form_label(form.email, emailLabel) }}
+
+The command can't access the options defined in the form class, so it only
+reads the ``translation_domain`` option passed in the template, when it's a
+string literal or a ``constant()`` call. If this option is missing or
+``null``, the command uses the default domain; if it's ``false``, the
+messages aren't extracted; if it's any other expression (e.g. a variable),
+the messages are extracted in the undefined domain.
+
+The ``{% trans_default_domain %}`` tag is ignored because form themes don't
+use it to translate labels and help messages.
+
+.. versionadded:: 8.2
+
+    Extracting the labels and help messages passed to form functions in
+    Twig templates was introduced in Symfony 8.2.
+
 By default, when the ``translation:extract`` command creates new entries in the
 translation file, it uses the same content as both the source and the pending
 translation. The only difference is that the pending translation is prefixed by
@@ -756,9 +900,79 @@ to spot untranslated strings:
     # when using the --no-fill option, the --prefix option is ignored
     $ php bin/console translation:extract --force --no-fill fr
 
-.. versionadded:: 7.2
+.. _translation-update-xliff-sources:
 
-    The ``--no-fill`` option was introduced in Symfony 7.2.
+Using Default Locale Messages as XLIFF Sources
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In XLIFF files, each ``<trans-unit>`` element pairs a ``<source>`` element with
+a ``<target>`` element. When using keywords as messages, the ``<source>``
+element contains that keyword:
+
+.. code-block:: xml
+
+    <!-- translations/messages.fr.xlf -->
+    <trans-unit id="hRwba7W" resname="app.greeting">
+        <source>app.greeting</source>
+        <target>Bonjour</target>
+    </trans-unit>
+
+Translation tools show the ``<source>`` contents as the text to translate, but a
+keyword such as ``app.greeting`` doesn't tell translators what the original
+message says. Run the ``translation:update-xliff-sources`` command to replace
+those keywords with the messages of the default locale:
+
+.. code-block:: terminal
+
+    $ php bin/console translation:update-xliff-sources
+
+The command changes the ``<source>`` element and keeps the ``<target>``
+element as is:
+
+.. code-block:: xml
+
+    <!-- translations/messages.fr.xlf -->
+    <trans-unit id="hRwba7W" resname="app.greeting">
+        <source>Hello!</source>
+        <target>Bonjour</target>
+    </trans-unit>
+
+Messages that don't exist in the default locale keep their ``<source>``
+element unchanged.
+
+By default, the command updates the files of all the
+:ref:`enabled locales <reference-translator-enabled-locales>` stored in the
+``default_path`` and ``paths`` directories of the
+:ref:`translator configuration <translation-resource-locations>`:
+
+.. code-block:: terminal
+
+    # update only some locales (this option is required when your app
+    # doesn't define the enabled_locales option)
+    $ php bin/console translation:update-xliff-sources --locales fr --locales de
+
+    # update only some translation domains
+    $ php bin/console translation:update-xliff-sources --domains messages
+
+    # update the files stored in other directories
+    $ php bin/console translation:update-xliff-sources translations/ src/translations/
+
+    # write XLIFF 2.0 files instead of the default XLIFF 1.2 files
+    $ php bin/console translation:update-xliff-sources --format xlf20
+
+.. warning::
+
+    When any source of a locale changes, the command rewrites all the files of
+    that locale in that directory as ``.xlf`` files, using the XLIFF version
+    set in the ``--format`` option. If your files use XLIFF 2.0, pass
+    ``--format xlf20`` or the command converts them to XLIFF 1.2. If the locale
+    also has files in other formats (e.g. YAML), the command creates ``.xlf``
+    files with the same messages next to them.
+
+.. versionadded:: 8.2
+
+    The ``translation:update-xliff-sources`` command was introduced in
+    Symfony 8.2.
 
 .. _translation-resource-locations:
 
@@ -834,35 +1048,18 @@ if you're generating translations with specialized programs or teams.
                     paths:
                         - '%kernel.project_dir%/custom/path/to/translations'
 
-        .. code-block:: xml
-
-            <!-- config/packages/translation.xml -->
-            <?xml version="1.0" encoding="UTF-8" ?>
-            <container xmlns="http://symfony.com/schema/dic/services"
-                xmlns:framework="http://symfony.com/schema/dic/symfony"
-                xmlns:xsi="http://www.w3.org/2001/XMLSchema-Instance"
-                xsi:schemaLocation="http://symfony.com/schema/dic/services
-                    https://symfony.com/schema/dic/services/services-1.0.xsd
-                    http://symfony.com/schema/dic/symfony
-                    https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-                <framework:config>
-                    <framework:translator>
-                        <framework:path>%kernel.project_dir%/custom/path/to/translations</framework:path>
-                    </framework:translator>
-                </framework:config>
-            </container>
-
         .. code-block:: php
 
             // config/packages/translation.php
-            use Symfony\Config\FrameworkConfig;
+            namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-            return static function (FrameworkConfig $framework): void {
-                $framework->translator()
-                    ->paths(['%kernel.project_dir%/custom/path/to/translations'])
-                ;
-            };
+            return App::config([
+                'framework' => [
+                    'translator' => [
+                        'paths' => ['%kernel.project_dir%/custom/path/to/translations'],
+                    ],
+                ],
+            ]);
 
 Translations of Doctrine Entities
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -928,14 +1125,19 @@ Installing and Configuring a Third Party Provider
 Before pushing/pulling translations to a third-party provider, you must install
 the package that provides integration with that provider:
 
-======================  ===========================================================
+======================  ============================================================
 Provider                Install with
-======================  ===========================================================
+======================  ============================================================
 `Crowdin`_              ``composer require symfony/crowdin-translation-provider``
 `Loco (localise.biz)`_  ``composer require symfony/loco-translation-provider``
 `Lokalise`_             ``composer require symfony/lokalise-translation-provider``
 `Phrase`_                ``composer require symfony/phrase-translation-provider``
-======================  ===========================================================
+`POEditor`_             ``composer require symfony/po-editor-translation-provider``
+======================  ============================================================
+
+.. versionadded:: 8.2
+
+    The POEditor provider was reintroduced in Symfony 8.2.
 
 Each library includes a :ref:`Symfony Flex recipe <symfony-flex>` that will add
 a configuration example to your ``.env`` file. For example, suppose you want to
@@ -960,14 +1162,15 @@ pull translations via Loco. The *only* part you need to change is the
 
 This table shows the full list of available DSN formats for each provider:
 
-======================  ==============================================================
+======================  ===============================================================
 Provider                DSN
-======================  ==============================================================
+======================  ===============================================================
 `Crowdin`_              ``crowdin://PROJECT_ID:API_TOKEN@ORGANIZATION_DOMAIN.default``
 `Loco (localise.biz)`_  ``loco://API_KEY@default``
 `Lokalise`_             ``lokalise://PROJECT_ID:API_KEY@default``
 `Phrase`_               ``phrase://PROJECT_ID:API_TOKEN@default?userAgent=myProject``
-======================  ==============================================================
+`POEditor`_             ``poeditor://PROJECT_ID:API_KEY@default``
+======================  ===============================================================
 
 To enable a translation provider, customize the DSN in your ``.env`` file and
 configure the ``providers`` option:
@@ -985,41 +1188,20 @@ configure the ``providers`` option:
                         domains: ['messages']
                         locales: ['en', 'fr']
 
-    .. code-block:: xml
-
-        <!-- config/packages/translation.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:translator>
-                    <framework:provider name="loco" dsn="%env(LOCO_DSN)%">
-                        <framework:domain>messages</framework:domain>
-                        <!-- ... -->
-                        <framework:locale>en</framework:locale>
-                        <framework:locale>fr</framework:locale>
-                        <!-- ... -->
-                    </framework:provider>
-                </framework:translator>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         # config/packages/translation.php
-        $container->loadFromExtension('framework', [
-            'translator' => [
-                'providers' => [
-                    'loco' => [
-                        'dsn' => env('LOCO_DSN'),
-                        'domains' => ['messages'],
-                        'locales' => ['en', 'fr'],
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'translator' => [
+                    'providers' => [
+                        'loco' => [
+                            'dsn' => env('LOCO_DSN'),
+                            'domains' => ['messages'],
+                            'locales' => ['en', 'fr'],
+                        ],
                     ],
                 ],
             ],
@@ -1042,6 +1224,28 @@ configure the ``providers`` option:
 
 .. tip::
 
+    If you use Crowdin as a provider and you don't define the ``domains``
+    option, translations of every domain found in the project are pulled (each
+    domain matches a ``.xlf`` source file).
+
+.. versionadded:: 8.2
+
+    Support for pulling every domain of a Crowdin project when the
+    ``domains`` option is not defined was introduced in Symfony 8.2.
+
+.. tip::
+
+    If you use Crowdin as a provider, pushing translations adds to the project
+    the locales you push that it doesn't have yet. This requires an API token
+    with read and write access to the ``project.settings`` scope.
+
+    .. versionadded:: 8.2
+
+        Support for adding the locales missing from a Crowdin project when pushing
+        translations was introduced in Symfony 8.2.
+
+.. tip::
+
     If you use Lokalise as a provider and your locales follow the `ISO
     639-1`_ format (e.g. "en" or "fr"), you have to set the `Custom Language Name setting`_
     in Lokalise for each of your locales, in order to override the
@@ -1054,6 +1258,18 @@ configure the ``providers`` option:
     The Phrase provider uses Phrase's tag feature to map translations to Symfony's translation
     domains. If you need some assistance with organizing your tags in Phrase, you might want
     to consider the `Phrase Tag Bundle`_ which provides some commands to help you with that.
+
+.. tip::
+
+    If you don't define the ``locales`` or the ``domains`` option, every locale
+    of the project is pulled, and every tag you created is pulled as a domain.
+    The tags Phrase creates on its own are skipped.
+
+    .. versionadded:: 8.2
+
+        Support for pulling every locale and every domain of a Phrase project
+        when the ``locales`` and ``domains`` options are not defined was
+        introduced in Symfony 8.2.
 
 Pushing and Pulling Translations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1143,9 +1359,10 @@ parts of the system (i.e. the translator) need it::
 .. note::
 
     The custom listener must be called **before** ``LocaleListener``, which
-    initializes the locale based on the current request. To do so, set your
-    listener priority to a higher value than ``LocaleListener`` priority (which
-    you can obtain by running the ``debug:event kernel.request`` command).
+    initializes the locale based on the current request. To do so, set the
+    ``before`` option of your listener to
+    ``LocaleListener::class.'::onKernelRequest'``, as explained in
+    :ref:`Ordering Event Listeners <event-dispatcher_ordering-listeners>`.
 
 Read :ref:`locale-sticky-session` for more information on making the user's
 locale "sticky" to their session.
@@ -1208,35 +1425,22 @@ A better policy is to include the locale in the URL using the
             requirements:
                 _locale: en|fr|de
 
-    .. code-block:: xml
-
-        <!-- config/routes.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <routes xmlns="http://symfony.com/schema/routing"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/routing
-                https://symfony.com/schema/routing/routing-1.0.xsd">
-
-            <route id="contact" path="/{_locale}/contact">
-                controller="App\Controller\ContactController::index">
-                <requirement key="_locale">en|fr|de</requirement>
-            </route>
-        </routes>
-
     .. code-block:: php
 
         // config/routes.php
-        use App\Controller\ContactController;
-        use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+        namespace Symfony\Component\Routing\Loader\Configurator;
 
-        return function (RoutingConfigurator $routes): void {
-            $routes->add('contact', '/{_locale}/contact')
-                ->controller([ContactController::class, 'index'])
-                ->requirements([
+        use App\Controller\ContactController;
+
+        return Routes::config([
+            'contact' => [
+                'path' => '/{_locale}/contact',
+                'controller' => [ContactController::class, 'index'],
+                'requirements' => [
                     '_locale' => 'en|fr|de',
-                ])
-            ;
-        };
+                ],
+            ],
+        ]);
 
 When using the special ``_locale`` parameter in a route, the matched locale
 is *automatically set on the Request* and can be retrieved via the
@@ -1269,29 +1473,16 @@ the framework:
         framework:
             default_locale: en
 
-    .. code-block:: xml
-
-        <!-- config/packages/translation.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config default-locale="en"/>
-        </container>
-
     .. code-block:: php
 
         // config/packages/translation.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->defaultLocale('en');
-        };
+        return App::config([
+            'framework' => [
+                'default_locale' => 'en',
+            ],
+        ]);
 
 This ``default_locale`` is also relevant for the translator, as shown in the
 next section.
@@ -1316,10 +1507,6 @@ match between them, Symfony will try to find a partial match based on the langua
 (e.g. ``fr_CA`` would match ``fr_Latn_CH`` because their language is the same).
 If there's no perfect or partial match, this method returns the first locale passed
 as argument (that's why the order of the passed locales is important).
-
-.. versionadded:: 7.1
-
-    The feature to match locales partially was introduced in Symfony 7.1.
 
 .. _translation-fallback:
 
@@ -1354,43 +1541,51 @@ checks translation resources for several locales:
                    fallbacks: ['en']
                    # ...
 
-       .. code-block:: xml
-
-           <!-- config/packages/translation.xml -->
-           <?xml version="1.0" encoding="UTF-8" ?>
-           <container xmlns="http://symfony.com/schema/dic/services"
-               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-               xmlns:framework="http://symfony.com/schema/dic/symfony"
-               xsi:schemaLocation="http://symfony.com/schema/dic/services
-                   https://symfony.com/schema/dic/services/services-1.0.xsd
-                   http://symfony.com/schema/dic/symfony
-                   https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-               <framework:config>
-                   <framework:translator>
-                       <framework:fallback>en</framework:fallback>
-                       <!-- ... -->
-                   </framework:translator>
-               </framework:config>
-           </container>
-
        .. code-block:: php
 
            // config/packages/translation.php
-           use Symfony\Config\FrameworkConfig;
+           namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-            return static function (FrameworkConfig $framework): void {
-                // ...
-                $framework->translator()
-                    ->fallbacks(['en'])
-                ;
-            };
+            return [
+                'framework' => [
+                'translator' => [
+                    'fallbacks' => ['en'],
+                ],
+            ],
+        ];
 
 .. note::
 
     When Symfony can't find a translation in the given locale, it will
     add the missing translation to the log file. For details,
     see :ref:`reference-framework-translator-logging`.
+
+Computing Fallback Locales Programmatically
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.1
+
+    The ``LocaleFallbackProvider`` class was introduced in Symfony 8.1.
+
+Symfony determines locale fallbacks using several rules, such as the ICU parent
+locale chain, `locale subtag`_ shortening, and configured fallback locales.
+
+This logic is encapsulated in the :class:`Symfony\\Component\\Translation\\LocaleFallbackProvider`
+class. You can use this class when you need to compute the fallback chain for a
+locale outside of the ``Translator``::
+
+    use Symfony\Component\Translation\LocaleFallbackProvider;
+
+    $provider = new LocaleFallbackProvider(['en']);
+    $fallbacks = $provider->computeFallbackLocales('es_AR');
+    // ['es_419', 'es', 'en']
+
+The class also provides a method to validate locale strings::
+
+    use Symfony\Component\Translation\LocaleFallbackProvider;
+
+    // throws InvalidArgumentException if the locale contains invalid characters
+    LocaleFallbackProvider::validateLocale($locale);
 
 .. _locale-switcher:
 
@@ -1650,7 +1845,7 @@ Debug Command Exit Codes
 The exit code of the ``debug:translation`` command changes depending on the
 status of the translations. Use the following public constants to check it::
 
-    use Symfony\Bundle\FrameworkBundle\Command\TranslationDebugCommand;
+    use Symfony\Component\Translation\Command\TranslationDebugCommand;
 
     // generic failure (e.g. there are no translations)
     TranslationDebugCommand::EXIT_CODE_GENERAL_ERROR;
@@ -1711,6 +1906,13 @@ adapted to the format required by GitHub, but you can force that format too:
     $ php bin/console lint:yaml translations/ --format=github
     $ php bin/console lint:xliff translations/ --format=github
 
+    # the YAML linter also supports formatting the output for GitLab
+    $ php bin/console lint:yaml translations/ --format=gitlab
+
+.. versionadded:: 8.3
+
+    The ``gitlab`` output format of ``lint:yaml`` was introduced in Symfony 8.2.
+
 .. tip::
 
     The Yaml component provides a stand-alone ``yaml-lint`` binary allowing
@@ -1731,10 +1933,6 @@ to check that the translation contents are also correct:
 
         # checks the contents of the translation catalogs for Italian (it) and Japanese (ja) locales
         $ php bin/console lint:translations --locale=it --locale=ja
-
-.. versionadded:: 7.2
-
-    The ``lint:translations`` command was introduced in Symfony 7.2.
 
 Testing Translations
 --------------------
@@ -1841,59 +2039,29 @@ it in the translator configuration:
                     # also translate the contents of these HTML attributes
                     localizable_html_attributes: ['title']
 
-    .. code-block:: xml
-
-        <!-- config/packages/translation.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:translator>
-                    <!-- accents: replace characters by their accented version -->
-                    <!-- brackets: wrap strings with brackets -->
-                    <!-- expansion_factor: controls how many extra characters are added to make text longer -->
-                    <!-- parse_html: maintain the original HTML tags of the translated contents -->
-                    <framework:pseudo-localization
-                        accents="true"
-                        brackets="true"
-                        expansion_factor="1.4"
-                        parse_html="true"
-                    >
-                        <!-- also translate the contents of these HTML attributes -->
-                        <framework:localizable-html-attribute>title</framework:localizable-html-attribute>
-                    </framework:pseudo-localization>
-                </framework:translator>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/translation.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework) {
-            // ...
-            $framework
-                ->translator()
-                    ->pseudoLocalization()
+        return App::config([
+            'framework' => [
+                'translator' => [
+                    'pseudo_localization' => [
                         // replace characters by their accented version
-                        ->accents(true)
+                        'accents' => true,
                         // wrap strings with brackets
-                        ->brackets(true)
+                        'brackets' => true,
                         // controls how many extra characters are added to make text longer
-                        ->expansionFactor(1.4)
+                        'expansion_factor' => 1.4,
                         // maintain the original HTML tags of the translated contents
-                        ->parseHtml(true)
+                        'parse_html' => true,
                         // also translate the contents of these HTML attributes
-                        ->localizableHtmlAttributes(['title'])
-            ;
-        };
+                        'localizable_html_attributes' => ['title'],
+                    ],
+                ],
+            ],
+        ]);
 
 The application will now start displaying those strange, but
 readable, contents to help you internationalize it. See for example the
@@ -1955,5 +2123,7 @@ Learn more
 .. _`Loco (localise.biz)`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Translation/Bridge/Loco/README.md
 .. _`Lokalise`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Translation/Bridge/Lokalise/README.md
 .. _`Phrase`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Translation/Bridge/Phrase/README.md
+.. _`POEditor`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Translation/Bridge/PoEditor/README.md
 .. _`AST`: https://en.wikipedia.org/wiki/Abstract_syntax_tree
 .. _`Symfony UX Translator`: https://symfony.com/bundles/ux-translator/current/index.html
+.. _`locale subtag`: https://datatracker.ietf.org/doc/html/rfc4646

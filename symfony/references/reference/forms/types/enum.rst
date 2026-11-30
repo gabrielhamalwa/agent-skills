@@ -145,6 +145,8 @@ These options inherit from the :doc:`ChoiceType </reference/forms/types/choice>`
 
 .. include:: /reference/forms/types/options/choice_filter.rst.inc
 
+.. include:: /reference/forms/types/options/choice_help.rst.inc
+
 .. include:: /reference/forms/types/options/choice_lazy.rst.inc
 
 .. include:: /reference/forms/types/options/choice_loader.rst.inc
@@ -229,6 +231,8 @@ If you return ``null``, the option won't be grouped.
 .. include:: /reference/forms/types/options/separator.rst.inc
 
 .. include:: /reference/forms/types/options/separator_html.rst.inc
+
+.. include:: /reference/forms/types/options/sort_choices.rst.inc
 
 .. include:: /reference/forms/types/options/choice_type_trim.rst.inc
 

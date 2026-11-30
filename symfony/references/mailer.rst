@@ -38,31 +38,18 @@ over SMTP by configuring the DSN in your ``.env`` file (the ``user``,
             mailer:
                 dsn: '%env(MAILER_DSN)%'
 
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:mailer dsn="%env(MAILER_DSN)%"/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
-        use Symfony\Config\FrameworkConfig;
-        use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->mailer()->dsn(env('MAILER_DSN'));
-        };
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'dsn' => env('MAILER_DSN'),
+                ],
+            ],
+        ]);
 
 .. warning::
 
@@ -107,9 +94,11 @@ Service               Install with                                        Webhoo
 `Amazon SES`_         ``composer require symfony/amazon-mailer``
 `Azure`_              ``composer require symfony/azure-mailer``
 `Brevo`_              ``composer require symfony/brevo-mailer``           yes
+`Cloudflare`_         ``composer require symfony/cloudflare-mailer``
 `Infobip`_            ``composer require symfony/infobip-mailer``
 `Mailgun`_            ``composer require symfony/mailgun-mailer``         yes
 `Mailjet`_            ``composer require symfony/mailjet-mailer``         yes
+`MailKite`_           ``composer require symfony/mail-kite-mailer``
 `Mailomat`_           ``composer require symfony/mailomat-mailer``        yes
 `MailPace`_           ``composer require symfony/mail-pace-mailer``
 `MailerSend`_         ``composer require symfony/mailer-send-mailer``     yes
@@ -118,27 +107,20 @@ Service               Install with                                        Webhoo
 `Microsoft Graph`_    ``composer require symfony/microsoft-graph-mailer``
 `Postal`_             ``composer require symfony/postal-mailer``
 `Postmark`_           ``composer require symfony/postmark-mailer``        yes
+`PufferPost`_         ``composer require symfony/puffer-post-mailer``
 `Resend`_             ``composer require symfony/resend-mailer``          yes
-`Scaleway`_           ``composer require symfony/scaleway-mailer``
+`Scaleway`_           ``composer require symfony/scaleway-mailer``        yes
 `SendGrid`_           ``composer require symfony/sendgrid-mailer``        yes
 `Sweego`_             ``composer require symfony/sweego-mailer``          yes
+`TurboSMTP`_          ``composer require symfony/turbo-smtp-mailer``      yes
+`Zoho CPaaS`_         ``composer require symfony/zoho-cpaas-mailer``
 ===================== =================================================== ===============
 
-.. versionadded:: 7.1
+.. versionadded:: 8.2
 
-    The Azure and Resend integrations were introduced in Symfony 7.1.
-
-.. versionadded:: 7.2
-
-    The Mailomat, Mailtrap, Postal and Sweego integrations were introduced in Symfony 7.2.
-
-.. versionadded:: 7.3
-
-    The AhaSend integration was introduced in Symfony 7.3.
-
-.. versionadded:: 7.4
-
-    The Microsoft Graph integration and support for Mailtrap's sandbox environment were introduced in Symfony 7.4.
+    The ``MailKite``, ``PufferPost``, ``TurboSMTP``, ``Cloudflare`` and
+    ``Zoho CPaaS`` integrations were introduced in Symfony 8.2.
+    Webhook support for ``Scaleway`` was also introduced in Symfony 8.2.
 
 .. note::
 
@@ -190,9 +172,10 @@ third-party provider:
 +========================+===========================================================================================+
 | `AhaSend`_             | - SMTP ``ahasend+smtp://USERNAME:PASSWORD@default``                                       |
 |                        | - HTTP n/a                                                                                |
-|                        | - API ``ahasend+api://KEY@default``                                                       |
+|                        | - API ``ahasend+api://KEY:ACCOUNT_ID@default``                                            |
+|                        | - API (legacy v1, deprecated) ``ahasend+api://KEY@default``                               |
 +------------------------+-------------------------------------------------------------------------------------------+
-| `Amazon SES`_          | - SMTP ``ses+smtp://USERNAME:PASSWORD@default``                                           |
+| `Amazon SES`_          | - SMTP ``ses+smtp://USERNAME:PASSWORD@default:PORT``                                      |
 |                        | - HTTP ``ses+https://ACCESS_KEY:SECRET_KEY@default``                                      |
 |                        | - API ``ses+api://ACCESS_KEY:SECRET_KEY@default``                                         |
 +------------------------+-------------------------------------------------------------------------------------------+
@@ -200,13 +183,17 @@ third-party provider:
 |                        | - HTTP n/a                                                                                |
 |                        | - API ``azure+api://ACS_RESOURCE_NAME:KEY@default``                                       |
 +------------------------+-------------------------------------------------------------------------------------------+
-| `Brevo`_               | - SMTP ``brevo+smtp://USERNAME:PASSWORD@default``                                         |
+| `Brevo`_               | - SMTP ``brevo+smtp://USERNAME:PASSWORD@default:PORT``                                    |
 |                        | - HTTP n/a                                                                                |
 |                        | - API ``brevo+api://KEY@default``                                                         |
 +------------------------+-------------------------------------------------------------------------------------------+
+| `Cloudflare`_          | - SMTP ``cloudflare+smtp://api_token:API_TOKEN@default``                                  |
+|                        | - HTTP n/a                                                                                |
+|                        | - API ``cloudflare+api://ACCOUNT_ID:API_TOKEN@default``                                   |
++------------------------+-------------------------------------------------------------------------------------------+
 | `Google Gmail`_        | - SMTP ``gmail+smtp://USERNAME:APP-PASSWORD@default``                                     |
 |                        | - HTTP n/a                                                                                |
-|                        | - API n/a                                                                                 |
+|                        | - API ``gmail+api://SERVICE-ACCOUNT:PRIVATE-KEY@default?user=USER-EMAIL``                 |
 +------------------------+-------------------------------------------------------------------------------------------+
 | `Infobip`_             | - SMTP ``infobip+smtp://KEY@default``                                                     |
 |                        | - HTTP n/a                                                                                |
@@ -227,6 +214,10 @@ third-party provider:
 | `Mailjet`_             | - SMTP ``mailjet+smtp://ACCESS_KEY:SECRET_KEY@default``                                   |
 |                        | - HTTP n/a                                                                                |
 |                        | - API ``mailjet+api://ACCESS_KEY:SECRET_KEY@default``                                     |
++------------------------+-------------------------------------------------------------------------------------------+
+| `MailKite`_            | - SMTP ``mailkite+smtp://KEY@default``                                                    |
+|                        | - HTTP n/a                                                                                |
+|                        | - API ``mailkite+api://KEY@default``                                                      |
 +------------------------+-------------------------------------------------------------------------------------------+
 | `Mailomat`_            | - SMTP ``mailomat+smtp://USERNAME:PASSWORD@default``                                      |
 |                        | - HTTP n/a                                                                                |
@@ -253,6 +244,10 @@ third-party provider:
 |                        | - HTTP n/a                                                                                |
 |                        | - API ``postmark+api://KEY@default``                                                      |
 +------------------------+-------------------------------------------------------------------------------------------+
+| `PufferPost`_          | - SMTP n/a                                                                                |
+|                        | - HTTP n/a                                                                                |
+|                        | - API ``pufferpost+api://KEY@default``                                                    |
++------------------------+-------------------------------------------------------------------------------------------+
 | `Resend`_              | - SMTP ``resend+smtp://resend:API_KEY@default``                                           |
 |                        | - HTTP n/a                                                                                |
 |                        | - API ``resend+api://API_KEY@default``                                                    |
@@ -269,6 +264,25 @@ third-party provider:
 |                        | - HTTP n/a                                                                                |
 |                        | - API ``sweego+api://API_KEY@default``                                                    |
 +------------------------+-------------------------------------------------------------------------------------------+
+| `TurboSMTP`_           | - SMTP ``turbosmtp+smtp://KEY:SECRET@default``                                            |
+|                        | - HTTP n/a                                                                                |
+|                        | - API ``turbosmtp+api://KEY:SECRET@default``                                              |
++------------------------+-------------------------------------------------------------------------------------------+
+| `Zoho CPaaS`_          | - SMTP ``zohocpaas+smtp://USERNAME:PASSWORD@default``                                     |
+|                        | - SMTP (implicit TLS) ``zohocpaas+smtps://USERNAME:PASSWORD@default``                     |
+|                        | - HTTP n/a                                                                                |
+|                        | - API ``zohocpaas+api://API_KEY@default``                                                 |
++------------------------+-------------------------------------------------------------------------------------------+
+
+.. versionadded:: 8.2
+
+    The option to define the port in the Brevo Mailer SMTP DSN was introduced
+    in Symfony 8.2.
+
+.. versionadded:: 8.2
+
+    Support for the AhaSend v2 API was introduced in Symfony 8.2. Add your
+    account ID to the DSN to use it.
 
 .. warning::
 
@@ -287,6 +301,8 @@ third-party provider:
 
     When using SMTP, the default timeout for sending a message before throwing an
     exception is the value defined in the `default_socket_timeout`_ PHP.ini option.
+    This value can be overridden with the ``timeout`` DSN parameter (e.g.
+    ``smtp://smtp.example.com?timeout=10``).
 
 .. note::
 
@@ -296,12 +312,72 @@ third-party provider:
 
 .. note::
 
-    To use Google Gmail, you must have a Google Account with 2-Step-Verification (2FA)
-    enabled and you must use an `App Password`_ to authenticate. Also note that Google
-    revokes your App Passwords when you change your Google Account password and then
-    you need to generate a new one.
-    Using other methods (like ``XOAUTH2`` or the ``Gmail API``) is not currently supported.
-    You should use Gmail for testing purposes only and use a real provider in production.
+    To use the ``gmail+smtp`` transport, you must have a Google Account with
+    2-Step-Verification (2FA) enabled and you must use an `App Password`_ to
+    authenticate. Also note that Google revokes your App Passwords when you
+    change your Google Account password and then you need to generate a new one.
+    Using ``XOAUTH2`` is not currently supported. You should use this transport
+    for testing purposes only and use a real provider in production.
+
+.. note::
+
+    The ``gmail+api`` transport authenticates with a Google service account
+    using domain-wide delegation, so it needs a Google Workspace and the
+    ``openssl`` PHP extension. In its DSN, ``SERVICE-ACCOUNT`` is the email
+    address of the service account and ``PRIVATE-KEY`` is its RSA private key in
+    PEM format, base64-encoded so that it fits in the DSN. ``USER-EMAIL`` is the
+    address of the user to impersonate, which is also the address the messages
+    are sent from: the Gmail API always sends as the authenticated user, so a
+    custom envelope sender is not supported.
+
+.. versionadded:: 8.2
+
+    The ``gmail+api`` transport was introduced in Symfony 8.2.
+
+.. note::
+
+    In Amazon SES, the default port used by SMTP is ``465`` (implicit TLS). When
+    using port ``587`` or ``25``, STARTTLS is used instead of implicit TLS.
+
+    .. versionadded:: 8.1
+
+        Support for configuring the port in the ``ses+smtp`` DSN was introduced
+        in Symfony 8.1.
+
+.. note::
+
+    ``turbosmtp`` is an alias for ``turbosmtp+smtp``. The DSN user and password
+    are the Consumer Key and Consumer Secret from the TurboSMTP dashboard, not
+    your account email and password.
+
+    TurboSMTP provides separate regional endpoints. The ``default`` host uses
+    the non-EU endpoints (``pro.turbo-smtp.com`` for SMTP and
+    ``api.turbo-smtp.com`` for the API). To use the EU endpoints, set the host
+    explicitly, such as ``turbosmtp+api://KEY:SECRET@api.eu.turbo-smtp.com``.
+
+.. note::
+
+    ``mailkite`` is an alias for ``mailkite+smtp``. The SMTP transport
+    authenticates on the API key alone: the username is a fixed placeholder
+    (``mailkite``) and is not checked, so the DSN is simply
+    ``mailkite+smtp://KEY@default``. Use ``mailkite+smtps`` for implicit TLS
+    on port 465.
+
+.. note::
+
+    ``pufferpost`` is an alias for ``pufferpost+api``. PufferPost has no SMTP
+    relay, so the API transport is the only one. Templated sending goes through
+    :class:`Symfony\\Component\\Mailer\\RemoteTemplateEmail`.
+
+.. note::
+
+    ``zohocpaas`` is an alias for ``zohocpaas+api``. ``zohocpaas+smtp`` uses
+    STARTTLS on port 587 and ``zohocpaas+smtps`` uses implicit TLS on port 465.
+
+    The API key only works with the hosts of your account's data center. The
+    ``default`` host uses the US data center (``cpaas.zoho.com`` for the API and
+    ``smtp.zeptomail.com`` for SMTP). For other data centers, set the host
+    explicitly, such as ``zohocpaas+api://API_KEY@cpaas.zoho.eu``.
 
 .. tip::
 
@@ -332,6 +408,8 @@ third-party provider:
     via webhooks. See the :doc:`Webhook documentation </webhook>` for more
     details.
 
+.. _mailer-high-availability:
+
 High Availability
 ~~~~~~~~~~~~~~~~~
 
@@ -355,10 +433,6 @@ the retry period by setting the ``retry_period`` option in the DSN:
 .. code-block:: env
 
     MAILER_DSN="failover(postmark+api://ID@default sendgrid+smtp://KEY@default)?retry_period=15"
-
-.. versionadded:: 7.3
-
-    The ``retry_period`` option was introduced in Symfony 7.3.
 
 Load Balancing
 ~~~~~~~~~~~~~~
@@ -387,10 +461,6 @@ the retry period by setting the ``retry_period`` option in the DSN:
 
     MAILER_DSN="roundrobin(postmark+api://ID@default sendgrid+smtp://KEY@default)?retry_period=15"
 
-.. versionadded:: 7.3
-
-    The ``retry_period`` option was introduced in Symfony 7.3.
-
 TLS Peer Verification
 ~~~~~~~~~~~~~~~~~~~~~
 
@@ -413,10 +483,6 @@ fingerprint may be specified as a SHA1 or MD5 hash::
 
 Disabling Automatic TLS
 ~~~~~~~~~~~~~~~~~~~~~~~
-
-.. versionadded:: 7.1
-
-    The option to disable automatic TLS was introduced in Symfony 7.1.
 
 By default, the Mailer component will use encryption when the OpenSSL extension
 is enabled and the SMTP server supports ``STARTTLS``. This behavior can be turned
@@ -453,16 +519,8 @@ with the SMTP server.
 
     This setting only applies when using the ``smtp://`` protocol.
 
-.. versionadded:: 7.3
-
-    The ``require_tls`` option was introduced in Symfony 7.3.
-
 Binding to IPv4 or IPv6
 ~~~~~~~~~~~~~~~~~~~~~~~
-
-.. versionadded:: 7.3
-
-    The option to bind to IPv4, or IPv6, or a specific IP address was introduced in Symfony 7.3.
 
 By default, the underlying ``SocketStream`` will bind to IPv4 or IPv6 based on the
 available interfaces. You can enforce binding to a specific protocol or IP address
@@ -538,6 +596,17 @@ Other Options
 
         $dsn = 'smtps://smtp.example.com?max_per_second=2'
 
+``timeout``
+    The number of seconds to wait before timing out when connecting to the SMTP
+    server and when reading or writing data (it defaults to the value of the
+    ``default_socket_timeout`` PHP.ini option)::
+
+        $dsn = 'smtps://smtp.example.com?timeout=10'
+
+    .. versionadded:: 8.2
+
+        The ``timeout`` option was introduced in Symfony 8.2.
+
 Custom Transport Factories
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -588,7 +657,7 @@ and create an :class:`Symfony\\Component\\Mime\\Email` object::
         #[Route('/email')]
         public function sendEmail(MailerInterface $mailer): Response
         {
-            $email = (new Email())
+            $email = new Email()
                 ->from('hello@example.com')
                 ->to('you@example.com')
                 //->cc('cc@example.com')
@@ -621,7 +690,7 @@ both strings and address objects::
     // ...
     use Symfony\Component\Mime\Address;
 
-    $email = (new Email())
+    $email = new Email()
         // email address as a simple string
         ->from('fabien@example.com')
 
@@ -649,11 +718,6 @@ both strings and address objects::
     :ref:`configure emails globally <mailer-configure-email-globally>` to set the
     same ``From`` email to all messages.
 
-.. versionadded:: 7.2
-
-    Support for non-ASCII email addresses (e.g. ``jânë.dœ@ëxãmplę.com``)
-    was introduced in Symfony 7.2.
-
 .. note::
 
     The local part of the address (what goes before the ``@``) can include UTF-8
@@ -662,7 +726,7 @@ both strings and address objects::
 
 Use ``addTo()``, ``addCc()``, or ``addBcc()`` methods to add more addresses::
 
-    $email = (new Email())
+    $email = new Email()
         ->to('foo@example.com')
         ->addTo('bar@example.com')
         ->cc('cc@example.com')
@@ -675,12 +739,85 @@ Alternatively, you can pass multiple addresses to each method::
 
     $toAddresses = ['foo@example.com', new Address('bar@example.com')];
 
-    $email = (new Email())
+    $email = new Email()
         ->to(...$toAddresses)
         ->cc('cc1@example.com', 'cc2@example.com')
 
         // ...
     ;
+
+.. _mailer-address-groups:
+
+Groups of Addresses
+~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``Group`` class was introduced in Symfony 8.2.
+
+The email specification (`RFC 5322`_) allows listing several addresses under a
+single display name, which email clients show as a group. The ``to()``,
+``cc()`` and similar methods only accept individual addresses, so add a
+:class:`Symfony\\Component\\Mime\\Group` object to the header yourself::
+
+    use Symfony\Component\Mime\Address;
+    use Symfony\Component\Mime\Group;
+
+    $email = new Email()
+        ->from('fabien@example.com')
+        ->subject('Dinner on Friday')
+        ->text('...')
+    ;
+
+    // calling to() afterward replaces this whole header (including the group);
+    // call addTo() instead to add more addresses next to the group
+    $email->getHeaders()->addMailboxListHeader('To', [
+        new Group('Friends', [
+            'helene@example.com',
+            new Address('thomas@example.com', 'Thomas'),
+        ]),
+        'fabien@example.com',
+    ]);
+
+The message then includes the following header:
+
+.. code-block:: text
+
+    To: Friends: helene@example.com, Thomas <thomas@example.com>;, fabien@example.com
+
+The addresses of a group are recipients like any other, so the message is
+delivered to all of them. A group without any address doesn't add any
+recipient. This is the standard way of hiding the recipients of a message that
+you only send to ``Bcc`` addresses::
+
+    $email->bcc('helene@example.com', 'thomas@example.com');
+
+    // this results in the "To: undisclosed-recipients:;" header
+    $email->getHeaders()->addMailboxListHeader('To', [
+        new Group('undisclosed-recipients'),
+    ]);
+
+Groups are allowed in the ``To``, ``Cc``, ``Bcc`` and ``Reply-To`` headers.
+`RFC 6854`_ also allows them in the ``From`` header, but it tells email clients
+not to use them there in the messages they send, so only do it when you know
+that your recipients handle them. Symfony doesn't support groups in the
+``Sender`` header, which must contain a single address::
+
+    // a group without addresses leaves the message without an author address,
+    // which Symfony needs to generate the "Message-ID" header and the sender of
+    // the SMTP envelope; define a "Sender" header in that case
+    $email->getHeaders()->addMailboxListHeader('From', [
+        new Group('Automated System'),
+    ]);
+    $email->sender('robot@example.com');
+
+.. tip::
+
+    Methods like ``getTo()`` and ``getFrom()`` return all the addresses of the
+    header, including the ones inside groups. To get the groups themselves, call
+    the ``getAddressList()`` method of the header::
+
+        $toAddressList = $email->getHeaders()->get('To')->getAddressList();
 
 Message Headers
 ~~~~~~~~~~~~~~~
@@ -690,7 +827,7 @@ sets all the required headers automatically, but you can set your own headers
 too. There are different types of headers (Id header, Mailbox header, Date
 header, etc.) but most of the time you'll set text headers::
 
-    $email = (new Email())
+    $email = new Email()
         ->getHeaders()
             // this non-standard header tells compliant autoresponders ("email holiday mode")
             // to not reply to this message because it's an automated email
@@ -715,7 +852,7 @@ Message Contents
 The text and HTML contents of the email messages can be strings (usually the
 result of rendering some template) or PHP resources::
 
-    $email = (new Email())
+    $email = new Email()
         // ...
         // simple contents defined as a string
         ->text('Lorem ipsum...')
@@ -742,7 +879,7 @@ file system::
     use Symfony\Component\Mime\Part\File;
     // ...
 
-    $email = (new Email())
+    $email = new Email()
         // ...
         ->addPart(new DataPart(new File('/path/to/documents/terms-of-use.pdf')))
         // optionally you can tell email clients to display a custom name for the file
@@ -754,7 +891,7 @@ file system::
 Alternatively, you can attach contents from a stream by passing it directly to
 the ``DataPart``::
 
-    $email = (new Email())
+    $email = new Email()
         // ...
         ->addPart(new DataPart(fopen('/path/to/documents/contract.doc', 'r')))
     ;
@@ -765,7 +902,8 @@ Calendar Invitations
 Emails can include iCalendar (``.ics``) data so that email clients offer actions
 such as adding an event to the recipient's calendar. Symfony doesn't generate
 this data, so create it by hand or with a dedicated library. Then, attach it
-with a ``DataPart`` whose content type includes the ``method`` parameter
+with a ``DataPart`` and use ``setContentTypeParameter()`` (see
+:ref:`mailer-content-type-parameters`) to add the ``method`` parameter
 defined by `RFC 5546`_::
 
     use Symfony\Component\Mime\Part\DataPart;
@@ -774,14 +912,14 @@ defined by `RFC 5546`_::
     // the iCalendar contents, generated by hand or with a dedicated library
     $ics = '...';
 
-    $email = (new Email())
+    $email = new Email()
         // ...
-        ->addPart(new DataPart(
-            $ics,
-            'invite.ics',
-            'text/calendar; charset=utf-8; method=REQUEST; component=VEVENT',
-            '8bit'
-        ))
+        ->addPart(
+            new DataPart($ics, 'invite.ics', 'text/calendar', '8bit')
+                ->setContentTypeParameter('charset', 'utf-8')
+                ->setContentTypeParameter('method', 'REQUEST')
+                ->setContentTypeParameter('component', 'VEVENT')
+        )
     ;
 
 .. note::
@@ -805,12 +943,13 @@ contents. To do so, define the email body explicitly instead of calling the
     use Symfony\Component\Mime\Part\TextPart;
     // ...
 
-    $email = (new Email())
+    $email = new Email()
         // ...
         ->setBody(new AlternativePart(
             new TextPart($text),
             new TextPart($html, 'utf-8', 'html'),
-            new TextPart($ics, 'utf-8', 'calendar; method=REQUEST', '8bit'),
+            new TextPart($ics, 'utf-8', 'calendar', '8bit')
+                ->setContentTypeParameter('method', 'REQUEST'),
         ))
     ;
 
@@ -825,12 +964,12 @@ the images are embedded automatically. Otherwise, you need to embed them manuall
 First, use the ``addPart()`` method to add an image from a
 file or stream::
 
-    $email = (new Email())
+    $email = new Email()
         // ...
         // get the image contents from a PHP resource
-        ->addPart((new DataPart(fopen('/path/to/images/logo.png', 'r'), 'logo', 'image/png'))->asInline())
+        ->addPart(new DataPart(fopen('/path/to/images/logo.png', 'r'), 'logo', 'image/png')->asInline())
         // get the image contents from an existing file
-        ->addPart((new DataPart(new File('/path/to/images/signature.gif'), 'footer-signature', 'image/gif'))->asInline())
+        ->addPart(new DataPart(new File('/path/to/images/signature.gif'), 'footer-signature', 'image/gif')->asInline())
     ;
 
 Use the ``asInline()`` method to embed the content instead of attaching it.
@@ -839,10 +978,10 @@ The second optional argument of both methods is the image name ("Content-ID" in
 the MIME standard). Its value is an arbitrary string that must be unique in each
 email message and is used later to reference the images inside the HTML contents::
 
-    $email = (new Email())
+    $email = new Email()
         // ...
-        ->addPart((new DataPart(fopen('/path/to/images/logo.png', 'r'), 'logo', 'image/png'))->asInline())
-        ->addPart((new DataPart(new File('/path/to/images/signature.gif'), 'footer-signature', 'image/gif'))->asInline())
+        ->addPart(new DataPart(fopen('/path/to/images/logo.png', 'r'), 'logo', 'image/png')->asInline())
+        ->addPart(new DataPart(new File('/path/to/images/signature.gif'), 'footer-signature', 'image/gif')->asInline())
 
         // reference images using the syntax 'cid:' + "image embed name"
         ->html('<img src="cid:logo"> ... <img src="cid:footer-signature"> ...')
@@ -859,7 +998,7 @@ method to define a custom Content-ID for the image and use it as its ``cid`` ref
     // according to the spec, the Content-ID value must include at least one '@' character
     $part->setContentId('footer-signature@my-app');
 
-    $email = (new Email())
+    $email = new Email()
         // ...
         ->addPart($part->asInline())
         ->html('... <img src="cid:footer-signature@my-app"> ...')
@@ -911,7 +1050,7 @@ different parts of the email by hand::
     use Symfony\Component\Mime\Part\Multipart\AlternativePart;
     use Symfony\Component\Mime\Part\TextPart;
 
-    $headers = (new Headers())
+    $headers = new Headers()
         ->addMailboxListHeader('From', ['fabien@symfony.com'])
         ->addMailboxListHeader('To', ['foo@example.com'])
         ->addTextHeader('Subject', 'Important Notification')
@@ -948,6 +1087,37 @@ email multiparts::
 
     $email = new Message($headers, $messageParts);
 
+You can choose the content transfer encoding used by ``TextPart`` and
+``DataPart``. Use ``binary`` when the message part must be sent with its bytes
+unchanged::
+
+    use Symfony\Component\Mime\Part\DataPart;
+    use Symfony\Component\Mime\Part\TextPart;
+
+    $textContent = new TextPart($rawText, null, 'plain', 'binary');
+    $attachedFile = new DataPart($rawBytes, 'report.bin', 'application/octet-stream', 'binary');
+
+.. versionadded:: 8.2
+
+    The ``binary`` content transfer encoding was introduced in Symfony 8.2.
+
+.. _mailer-content-type-parameters:
+
+Some media types define additional ``Content-Type`` parameters, such as the
+``method`` of a ``text/calendar`` part. Use ``setContentTypeParameter()`` to
+define them on any part::
+
+    use Symfony\Component\Mime\Part\TextPart;
+
+    $invitation = new TextPart($icalContent, 'utf-8', 'calendar', '8bit')
+        ->setContentTypeParameter('method', 'REQUEST');
+    // the part is now sent with the following header:
+    // Content-Type: text/calendar; method=REQUEST; charset=utf-8
+
+.. versionadded:: 8.2
+
+    The ``setContentTypeParameter()`` method was introduced in Symfony 8.2.
+
 .. _mailer-configure-email-globally:
 
 Configuring Emails Globally
@@ -972,49 +1142,26 @@ and headers.
                     Bcc: 'baz@example.com'
                     X-Custom-Header: 'foobar'
 
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <!-- ... -->
-            <framework:config>
-                <framework:mailer>
-                    <framework:envelope>
-                        <framework:sender>fabien@example.com</framework:sender>
-                        <framework:recipients>foo@example.com</framework:recipients>
-                        <framework:recipients>bar@example.com</framework:recipients>
-                    </framework:envelope>
-                    <framework:header name="From">Fabien &lt;fabien@example.com&gt;</framework:header>
-                    <framework:header name="Bcc">baz@example.com</framework:header>
-                    <framework:header name="X-Custom-Header">foobar</framework:header>
-                </framework:mailer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $mailer = $framework->mailer();
-            $mailer
-                ->envelope()
-                    ->sender('fabien@example.com')
-                    ->recipients(['foo@example.com', 'bar@example.com'])
-            ;
-
-            $mailer->header('From')->value('Fabien <fabien@example.com>');
-            $mailer->header('Bcc')->value('baz@example.com');
-            $mailer->header('X-Custom-Header')->value('foobar');
-        };
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'envelope' => [
+                        'sender' => 'fabien@example.com',
+                        'recipients' => ['foo@example.com', 'bar@example.com'],
+                    ],
+                    'headers' => [
+                        'From' => 'Fabien <fabien@example.com>',
+                        'Bcc' => 'baz@example.com',
+                        'X-Custom-Header' => 'foobar',
+                    ],
+                ],
+            ],
+        ]);
 
 .. warning::
 
@@ -1072,7 +1219,7 @@ To access information about the sent email, update your code to replace the
     -    public function sendEmail(MailerInterface $mailer): Response
     +    public function sendEmail(TransportInterface $mailer): Response
          {
-             $email = (new Email())
+             $email = new Email()
                  // ...
 
              $sentEmail = $mailer->send($email);
@@ -1120,6 +1267,12 @@ frameworks to create complex HTML email messages. First, make sure Twig is insta
     # or if you're using the component in a non-Symfony app:
     # composer require symfony/twig-bridge
 
+.. seealso::
+
+    If the templates of your emails are stored in your email provider account
+    instead of your application, let the provider render them with a
+    :ref:`RemoteTemplateEmail <mailer-remote-templates>`.
+
 HTML Content
 ~~~~~~~~~~~~
 
@@ -1130,7 +1283,7 @@ for Twig templates::
 
     use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
-    $email = (new TemplatedEmail())
+    $email = new TemplatedEmail()
         ->from('fabien@example.com')
         ->to(new Address('ryan@example.com'))
         ->subject('Thanks for signing up!')
@@ -1223,7 +1376,7 @@ the ``TemplatedEmail`` class:
 
     +use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
-     $email = (new TemplatedEmail())
+     $email = new TemplatedEmail()
          // ...
 
          ->htmlTemplate('emails/signup.html.twig')
@@ -1253,35 +1406,20 @@ image files as usual. First, to simplify things, define a Twig namespace called
                 # point this wherever your images live
                 '%kernel.project_dir%/assets/images': images
 
-    .. code-block:: xml
-
-        <!-- config/packages/twig.xml -->
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:twig="http://symfony.com/schema/dic/twig"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/twig https://symfony.com/schema/dic/twig/twig-1.0.xsd">
-
-            <twig:config>
-                <!-- ... -->
-
-                <!-- point this wherever your images live -->
-                <twig:path namespace="images">%kernel.project_dir%/assets/images</twig:path>
-            </twig:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/twig.php
-        use Symfony\Config\TwigConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (TwigConfig $twig): void {
-            // ...
-
-            // point this wherever your images live
-            $twig->path('%kernel.project_dir%/assets/images', 'images');
-        };
+        return App::config([
+            'twig' => [
+                // ...
+                'paths' => [
+                    // point this wherever your images live
+                    '%kernel.project_dir%/assets/images' => 'images',
+                ],
+            ],
+        ]);
 
 Now, use the special ``email.image()`` Twig helper to embed the images inside
 the email contents:
@@ -1301,10 +1439,6 @@ This behavior can be overridden by passing a custom file name as the third argum
 .. code-block:: html+twig
 
     <img src="{{ email.image('@images/logo.png', 'image/png', 'logo-acme.png') }}" alt="ACME Logo">
-
-.. versionadded:: 7.3
-
-    The third argument of ``email.image()`` was introduced in Symfony 7.3.
 
 .. _mailer-inline-css:
 
@@ -1383,35 +1517,20 @@ called ``styles`` that points to the directory where ``email.css`` lives:
                 # point this wherever your css files live
                 '%kernel.project_dir%/assets/styles': styles
 
-    .. code-block:: xml
-
-        <!-- config/packages/twig.xml -->
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:twig="http://symfony.com/schema/dic/twig"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/twig https://symfony.com/schema/dic/twig/twig-1.0.xsd">
-
-            <twig:config>
-                <!-- ... -->
-
-                <!-- point this wherever your css files live -->
-                <twig:path namespace="styles">%kernel.project_dir%/assets/styles</twig:path>
-            </twig:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/twig.php
-        use Symfony\Config\TwigConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (TwigConfig $twig): void {
-            // ...
-
-            // point this wherever your css files live
-            $twig->path('%kernel.project_dir%/assets/styles', 'styles');
-        };
+        return App::config([
+            'twig' => [
+                // ...
+                'paths' => [
+                    // point this wherever your css files live
+                    '%kernel.project_dir%/assets/styles' => 'styles',
+                ],
+            ],
+        ]);
 
 .. _mailer-markdown:
 
@@ -1504,6 +1623,120 @@ This makes use of the :ref:`styles Twig namespace <mailer-css-namespace>` you cr
 earlier. You could, for example, `download the foundation-emails.css file`_
 directly from GitHub and save it in ``assets/styles``.
 
+.. _mailer-remote-templates:
+
+Rendering Emails with Provider-Hosted Templates
+-----------------------------------------------
+
+.. versionadded:: 8.2
+
+    The ``RemoteTemplateEmail`` class was introduced in Symfony 8.2.
+
+Most third-party providers can render an email from a template stored on their
+side. This lets non-developers update the contents of an email without
+deploying the application.
+
+.. note::
+
+    This is different from the :ref:`Twig integration <mailer-twig>`, where the
+    template lives in your application and is rendered by it. Here, the
+    provider renders the template.
+
+Instead of building the body yourself, send the reference of the template and
+the variables used to render it with the
+:class:`Symfony\\Component\\Mailer\\RemoteTemplateEmail` class::
+
+    use Symfony\Component\Mailer\RemoteTemplateEmail;
+
+    $email = new RemoteTemplateEmail()
+        ->from('sales@example.com')
+        ->to('kevin@example.com')
+        ->template('order-confirmation', [
+            'firstName' => 'Kevin',
+            'orderId' => 4321,
+        ])
+    ;
+
+    $mailer->send($email);
+
+The first argument of the ``template()`` method is the reference of the template
+in your provider account. Providers identify their templates differently (with
+an id, a UUID, a name or an alias), so Symfony always passes it as a string and
+each transport converts it to the type its API expects. The second argument is
+the array of variables the provider uses to render the template.
+
+Everything else works as with a regular ``Email``: recipients, ``Cc``, ``Bcc``,
+``Reply-To``, attachments, :ref:`tags and metadata <mailer-tags-metadata>` and
+:ref:`tracking <mailer-tracking>` are sent along with the template. The only
+exception is the body: an email that defines a remote template and a text or
+HTML part at the same time throws a ``LogicException``. These emails are also
+serializable, so you can :ref:`send them asynchronously <mailer-sending-messages-async>`.
+
+.. deprecated:: 8.2
+
+    Some bridges used to select a provider template through email headers.
+    The ``templateid`` and ``params`` headers (Brevo), the ``template`` header
+    (Mailgun) and the ``X-MJ-TemplateID`` header (Mailjet) were deprecated in
+    Symfony 8.2. Use ``RemoteTemplateEmail`` instead.
+
+Overriding the Subject of the Template
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The subject is optional in a ``RemoteTemplateEmail``, because the provider
+template usually defines it. When you do define a subject, most providers use
+it instead of the one of the template::
+
+    $email = new RemoteTemplateEmail()
+        // ...
+        ->subject('Your order #4321 is on its way')
+        ->template('order-confirmation', ['orderId' => 4321])
+    ;
+
+Some providers can't override the subject of a template. They throw an exception
+instead of dropping your subject silently, so define it in the template itself.
+Check the "Custom Subject" column of the table below.
+
+.. _mailer-remote-templates-transports:
+
+Supported Transports
+~~~~~~~~~~~~~~~~~~~~
+
+Only the API transports of the following providers can send emails rendered
+from a provider-hosted template:
+
+==============  ==============================  ===============
+Transport       Template Reference              Custom Subject
+==============  ==============================  ===============
+Amazon SES      template name                   no
+Brevo           numeric template id             yes
+MailerSend      template id                     yes
+Mailgun         template name                   yes
+Mailjet         numeric template id             yes
+Mailtrap        template UUID                   no
+Mandrill        template name                   yes
+Postmark        template id or alias            no
+PufferPost      template id                     no
+Resend          template id                     yes
+Sendgrid        template id                     yes
+==============  ==============================  ===============
+
+Some providers add their own constraints:
+
+* **Amazon SES** can't send attachments together with a template;
+* **Brevo** and **Mailjet** only accept numeric template ids, so any other
+  reference throws an ``InvalidArgumentException``;
+* **MailerSend** applies the same variables to every recipient of the email;
+* **Mailtrap** doesn't allow a tag (its "category") together with a template;
+* **Postmark** reads a numeric reference as a template id and any other
+  reference as a template alias.
+
+Any other transport (including the SMTP transports of these same providers)
+throws a ``LogicException`` when sending a ``RemoteTemplateEmail`` that defines
+a template. This is not a transport error, so a
+:ref:`failover or round-robin transport <mailer-high-availability>` doesn't try
+the next transport of the chain. The ``null://`` transport accepts these emails,
+so they keep working in tests.
+
 .. _signing-and-encrypting-messages:
 
 Signing and Encrypting Messages
@@ -1563,7 +1796,7 @@ requires using both a certificate and a private key::
     use Symfony\Component\Mime\Crypto\SMimeSigner;
     use Symfony\Component\Mime\Email;
 
-    $email = (new Email())
+    $email = new Email()
         ->from('hello@example.com')
         // ...
         ->html('...');
@@ -1591,7 +1824,7 @@ key but not a certificate::
     use Symfony\Component\Mime\Crypto\DkimSigner;
     use Symfony\Component\Mime\Email;
 
-    $email = (new Email())
+    $email = new Email()
         ->from('hello@example.com')
         // ...
         ->html('...');
@@ -1640,57 +1873,27 @@ minimizes repetition and centralizes your configuration for DKIM and S/MIME sign
                     certificate: '%kernel.project_dir%/var/certificates/smime.crt'
                     passphrase: ''
 
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <!-- ... -->
-            <framework:config>
-                <framework:mailer>
-                    <framework:dkim-signer>
-                        <framework:key>file://%kernel.project_dir%/var/certificates/dkim.pem</framework:key>
-                        <framework:domain>symfony.com</framework:domain>
-                        <framework:select>s1</framework:select>
-                    </framework:dkim-signer>
-                    <framework:smime-signer>
-                        <framework:key>%kernel.project_dir%/var/certificates/smime.pem</framework:key>
-                        <framework:certificate>%kernel.project_dir%/var/certificates/smime.crt</framework:certificate>
-                        <framework:passphrase></framework:passphrase>
-                    </framework:smime-signer>
-                </framework:mailer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $mailer = $framework->mailer();
-            $mailer->dsn('%env(MAILER_DSN)%');
-            $mailer->dkimSigner()
-                    ->key('file://%kernel.project_dir%/var/certificates/dkim.pem')
-                    ->domain('symfony.com')
-                    ->select('s1');
-
-            $mailer->smimeSigner()
-                    ->key('%kernel.project_dir%/var/certificates/smime.key')
-                    ->certificate('%kernel.project_dir%/var/certificates/smime.crt')
-                    ->passphrase('')
-            ;
-        };
-
-.. versionadded:: 7.3
-
-    Global message signing was introduced in Symfony 7.3.
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'dkim_signer' => [
+                        'key' => 'file://%kernel.project_dir%/var/certificates/dkim.pem',
+                        'domain' => 'symfony.com',
+                        'select' => 's1',
+                    ],
+                    'smime_signer' => [
+                        'key' => '%kernel.project_dir%/var/certificates/smime.key',
+                        'certificate' => '%kernel.project_dir%/var/certificates/smime.crt',
+                        'passphrase' => '',
+                    ],
+                ],
+            ],
+        ]);
 
 Encrypting Messages
 ~~~~~~~~~~~~~~~~~~~
@@ -1702,7 +1905,7 @@ corresponding private key can read the original message contents::
     use Symfony\Component\Mime\Crypto\SMimeEncrypter;
     use Symfony\Component\Mime\Email;
 
-    $email = (new Email())
+    $email = new Email()
         ->from('hello@example.com')
         // ...
         ->html('...');
@@ -1714,11 +1917,11 @@ corresponding private key can read the original message contents::
 You can pass more than one certificate to the ``SMimeEncrypter`` constructor
 and it will select the appropriate certificate depending on the ``To`` option::
 
-    $firstEmail = (new Email())
+    $firstEmail = new Email()
         // ...
         ->to('jane@example.com');
 
-    $secondEmail = (new Email())
+    $secondEmail = new Email()
         // ...
         ->to('john@example.com');
 
@@ -1742,7 +1945,7 @@ header::
 
     $email->getHeaders()->addTextHeader('X-SMime-Encrypt', 'true');
 
-Enable it and define where the certificates of the recipients come from:
+Enable it and define the certificates of the recipients:
 
 .. configuration-block::
 
@@ -1753,44 +1956,85 @@ Enable it and define where the certificates of the recipients come from:
             mailer:
                 smime_encrypter:
                     enabled: true
-                    repository: App\Security\LocalFileCertificateRepository
-
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <!-- ... -->
-            <framework:config>
-                <framework:mailer>
-                    <framework:smime-encrypter enabled="true">
-                        <framework:repository>App\Security\LocalFileCertificateRepository</framework:repository>
-                    </framework:smime-encrypter>
-                </framework:mailer>
-            </framework:config>
-        </container>
+                    # email address => path to its certificate
+                    certificates:
+                        'jane@example.com': '%kernel.project_dir%/var/certificates/jane.crt'
+                        'john@example.com': '%kernel.project_dir%/var/certificates/john.crt'
+                    # what to do if some recipients have no certificate
+                    on_missing_certificate: 'fail'
 
     .. code-block:: php
 
         // config/packages/mailer.php
-        use App\Security\LocalFileCertificateRepository;
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $mailer = $framework->mailer();
-            $mailer->smimeEncrypter()
-                    ->enabled(true)
-                    ->repository(LocalFileCertificateRepository::class)
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'smime_encrypter' => [
+                        'enabled' => true,
+                        // email address => path to its certificate
+                        'certificates' => [
+                            'jane@example.com' => '%kernel.project_dir%/var/certificates/jane.crt',
+                            'john@example.com' => '%kernel.project_dir%/var/certificates/john.crt',
+                        ],
+                        // what to do if some recipients have no certificate
+                        'on_missing_certificate' => 'fail',
+                    ],
+                ],
+            ],
+        ]);
 
-The ``repository`` option is the ID of a service that implements
+.. versionadded:: 8.2
+
+    The ``certificates`` and ``on_missing_certificate`` options were introduced
+    in Symfony 8.2.
+
+The ``on_missing_certificate`` option defines what happens when some recipients
+have no certificate:
+
+``send_unencrypted`` (default)
+    Send the message unencrypted to all recipients. This behavior is deprecated,
+    so set the option to one of the other values.
+``fail``
+    Throw an exception, so the message is not sent.
+``encrypt``
+    Encrypt the message for the recipients that have a certificate. The other
+    recipients still receive it, but they can't read it.
+``skip``
+    Encrypt the message for the recipients that have a certificate and remove
+    the other recipients from the envelope. If you also set the
+    ``envelope.recipients`` option (see :ref:`mailer-configure-email-globally`),
+    its value replaces this filtered list of recipients.
+
+When no recipient has a certificate, ``encrypt`` and ``skip`` also throw an
+exception, so the message is never sent unencrypted.
+
+.. deprecated:: 8.2
+
+    The ``send_unencrypted`` value of the ``on_missing_certificate`` option was
+    deprecated in Symfony 8.2.
+
+To change this behavior for a single message, use it as the value of the
+``X-SMime-Encrypt`` header::
+
+    // the header accepts 'fail', 'encrypt' and 'skip'; any other value
+    // (e.g. 'true' or 'send_unencrypted') applies the configured behavior
+    $email->getHeaders()->addTextHeader('X-SMime-Encrypt', 'skip');
+
+Set the ``encrypt_for_sender`` option to ``true`` to also encrypt the message
+with the certificate of the envelope sender (when there's a certificate for that
+address), so the sender can read the message too. This option is disabled by
+default because it gives one more person access to the message contents.
+
+.. versionadded:: 8.2
+
+    The ``encrypt_for_sender`` option was introduced in Symfony 8.2.
+
+Instead of listing the certificates in the ``certificates`` option, you can set
+the ``repository`` option to the ID of a service (e.g.
+``App\Security\LocalFileCertificateRepository``) that finds them (you can't use
+both options at the same time). This service must implement
 :class:`Symfony\\Component\\Mailer\\EventListener\\SmimeCertificateRepositoryInterface`.
 This interface requires only one method: ``findCertificatePathFor()``, which must
 return the file path to the certificate associated with the given email address::
@@ -1816,9 +2060,195 @@ return the file path to the certificate associated with the given email address:
         }
     }
 
-.. versionadded:: 7.3
+PGP/MIME Signing and Encryption
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-    Global message encryption configuration was introduced in Symfony 7.3.
+.. versionadded:: 8.2
+
+    PGP/MIME signing and encryption were introduced in Symfony 8.2.
+
+.. warning::
+
+    The PGP/MIME classes are marked as ``@experimental``, so they might change
+    without prior notice in future Symfony versions.
+
+Use `PGP/MIME`_ instead of S/MIME when your recipients use OpenPGP keys rather
+than X.509 certificates. It doesn't need the OpenSSL PHP extension: it
+runs the ``gpg`` binary through the :doc:`Process component </components/process>`,
+so both must be available on the machine that sends the emails. All keys are
+passed as paths to ASCII armored key files.
+
+.. warning::
+
+    Only the body of the message is protected. Headers such as ``Subject``,
+    ``From`` and ``To`` are still sent in cleartext, as defined by PGP/MIME.
+    Don't put private information in the subject of encrypted emails.
+
+Use the :class:`Symfony\\Component\\Mime\\Crypto\\PgpSigner` and
+:class:`Symfony\\Component\\Mime\\Crypto\\PgpEncrypter` classes to sign and
+encrypt a message by yourself::
+
+    use Symfony\Component\Mime\Crypto\PgpEncrypter;
+    use Symfony\Component\Mime\Crypto\PgpSigner;
+    use Symfony\Component\Mime\Email;
+
+    $email = new Email()
+        ->from('hello@example.com')
+        ->to('alice@example.com')
+        // ...
+        ->html('...');
+
+    // the public key is optional; when given, it's attached to the message and
+    // included in the signed content (the secret key is always used to sign)
+    $secretKeyPath = '/path/to/secret-key.asc';
+    $publicKeyPath = '/path/to/public-key.asc';
+    $signer = new PgpSigner($secretKeyPath, $publicKeyPath, 'the-passphrase');
+    $signedEmail = $signer->sign($email);
+
+    // recipient keys are passed to encrypt() instead of the constructor, so you
+    // can reuse the same encrypter for messages sent to different recipients
+    $encrypter = new PgpEncrypter();
+    $encryptedEmail = $encrypter->encrypt($signedEmail, [
+        // key = recipient email address; value = path to their public key file
+        'alice@example.com' => '/path/to/alice.asc',
+    ]);
+
+    // now use the Mailer component to send this $encryptedEmail
+    // instead of the original email
+
+Both classes accept an array of options as their last argument. Use it to
+change the ``binary`` path of ``gpg`` and the ``timeout`` of the process (in
+seconds), the ``digest_algorithm`` used by the signer and the
+``cipher_algorithm`` used by the encrypter. The encrypter also accepts the
+``hide_recipients`` option explained below.
+
+Signing and Encrypting Messages Globally with PGP/MIME
+......................................................
+
+Instead of signing and encrypting each message by yourself, you can configure a
+global PGP/MIME signer and encrypter. Unlike the S/MIME signer, they don't apply
+to every message: add the ``X-Pgp-Sign`` and/or ``X-Pgp-Encrypt`` headers to
+the messages that you want to protect::
+
+    $email->getHeaders()->addTextHeader('X-Pgp-Sign', 'true');
+    $email->getHeaders()->addTextHeader('X-Pgp-Encrypt', 'true');
+
+Then, enable the ``pgp_signer`` and ``pgp_encrypter`` options and define where
+the public keys of the recipients come from:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/mailer.yaml
+        framework:
+            mailer:
+                pgp_signer:
+                    enabled: true
+                    secret_key: '%kernel.project_dir%/config/pgp/private.asc'
+                    passphrase: '%env(PGP_PASSPHRASE)%'
+                    # SHA224, SHA256, SHA384 or SHA512 (default)
+                    digest_algorithm: 'SHA512'
+                pgp_encrypter:
+                    enabled: true
+                    # define the public keys of the recipients explicitly...
+                    keys:
+                        'alice@example.com': '%kernel.project_dir%/config/pgp/alice.asc'
+                    # ...or get them from a service (you can't use both options)
+                    # repository: App\Pgp\PublicKeyRepository
+                    on_missing_key: 'fail'
+                    cipher_algorithm: 'AES256'
+
+    .. code-block:: php
+
+        // config/packages/mailer.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        // use App\Pgp\PublicKeyRepository;
+
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'pgp_signer' => [
+                        'enabled' => true,
+                        'secret_key' => '%kernel.project_dir%/config/pgp/private.asc',
+                        'passphrase' => env('PGP_PASSPHRASE'),
+                        // SHA224, SHA256, SHA384 or SHA512 (default)
+                        'digest_algorithm' => 'SHA512',
+                    ],
+                    'pgp_encrypter' => [
+                        'enabled' => true,
+                        // define the public keys of the recipients explicitly...
+                        'keys' => [
+                            'alice@example.com' => '%kernel.project_dir%/config/pgp/alice.asc',
+                        ],
+                        // ...or get them from a service (you can't use both options)
+                        // 'repository' => PublicKeyRepository::class,
+                        'on_missing_key' => 'fail',
+                        'cipher_algorithm' => 'AES256',
+                    ],
+                ],
+            ],
+        ]);
+
+The ``repository`` option is the ID of a service that implements
+:class:`Symfony\\Component\\Mailer\\EventListener\\PgpPublicKeyRepositoryInterface`.
+Its only method, ``findPublicKeyPathFor()``, returns the path to the public key
+of the given email address, or ``null`` when there's no key for it (it works like
+the S/MIME certificate repository shown in the previous section).
+
+Symfony removes both headers from the message before sending it. When you use
+both, the message is signed first and encrypted afterwards. This happens after
+rendering the contents of :ref:`templated emails <mailer-twig>` and before the
+message logger collects the message, so the profiler and the mailer test
+assertions only see the protected message.
+
+The ``on_missing_key`` option defines what to do when some recipient has no
+public key:
+
+``fail`` (default)
+    Throw an exception that lists all the recipients without a key.
+``encrypt``
+    Encrypt for the recipients that have a key. The others still receive the
+    message, but they can't read it.
+``skip``
+    Encrypt for the recipients that have a key and remove the others from the
+    envelope.
+
+The message is never sent unencrypted: if no recipient has a key, an exception
+is thrown in all modes. To override the configured mode for a single message,
+set the value of the ``X-Pgp-Encrypt`` header to ``fail``, ``encrypt`` or
+``skip``.
+
+.. note::
+
+    The ``skip`` mode removes recipients from the envelope, but the
+    ``framework.mailer.envelope.recipients`` option is applied afterwards and
+    overrides that list.
+
+By default, the message is only encrypted for its recipients. Enable the
+``encrypt_for_sender`` option to also encrypt it with the public key of the
+sender address (if any), so the sender can read the messages they sent. This
+option is disabled by default because it increases the number of people who can
+decrypt the message.
+
+The encrypted message also includes the key IDs of the recipients, except for
+the recipients listed in the ``Bcc`` header, which are always hidden so the
+message doesn't reveal the blind copy list. Enable the ``hide_recipients``
+option to hide the key IDs of all the recipients.
+
+.. note::
+
+    The global listeners run in this order: S/MIME or PGP/MIME signing, S/MIME
+    or PGP/MIME encryption (so the signature is encrypted too) and DKIM signing
+    (so it signs the message that is actually sent). Use their ``PRIORITY``
+    constants (e.g. ``SmimeEncryptedMessageListener::PRIORITY``) to run your own
+    ``MessageEvent`` listeners before or after them.
+
+    .. versionadded:: 8.2
+
+        The ``PRIORITY`` constants of the signing and encryption listeners, and
+        this execution order, were introduced in Symfony 8.2.
 
 .. _multiple-email-transports:
 
@@ -1840,38 +2270,21 @@ This can be configured by replacing the ``dsn`` configuration entry with a
                     main: '%env(MAILER_DSN)%'
                     alternative: '%env(MAILER_DSN_IMPORTANT)%'
 
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <!-- ... -->
-            <framework:config>
-                <framework:mailer>
-                    <framework:transport name="main">%env(MAILER_DSN)%</framework:transport>
-                    <framework:transport name="alternative">%env(MAILER_DSN_IMPORTANT)%</framework:transport>
-                </framework:mailer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
-        use Symfony\Config\FrameworkConfig;
-        use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->mailer()
-                ->transport('main', env('MAILER_DSN'))
-                ->transport('alternative', env('MAILER_DSN_IMPORTANT'))
-            ;
-        };
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'transports' => [
+                        'main' => env('MAILER_DSN'),
+                        'alternative' => env('MAILER_DSN_IMPORTANT'),
+                    ],
+                ],
+            ],
+        ]);
 
 By default, the first transport is used. The other transports can be selected by
 adding an ``X-Transport`` header (which Mailer will remove automatically from
@@ -1883,6 +2296,80 @@ the final email)::
     // ... or use the transport "alternative":
     $email->getHeaders()->addTextHeader('X-Transport', 'alternative');
     $mailer->send($email);
+
+.. _mailer-rate-limiting:
+
+Rate Limiting Email Transports
+------------------------------
+
+.. versionadded:: 8.2
+
+    The ``rate_limiter`` option of mailer transports was introduced in
+    Symfony 8.2.
+
+Email providers often limit how many messages you can send in a given period
+(e.g. 500 emails per hour on some shared hosting services). Instead of rate
+limiting all your emails at once, you can throttle each transport on its own
+by setting its ``rate_limiter`` option to the name of a
+:doc:`rate limiter </rate_limiter>`:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/mailer.yaml
+        framework:
+            mailer:
+                transports:
+                    main:
+                        dsn: '%env(MAILER_DSN)%'
+                        rate_limiter: main_mailer
+                    # transports without a rate_limiter are not throttled
+                    alternative: '%env(MAILER_DSN_IMPORTANT)%'
+
+            rate_limiter:
+                main_mailer:
+                    policy: 'fixed_window'
+                    limit: 500
+                    interval: '60 minutes'
+
+    .. code-block:: php
+
+        // config/packages/mailer.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'transports' => [
+                        'main' => [
+                            'dsn' => env('MAILER_DSN'),
+                            'rate_limiter' => 'main_mailer',
+                        ],
+                        // transports without a rate_limiter are not throttled
+                        'alternative' => env('MAILER_DSN_IMPORTANT'),
+                    ],
+                ],
+                'rate_limiter' => [
+                    'main_mailer' => [
+                        'policy' => 'fixed_window',
+                        'limit' => 500,
+                        'interval' => '60 minutes',
+                    ],
+                ],
+            ],
+        ]);
+
+This option is only available in the ``transports`` option (use it even if
+your application has a single transport) and it's ignored by the
+:ref:`failover and round-robin transports <mailer-high-availability>`.
+
+When the limit is reached, the transport throws a
+:class:`Symfony\\Component\\RateLimiter\\Exception\\RateLimitExceededException`
+instead of sending the email, so your application must handle it. If you send
+emails :ref:`asynchronously <mailer-sending-messages-async>`, Messenger catches
+that exception and retries the message when the rate limiter accepts new emails
+again.
 
 .. _mailer-sending-messages-async:
 
@@ -1912,41 +2399,25 @@ you have a transport called ``async``, you can route the message there:
                 routing:
                     'Symfony\Component\Mailer\Messenger\SendEmailMessage': async
 
-    .. code-block:: xml
-
-        <!-- config/packages/messenger.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:messenger>
-                    <framework:transport name="async">%env(MESSENGER_TRANSPORT_DSN)%</framework:transport>
-                    <framework:routing message-class="Symfony\Component\Mailer\Messenger\SendEmailMessage">
-                        <framework:sender service="async"/>
-                    </framework:routing>
-                </framework:messenger>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/messenger.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->messenger()
-                ->transport('async')->dsn(env('MESSENGER_TRANSPORT_DSN'));
+        use Symfony\Component\Mailer\Messenger\SendEmailMessage;
 
-            $framework->messenger()
-                ->routing('Symfony\Component\Mailer\Messenger\SendEmailMessage')
-                ->senders(['async']);
-        };
+        return App::config([
+            'framework' => [
+                'messenger' => [
+                    'transports' => [
+                        'async' => env('MESSENGER_TRANSPORT_DSN'),
+                    ],
+                    'routing' => [
+                        SendEmailMessage::class => 'async',
+                    ],
+                ],
+            ],
+        ]);
 
 Thanks to this, instead of being delivered immediately, messages will be sent
 to the transport to be handled later (see :ref:`messenger-worker`). Note that
@@ -1967,7 +2438,7 @@ render the email before calling ``$mailer->send($email)``::
 
     public function action(MailerInterface $mailer, BodyRendererInterface $bodyRenderer): void
     {
-        $email = (new TemplatedEmail())
+        $email = new TemplatedEmail()
             ->htmlTemplate($template)
             ->context($context)
         ;
@@ -1989,35 +2460,18 @@ disable asynchronous delivery.
             mailer:
                 message_bus: app.another_bus
 
-    .. code-block:: xml
-
-        <!-- config/packages/messenger.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:mailer
-                    message_bus="app.another_bus"
-                >
-                </framework:mailer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->mailer()
-                ->messageBus('app.another_bus');
-        };
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'message_bus' => 'app.another_bus',
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -2043,7 +2497,7 @@ Email messages created with either the ``Email`` or the low-level
 :ref:`Message <mailer-raw-messages>` classes can be serialized because they
 are simple data objects::
 
-    $email = (new Email())
+    $email = new Email()
         ->from('fabien@symfony.com')
         // ...
     ;
@@ -2063,6 +2517,8 @@ from their serialized contents::
 
     // later, recreate the original message to actually send it
     $message = new RawMessage(unserialize($serializedEmail));
+
+.. _mailer-tags-metadata:
 
 Adding Tags and Metadata to Emails
 ----------------------------------
@@ -2099,13 +2555,143 @@ The following transports currently support tags and metadata:
 
 The following transports only support tags:
 
+* MailerSend
 * MailPace
 * Resend
+
+.. versionadded:: 8.2
+
+    Tag support for ``MailerSend`` was introduced in Symfony 8.2.
 
 The following transports only support metadata:
 
 * Amazon SES (note that Amazon refers to this feature as "tags", but Symfony
   calls it "metadata" because it contains a key and a value)
+
+.. _mailer-tracking:
+
+Controlling Open and Click Tracking
+-----------------------------------
+
+.. versionadded:: 8.2
+
+    The ``TrackingHeader`` class and the ``framework.mailer.tracking`` option
+    were introduced in Symfony 8.2.
+
+Most third-party providers can track when an email is opened and when its links
+are clicked. This is usually a global setting of your provider account, but
+privacy laws may require you to let each user refuse it. Add a
+:class:`Symfony\\Component\\Mailer\\Header\\TrackingHeader` to control both
+kinds of tracking for a specific email, regardless of the provider. Its first
+argument controls open tracking and the second one, click tracking::
+
+    use Symfony\Component\Mailer\Header\TrackingHeader;
+
+    // disable both open and click tracking for this email
+    $email->getHeaders()->add(new TrackingHeader(false, false));
+
+    // enable click tracking and keep the provider default for open tracking
+    $email->getHeaders()->add(new TrackingHeader(null, true));
+
+Passing ``null`` keeps the setting of your provider account for that kind of
+tracking. The :ref:`supported transports <mailer-tracking-transports>` turn this
+header into the native option of their provider. Other transports send it as a
+regular ``X-Track: opens=false; clicks=false`` header, which has no effect.
+
+.. note::
+
+    A provider-specific header or setting defined explicitly in the email
+    always takes precedence over ``TrackingHeader``.
+
+Setting a Default for All Emails
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When tracking depends on user consent, the safest approach is to disable it for
+all emails and enable it only in the emails that need it. In Symfony
+applications, use the :ref:`framework.mailer.tracking <reference-mailer-tracking>`
+option. In other applications, register a
+:class:`Symfony\\Component\\Mailer\\EventListener\\MessageListener` that adds
+an ``X-Track`` header to all emails:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/mailer.yaml
+        framework:
+            mailer:
+                tracking:
+                    opens: false
+                    clicks: false
+
+    .. code-block:: php
+
+        // config/packages/mailer.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'mailer' => [
+                    'tracking' => [
+                        'opens' => false,
+                        'clicks' => false,
+                    ],
+                ],
+            ],
+        ]);
+
+    .. code-block:: php-standalone
+
+        use Symfony\Component\EventDispatcher\EventDispatcher;
+        use Symfony\Component\Mailer\EventListener\MessageListener;
+        use Symfony\Component\Mailer\Mailer;
+        use Symfony\Component\Mailer\Transport;
+        use Symfony\Component\Mime\Header\Headers;
+
+        $headers = new Headers()
+            ->addTextHeader('X-Track', 'opens=false; clicks=false');
+
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new MessageListener($headers));
+
+        // the transport dispatches the event, so it needs the dispatcher
+        $transport = Transport::fromDsn('...', $dispatcher);
+        $mailer = new Mailer($transport);
+
+A ``TrackingHeader`` added to an email always overrides this default.
+
+.. _mailer-tracking-transports:
+
+Supported Transports
+~~~~~~~~~~~~~~~~~~~~
+
+=============  ===  ====
+Transport      API  SMTP
+=============  ===  ====
+AhaSend        yes  yes
+Azure          yes  n/a
+Brevo          yes  no
+Infobip        yes  yes
+Mailchimp      yes  yes
+MailerSend     yes  no
+Mailgun        yes  yes
+Mailjet        yes  yes
+Postmark       yes  yes
+Sendgrid       yes  yes
+Zoho CPaaS     yes  yes
+=============  ===  ====
+
+Some providers behave differently:
+
+* **Azure** has a single toggle for both kinds of tracking: setting either flag
+  to ``false`` disables both;
+* **Brevo** doesn't disable tracking, it anonymizes the tracked events instead;
+* **Mailchimp** (Mandrill) over SMTP only accepts a list of tracking features
+  to enable, so a ``null`` flag is disabled when the other one is set explicitly.
+
+Resend and Mailtrap configure tracking per domain, Amazon SES via configuration
+sets (the ``X-SES-CONFIGURATION-SET`` header) and MailPace doesn't track emails,
+so the header has no effect on them.
 
 Draft Emails
 ------------
@@ -2132,7 +2718,7 @@ Here's an example of making one available to download::
         #[Route('/download-email')]
         public function __invoke(): Response
         {
-            $message = (new DraftEmail())
+            $message = new DraftEmail()
                 ->html($this->renderView(/* ... */))
                 ->addPart(/* ... */)
             ;
@@ -2325,33 +2911,20 @@ the mailer configuration file (e.g. in the ``dev`` or ``test`` environments):
                 mailer:
                     dsn: 'null://null'
 
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <!-- ... -->
-            <framework:config>
-                <framework:mailer dsn="null://null"/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->mailer()
-                ->dsn('null://null');
-        };
+        return App::config([
+            'when@dev' => [
+                'framework' => [
+                    'mailer' => [
+                        'dsn' => 'null://null',
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -2375,39 +2948,22 @@ a specific address, instead of the *real* address:
                     envelope:
                         recipients: ['youremail@example.com']
 
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <!-- ... -->
-            <framework:config>
-                <framework:mailer>
-                    <framework:envelope>
-                        <framework:recipient>youremail@example.com</framework:recipient>
-                    </framework:envelope>
-                </framework:mailer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->mailer()
-                ->envelope()
-                    ->recipients(['youremail@example.com'])
-            ;
-        };
+        return App::config([
+            'when@dev' => [
+                'framework' => [
+                    'mailer' => [
+                        'envelope' => [
+                            'recipients' => ['youremail@example.com'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Use the ``allowed_recipients`` option to define specific addresses that should
 still receive their original emails. These messages will also be sent to the
@@ -2428,55 +2984,31 @@ address(es) defined in ``recipients``, as with all other emails:
                             # you can also use regular expressions to define allowed recipients
                             - 'internal-.*@example.(com|fr)'
 
-    .. code-block:: xml
-
-        <!-- config/packages/mailer.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <!-- ... -->
-            <framework:config>
-                <framework:mailer>
-                    <framework:envelope>
-                        <framework:recipient>youremail@example.com</framework:recipient>
-                        <framework:allowed-recipient>internal@example.com</framework:allowed-recipient>
-                        <!-- you can also use regular expressions to define allowed recipients -->
-                        <framework:allowed-recipient>internal-.*@example.(com|fr)</framework:allowed-recipient>
-                    </framework:envelope>
-                </framework:mailer>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/mailer.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
-            $framework->mailer()
-                ->envelope()
-                    ->recipients(['youremail@example.com'])
-                    ->allowedRecipients([
-                        'internal@example.com',
-                        // you can also use regular expressions to define allowed recipients
-                        'internal-.*@example.(com|fr)',
-                    ])
-            ;
-        };
+        return App::config([
+            'when@dev' => [
+                'framework' => [
+                    'mailer' => [
+                        'envelope' => [
+                            'recipients' => ['youremail@example.com'],
+                            'allowed_recipients' => [
+                                'internal@example.com',
+                                // you can also use regular expressions to define allowed recipients
+                                'internal-.*@example.(com|fr)',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 With this configuration, all emails will be sent to ``youremail@example.com``.
 Additionally, emails sent to ``internal@example.com``, ``internal-monitoring@example.fr``,
 etc., will also be delivered to those addresses.
-
-.. versionadded:: 7.1
-
-    The ``allowed_recipients`` option was introduced in Symfony 7.1.
 
 Write a Functional Test
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -2509,18 +3041,30 @@ the :class:`Symfony\\Bundle\\FrameworkBundle\\Test\\MailerAssertionsTrait`::
         }
     }
 
-.. tip::
+The mailer assertions also see the emails sent during the previous requests of
+the same test, so you can follow a redirect before checking the emails::
 
-   If your controller returns a redirect response after sending the email, make
-   sure to have your client *not* follow redirects. The kernel is rebooted after
-   following the redirection and the message will be lost from the mailer event
-   handler.
+    // this request sends an email and returns a redirect response
+    $client->request('POST', '/contact', ['message' => 'Hello']);
+    $client->followRedirect();
+
+    // the email sent during the first request is still counted
+    self::assertEmailCount(1);
+
+If you check that a later request sends no email, take into account the emails
+sent by the previous requests of the test.
+
+.. versionadded:: 8.2
+
+    Seeing the emails sent during the previous requests was introduced in
+    Symfony 8.2.
 
 .. _`AhaSend`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/AhaSend/README.md
 .. _`Amazon SES`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Amazon/README.md
 .. _`Azure`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Azure/README.md
 .. _`App Password`: https://support.google.com/accounts/answer/185833
 .. _`Brevo`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Brevo/README.md
+.. _`Cloudflare`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Cloudflare/README.md
 .. _`default_socket_timeout`: https://www.php.net/manual/en/filesystem.configuration.php#ini.default-socket-timeout
 .. _`DKIM`: https://en.wikipedia.org/wiki/DomainKeys_Identified_Mail
 .. _`download the foundation-emails.css file`: https://github.com/foundation/foundation-emails/blob/develop/dist/foundation-emails.css
@@ -2534,6 +3078,7 @@ the :class:`Symfony\\Bundle\\FrameworkBundle\\Test\\MailerAssertionsTrait`::
 .. _`Mandrill`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Mailchimp/README.md
 .. _`Mailgun`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Mailgun/README.md
 .. _`Mailjet`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Mailjet/README.md
+.. _`MailKite`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/MailKite/README.md
 .. _`Mailpit`: https://github.com/axllent/mailpit
 .. _`MailCatcher`: https://mailcatcher.me/
 .. _`MailDev`: https://github.com/maildev/maildev
@@ -2547,12 +3092,18 @@ the :class:`Symfony\\Bundle\\FrameworkBundle\\Test\\MailerAssertionsTrait`::
 .. _`Postal`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Postal/README.md
 .. _`Postmark`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Postmark/README.md
 .. _`Mailtrap`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Mailtrap/README.md
+.. _`PufferPost`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/PufferPost/README.md
 .. _`Resend`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Resend/README.md
 .. _`RFC 3986`: https://www.ietf.org/rfc/rfc3986.txt
 .. _`S/MIME`: https://en.wikipedia.org/wiki/S/MIME
+.. _`PGP/MIME`: https://datatracker.ietf.org/doc/html/rfc3156
 .. _`Scaleway`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Scaleway/README.md
 .. _`SendGrid`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Sendgrid/README.md
 .. _`MJML`: https://github.com/mjmlio/mjml
 .. _`RFC 5546`: https://www.ietf.org/rfc/rfc5546.txt
 .. _`RFC 6047`: https://www.ietf.org/rfc/rfc6047.txt
 .. _`Sweego`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/Sweego/README.md
+.. _`TurboSMTP`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/TurboSmtp/README.md
+.. _`Zoho CPaaS`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Mailer/Bridge/ZohoCpaas/README.md
+.. _`RFC 5322`: https://www.ietf.org/rfc/rfc5322.txt
+.. _`RFC 6854`: https://www.ietf.org/rfc/rfc6854.txt

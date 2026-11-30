@@ -125,48 +125,32 @@ should review it:
                     custom_authenticators:
                         - App\Security\ApiKeyAuthenticator
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <custom-authenticator>App\Security\ApiKeyAuthenticator</custom-authenticator>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use App\Security\ApiKeyAuthenticator;
-        use Symfony\Config\SecurityConfig;
 
-        return static function (SecurityConfig $security): void {
-            $security->enableAuthenticatorManager(true);
-            // ....
-
-            $security->firewall('main')
-                ->customAuthenticators([ApiKeyAuthenticator::class])
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'custom_authenticators' => [
+                            ApiKeyAuthenticator::class,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. tip::
 
     You may want your authenticator to implement
     ``AuthenticationEntryPointInterface``. This defines the response sent
     to users to start authentication (e.g. when they visit a protected
-    page). Read more about it in :doc:`/security/entry_point`.
+    page). Read more about it in
+    :ref:`how to customize the entry point <security-entry-point>`.
 
 The ``authenticate()`` method is the most important method of the
 authenticator. Its job is to extract credentials (e.g. username &
@@ -219,6 +203,49 @@ can define what happens in these cases:
     :class:`Symfony\\Component\\Security\\Http\\Authenticator\\InteractiveAuthenticatorInterface`
     so that it dispatches an
     :class:`Symfony\\Component\\Security\\Http\\Event\\InteractiveLoginEvent`.
+
+.. _security-unsupported-reasons:
+
+Explaining Why an Authenticator Skipped a Request
+-------------------------------------------------
+
+When ``supports()`` returns ``false``, the **Security** panel of the
+:doc:`profiler </profiler>` shows that the authenticator skipped the request,
+but not why. To explain it, add one or more reasons to the
+:class:`Symfony\\Component\\Security\\Http\\Authenticator\\Debug\\UnsupportedReasons`
+object stored in a request attribute. The profiler displays them next to the
+authenticator::
+
+    // src/Security/ApiKeyAuthenticator.php
+    use Symfony\Component\HttpFoundation\Request;
+    use Symfony\Component\Security\Http\SecurityRequestAttributes;
+
+    public function supports(Request $request): ?bool
+    {
+        // this attribute is only set while the profiler is enabled and only
+        // during the supports() call; the rest of the time it's null
+        $reasons = $request->attributes->get(
+            SecurityRequestAttributes::UNSUPPORTED_REASONS
+        );
+
+        if (!$request->headers->has('auth-token')) {
+            // the nullsafe operator makes this call do nothing in production
+            $reasons?->add('the "auth-token" header is missing');
+
+            return false;
+        }
+
+        return true;
+    }
+
+These reasons are only a debugging aid, so don't use them in your application
+logic. The built-in authenticators also report their reasons (e.g.
+:class:`Symfony\\Component\\Security\\Http\\Authenticator\\FormLoginAuthenticator`
+tells when the request path doesn't match its ``check_path`` option).
+
+.. versionadded:: 8.2
+
+    The ``UnsupportedReasons`` class was introduced in Symfony 8.2.
 
 .. _security-passport:
 
@@ -295,10 +322,6 @@ lowercasing identifiers helps treat values like "john.doe", "John.Doe", or
 
 If needed, you can pass a normalizer as the third argument to ``UserBadge``.
 This callable receives the ``$userIdentifier`` and must return a string.
-
-.. versionadded:: 7.3
-
-    Support for user identifier normalizers was introduced in Symfony 7.3.
 
 The example below uses a normalizer that converts usernames to a normalized,
 ASCII-only, lowercase format::
@@ -390,6 +413,8 @@ tokens), you can use the
 :class:`Symfony\\Component\\Security\\Http\\Authenticator\\Passport\\SelfValidatingPassport`.
 This class only requires a ``UserBadge`` object and optionally `Passport Badges`_.
 
+.. _security-passport-badges:
+
 Passport Badges
 ---------------
 
@@ -417,6 +442,19 @@ the following badges are supported:
     Indicates that this user was pre-authenticated (i.e. before Symfony was
     initiated). This skips the
     :doc:`pre-authentication user checker </security/user_checkers>`.
+
+:class:`Symfony\\Component\\Security\\Http\\Authenticator\\Passport\\Badge\\AuthenticationMethodBadge`
+    Lists the authentication methods checked by the authenticator, using the
+    constants of :class:`Symfony\\Component\\Security\\Core\\Authentication\\AuthenticationMethod`
+    (e.g. ``AuthenticationMethod::ONE_TIME_PASSWORD``).
+    If the authenticator is interactive, these methods are stored in the token
+    and used to decide if users are
+    :ref:`recently authenticated <security-recent-authentication>`. Without
+    this badge, the method stored is ``AuthenticationMethod::UNSPECIFIED``.
+
+    .. versionadded:: 8.2
+
+        The ``AuthenticationMethodBadge`` was introduced in Symfony 8.2.
 
 .. note::
 

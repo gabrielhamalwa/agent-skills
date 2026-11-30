@@ -10,10 +10,6 @@ any tree-like content, such as organizational charts, product category trees, ta
     As an alternative, consider using the
     :ref:`SymfonyStyle <symfony-style-content>` to display a tree.
 
-.. versionadded:: 7.3
-
-    The ``TreeHelper`` class was introduced in Symfony 7.3.
-
 Rendering a Tree
 ----------------
 

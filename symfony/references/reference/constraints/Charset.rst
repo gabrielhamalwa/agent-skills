@@ -1,10 +1,6 @@
 Charset
 =======
 
-.. versionadded:: 7.1
-
-    The ``Charset`` constraint was introduced in Symfony 7.1.
-
 Validates that a string (or an object implementing the ``Stringable`` PHP interface)
 is encoded in a given charset.
 
@@ -42,7 +38,7 @@ class uses UTF-8, you could do the following:
             properties:
                 content:
                     - Charset:
-                        charset: 'UTF-8'
+                        encodings: 'UTF-8'
 
     .. code-block:: xml
 
@@ -55,7 +51,7 @@ class uses UTF-8, you could do the following:
             <class name="App\Entity\FileDTO">
                 <property name="content">
                     <constraint name="Charset">
-                        <option name="charset">UTF-8</option>
+                        <option name="encodings">UTF-8</option>
                     </constraint>
                 </property>
             </class>

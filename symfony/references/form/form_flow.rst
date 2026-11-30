@@ -1,10 +1,6 @@
 Multi-Step Forms
 ================
 
-.. versionadded:: 7.4
-
-    Multi-Step forms were introduced in Symfony 7.4.
-
 Symfony provides support for building multi-step forms via the ``FormFlow``
 system. A form flow splits a form into multiple steps while keeping a single
 form instance, shared data, validation groups, and navigation controls.
@@ -43,7 +39,7 @@ is rendered and processed.
 
 .. note::
 
-    :doc:`Validation groups </form/validation_groups>` are automatically scoped
+    :ref:`Validation groups <form-validation-groups>` are automatically scoped
     to the current step. By default, the active groups are ``['Default', '<current_step_name>']``,
     which allows you to define step-specific constraints on your data object.
 
@@ -138,6 +134,149 @@ Steps can be conditionally skipped using a callable::
 
 Skipped steps are not rendered and are ignored during navigation.
 
+.. _form-flow-nested-steps:
+
+Nested Steps
+~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    Support for nested steps was introduced in Symfony 8.2.
+
+Steps can define child steps, to build a hierarchy matching the composition of
+your model. Use the ``createStep()`` method of the builder to create a step, add
+its children to it and pass the result to ``addStep()``::
+
+    public function buildFormFlow(FormFlowBuilderInterface $builder, array $options): void
+    {
+        $builder
+            ->addStep(
+                $builder->createStep('flight', FlightType::class)
+                    ->addStep('outbound', OutboundFlightType::class)
+                    ->addStep('return', ReturnFlightType::class)
+            )
+            ->addStep('passengers', PassengersType::class)
+        ;
+
+        $builder->add('navigator', NavigatorFlowType::class);
+    }
+
+In this example, the ``flight`` step contains form fields of its own. When the
+user clicks the "Next" button, the flow goes through the ``outbound`` and
+``return`` steps before reaching the ``passengers`` step.
+
+Child steps are configured like the other ones. Navigation skips the whole
+branch of a skipped step, which is convenient to make a part of the flow depend
+on the data submitted in a previous step::
+
+    $builder->addStep(
+        $builder->createStep('flight', FlightType::class)
+            ->addStep(
+                $builder->createStep('return', ReturnFlightType::class)
+                    ->setSkip(fn (Booking $data) => !$data->isRoundTrip())
+                    ->addStep('return_seat', SeatType::class)
+            )
+    );
+
+.. warning::
+
+    Nesting steps only changes the structure and the navigation of the flow, not
+    the mapping of the data: the data of every step, whatever its depth, still
+    targets the object handled by the form flow type.
+
+.. _form-flow-grouping-steps:
+
+Grouping Steps
+~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``createStepGroup()`` method was introduced in Symfony 8.2.
+
+When a parent step only exists to give a structural meaning to its children and
+has no form of its own, create it with the ``createStepGroup()`` method::
+
+    public function buildFormFlow(FormFlowBuilderInterface $builder, array $options): void
+    {
+        $builder
+            ->addStep(
+                $builder->createStepGroup('flight')
+                    ->addStep('outbound', OutboundFlightType::class)
+                    ->addStep('return', ReturnFlightType::class)
+            )
+            ->addStep('passengers', PassengersType::class)
+        ;
+
+        // ...
+    }
+
+As group steps aren't actual form steps, they are never displayed as the current
+step: navigation traverses them to the closest child in the direction it
+moves (the first one when moving forward, the last one when moving backward).
+
+Validating the Data of Each Step
+--------------------------------
+
+Instead of using the :doc:`inherit_data </form/inherit_data_option>` option,
+the form type of a step can define its own ``data_class`` option. The step then
+maps its own object, stored in a property of the data object of the flow. When
+the user submits the step, the flow validates this object with the same
+validation groups as the data object of the flow.
+
+Don't add the :doc:`Valid </reference/constraints/Valid>` constraint to the
+properties that store these objects. A ``Valid`` constraint without the
+``groups`` option applies to all validation groups, so it would also cascade
+into the objects of the steps that the user hasn't reached yet. These objects
+are still empty, so their constraints would fail.
+
+Sometimes you need these ``Valid`` constraints anyway, because another part of
+the application validates the whole object at once (e.g. an API endpoint that
+:ref:`maps the request payload <controller-mapping-request-payload>` to the
+same class). In this case, restrict each ``Valid`` constraint to its step with
+the ``groups`` option and set its
+:ref:`restrictGroups <reference-constraint-valid-restrict-groups>` option to
+``false``::
+
+    // src/Model/ProposalDraft.php
+    namespace App\Model;
+
+    use Symfony\Component\Validator\Constraints as Assert;
+
+    class ProposalDraft
+    {
+        public string $currentStep = '';
+
+        // validated only on the "speaker" step, with the same groups as this
+        // object (e.g. "Default" and "speaker")
+        #[Assert\Valid(groups: ['speaker'], restrictGroups: false)]
+        public SpeakerData $speaker;
+
+        // validated only on the "talk" step
+        #[Assert\Valid(groups: ['talk'], restrictGroups: false)]
+        public TalkData $talk;
+    }
+
+To validate all the objects at once, the API endpoint must use the ``Default``
+group and the groups of all the steps::
+
+    use App\Model\ProposalDraft;
+    use Symfony\Component\HttpFoundation\Response;
+    use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+
+    // ...
+
+    public function submitProposal(
+        #[MapRequestPayload(validationGroups: ['Default', 'speaker', 'talk'])]
+        ProposalDraft $proposalDraft,
+    ): Response {
+        // ...
+    }
+
+.. versionadded:: 8.2
+
+    The ``restrictGroups`` option of the ``Valid`` constraint was introduced in
+    Symfony 8.2.
+
 Persisting Data Between Requests
 --------------------------------
 
@@ -179,6 +318,16 @@ finish buttons::
 
 Buttons are automatically shown or hidden depending on the current step.
 
+To also include a reset button, use the ``with_reset`` option::
+
+    $builder->add('navigator', NavigatorFlowType::class, [
+        'with_reset' => true,
+    ]);
+
+.. versionadded:: 8.1
+
+    The ``with_reset`` option was introduced in Symfony 8.1.
+
 Custom Navigation Buttons
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -204,11 +353,74 @@ When the ``finish`` button is clicked, the flow is marked as finished, the data
 storage is cleared (if ``auto_reset`` is enabled), and the cursor is reset to
 the first step. Use ``$form->isFinished()`` to check whether the flow has completed.
 
+.. _reference-forms-twig-form-flow:
+
 Rendering Navigation Information
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The form view exposes step metadata that can be used to build progress
-indicators or navigation menus:
+Symfony provides a set of ``form_flow_*()`` Twig functions to read the state of
+the flow inside templates. They are useful to build progress indicators, step
+lists and navigation menus. All of them take a ``FormView`` as their only argument:
+
+* ``form_flow_current_step()``, ``form_flow_first_step()``,
+  ``form_flow_last_step()``, ``form_flow_next_step()`` and
+  ``form_flow_previous_step()`` return a step name as a string;
+* ``form_flow_steps()`` returns the list of all step names;
+* ``form_flow_total_steps()`` returns the number of steps and
+  ``form_flow_step_index()`` the zero-based index of the current step;
+* ``form_flow_is_first_step()``, ``form_flow_is_last_step()``,
+  ``form_flow_can_move_back()`` and ``form_flow_can_move_next()`` return a boolean.
+
+The ``form_flow_next_step()`` and ``form_flow_previous_step()`` methods return
+``null`` on the last and first steps respectively. When the given form is not
+part of a flow, all functions return ``null``, except the ``is_*()`` and
+``can_*()`` ones, which return ``false``.
+
+The following example displays the current progress and the list of steps:
+
+.. code-block:: html+twig
+
+    <p>
+        Step {{ form_flow_step_index(form) + 1 }}
+        of {{ form_flow_total_steps(form) }}:
+        {{ form_flow_current_step(form) }}
+    </p>
+
+    <ol>
+        {% for step in form_flow_steps(form) %}
+            <li class="{{ step == form_flow_current_step(form) ? 'active' : '' }}">
+                {{ step }}
+            </li>
+        {% endfor %}
+    </ol>
+
+    {{ form_start(form) }}
+        {# this also renders the navigator buttons (previous, next, finish) #}
+        {{ form_widget(form) }}
+    {{ form_end(form) }}
+
+.. warning::
+
+    ``form_flow_steps()``, ``form_flow_total_steps()`` and
+    ``form_flow_step_index()`` work on the flattened list of all the steps of
+    the flow, which includes the :ref:`group steps <form-flow-grouping-steps>`
+    and the skipped ones. Use the ``visible_steps`` variable described below to
+    render the steps the user actually goes through.
+
+.. versionadded:: 8.1
+
+    The ``form_flow_*()`` Twig functions were introduced in Symfony 8.1.
+
+.. warning::
+
+    Don't use ``form_flow_can_move_back()`` and ``form_flow_can_move_next()`` to
+    render your own ``<button>`` elements. Symfony only detects clicks on the
+    buttons created by the flow button types (e.g. the ones added by the
+    navigator), so plain HTML buttons won't move the flow.
+
+Instead of ``form_flow_steps()``, which returns all the steps defined in the
+flow, use the ``visible_steps`` variable to exclude the steps skipped for the
+current data:
 
 .. code-block:: html+twig
 
@@ -220,17 +432,48 @@ indicators or navigation menus:
         {% endfor %}
     </ol>
 
-    {# current step index, zero-based #}
-    {{ form.vars.cursor }}
-
 Each step object exposes the following properties:
 
-* ``name``
-* ``index``
-* ``position``
-* ``is_current_step``
-* ``is_skipped``
-* ``can_be_skipped``
+* ``name``, the name of the step and ``level``, its depth in the flow (``0`` for
+  the steps defined at the root of the flow);
+* ``index``, the zero-based position of the step among its siblings and
+  ``position``, its one-based position among the non-skipped ones (``-1`` when
+  the step is skipped);
+* ``is_current_step``, ``is_before_current_step``, ``is_after_current_step`` and
+  ``has_current_step_descendant``, telling where the step stands relative to the
+  current one;
+* ``is_skipped`` and ``can_be_skipped``;
+* ``is_group``, whether the step is a :ref:`group step <form-flow-grouping-steps>`;
+* ``children`` and ``visible_children``, the child steps of the step, the latter
+  excluding the skipped ones.
+
+As ``visible_steps`` only contains the steps defined at the root of the flow,
+use ``visible_children`` to render the :ref:`nested steps <form-flow-nested-steps>`
+too. A group step is never the current step, so rely on
+``has_current_step_descendant`` to highlight the branch the user is in:
+
+.. code-block:: html+twig
+
+    {% macro steps(steps) %}
+        <ol>
+            {% for step in steps %}
+                <li class="{{ step.is_current_step or step.has_current_step_descendant ? 'active' : '' }}">
+                    {{ step.name }}
+                    {% if step.visible_children is not empty %}
+                        {{ _self.steps(step.visible_children) }}
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% endmacro %}
+
+    {{ _self.steps(form.vars.visible_steps) }}
+
+.. versionadded:: 8.2
+
+    The ``level``, ``is_before_current_step``, ``is_after_current_step``,
+    ``has_current_step_descendant``, ``is_group``, ``children`` and
+    ``visible_children`` properties were introduced in Symfony 8.2.
 
 Using Multi-Step Forms with Turbo
 ---------------------------------

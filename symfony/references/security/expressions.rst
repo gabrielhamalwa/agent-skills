@@ -105,11 +105,28 @@ Additionally, you have access to a number of functions inside the expression:
     Similar, but not equal to ``IS_AUTHENTICATED_REMEMBERED``, see below.
 ``is_fully_authenticated()``
     Equal to checking if the user has the ``IS_AUTHENTICATED_FULLY`` role.
+``is_recently_authenticated()`` and ``is_very_recently_authenticated()``
+    Equal to checking if the user has the ``IS_AUTHENTICATED_RECENTLY`` and
+    ``IS_AUTHENTICATED_VERY_RECENTLY`` attributes respectively (see
+    :ref:`security-recent-authentication`).
 ``is_granted()``
     Checks if the user has the given permission. Optionally accepts a
     second argument with the object on which permission is checked. It's
     equivalent to using the :ref:`isGranted() method <security-isgranted>`
     from the security service.
+``current_user()``
+    Returns the current user object, or ``null`` when nobody is authenticated.
+    Inside these expressions, it's equivalent to the ``user`` variable, but you
+    can also use it in :ref:`validation expressions <reference-constraint-expression-security-functions>`.
+
+.. versionadded:: 8.2
+
+    The ``current_user()`` function was introduced in Symfony 8.2.
+
+.. versionadded:: 8.2
+
+    The ``is_recently_authenticated()`` and ``is_very_recently_authenticated()``
+    functions were introduced in Symfony 8.2.
 
 .. sidebar:: ``is_remember_me()`` is different from checking ``IS_AUTHENTICATED_REMEMBERED``
 
@@ -193,13 +210,34 @@ You can also use the current request as the subject::
         // ...
     }
 
-Inside the subject's expression, you have access to two variables:
+Inside the subject's expression, you have access to these variables:
 
 ``request``
     The :ref:`Symfony Request <component-http-foundation-request>` object that
     represents the current request.
 ``args``
     An array of controller arguments that are passed to the controller.
+``this``
+    The controller instance, allowing access to its properties and methods::
+
+        use Symfony\Component\ExpressionLanguage\Expression;
+        use Symfony\Component\HttpFoundation\Response;
+        use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+        class PostController
+        {
+            public string $defaultCategory = 'blog';
+
+            #[IsGranted('CATEGORY_ACCESS', subject: new Expression('this.defaultCategory'))]
+            public function index(): Response
+            {
+                // ...
+            }
+        }
+
+    .. versionadded:: 8.1
+
+        The ``this`` variable was introduced in Symfony 8.1.
 
 In addition to expressions, the ``#[IsGranted]`` attribute also accepts
 closures that return a boolean value. The subject can also be a closure that
@@ -227,11 +265,6 @@ returns an array of values that will be injected into the closure::
             // ...
         }
     }
-
-.. versionadded:: 7.3
-
-    The support for closures in the ``#[IsGranted]`` attribute was introduced
-    in Symfony 7.3 and requires PHP 8.5.
 
 Learn more
 ----------

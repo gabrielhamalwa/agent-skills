@@ -39,6 +39,7 @@ String Constraints
 * :doc:`UserPassword </reference/constraints/UserPassword>`
 * :doc:`Uuid </reference/constraints/Uuid>`
 * :doc:`WordCount </reference/constraints/WordCount>`
+* :doc:`Xml </reference/constraints/Xml>`
 * :doc:`Yaml </reference/constraints/Yaml>`
 
 Comparison Constraints
@@ -86,6 +87,7 @@ Choice Constraints
 File Constraints
 ~~~~~~~~~~~~~~~~
 
+* :doc:`Audio </reference/constraints/Audio>`
 * :doc:`File </reference/constraints/File>`
 * :doc:`Image </reference/constraints/Image>`
 * :doc:`Video </reference/constraints/Video>`
@@ -109,6 +111,7 @@ Doctrine Constraints
 
 * :doc:`DisableAutoMapping </reference/constraints/DisableAutoMapping>`
 * :doc:`EnableAutoMapping </reference/constraints/EnableAutoMapping>`
+* :doc:`EntityExists </reference/constraints/EntityExists>`
 * :doc:`UniqueEntity </reference/constraints/UniqueEntity>`
 
 Other Constraints

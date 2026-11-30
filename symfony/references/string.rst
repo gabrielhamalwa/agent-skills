@@ -54,7 +54,7 @@ their arguments and then use the object-oriented API to work with those strings:
 
     use Symfony\Component\String\UnicodeString;
 
-    $text = (new UnicodeString('This is a déjà-vu situation.'))
+    $text = new UnicodeString('This is a déjà-vu situation.')
         ->trimEnd('.')
         ->replace('déjà-vu', 'jamais-vu')
         ->append('!');
@@ -138,13 +138,13 @@ Methods to Transform String Objects
 Each string object can be transformed into the other two types of objects::
 
     $foo = ByteString::fromRandom(12)->toCodePointString();
-    $foo = (new CodePointString('hello'))->toUnicodeString();
+    $foo = new CodePointString('hello')->toUnicodeString();
     $foo = UnicodeString::fromCodePoints(0x68, 0x65, 0x6C, 0x6C, 0x6F)->toByteString();
 
     // the optional $toEncoding argument defines the encoding of the target string
-    $foo = (new CodePointString('hello'))->toByteString('Windows-1252');
+    $foo = new CodePointString('hello')->toByteString('Windows-1252');
     // the optional $fromEncoding argument defines the encoding of the original string
-    $foo = (new ByteString('さよなら'))->toCodePointString('ISO-2022-JP');
+    $foo = new ByteString('さよなら')->toCodePointString('ISO-2022-JP');
 
 If the conversion is not possible for any reason, you'll get an
 :class:`Symfony\\Component\\String\\Exception\\InvalidArgumentException`.
@@ -169,17 +169,17 @@ characters::
 
     // returns the number of graphemes, code points or bytes of the given string
     $word = 'नमस्ते';
-    (new ByteString($word))->length();      // 18 (bytes)
-    (new CodePointString($word))->length(); // 6 (code points)
-    (new UnicodeString($word))->length();   // 4 (graphemes)
+    new ByteString($word)->length();      // 18 (bytes)
+    new CodePointString($word)->length(); // 6 (code points)
+    new UnicodeString($word)->length();   // 4 (graphemes)
 
     // some symbols require double the width of others to represent them when using
     // a monospaced font (e.g. in a console). This method returns the total width
     // needed to represent the entire word
     $word = 'नमस्ते';
-    (new ByteString($word))->width();      // 18
-    (new CodePointString($word))->width(); // 4
-    (new UnicodeString($word))->width();   // 4
+    new ByteString($word)->width();      // 18
+    new CodePointString($word)->width(); // 4
+    new UnicodeString($word)->width();   // 4
     // if the text contains multiple lines, it returns the max width of all lines
     $text = "<<<END
     This is a
@@ -239,18 +239,36 @@ another case::
     // other cases can be achieved by chaining methods, e.g.:
     u('Foo: Bar-baz.')->camel()->upper(); // 'FOOBARBAZ'
 
-.. versionadded:: 7.1
+The case conversion methods accept an optional regular expression to convert only
+the parts of the string that it matches. The argument comes last, so it is passed
+after ``$allWords`` for ``title()`` and after ``$locale`` for the ``locale*()``
+methods::
 
-    The ``localeLower()``, ``localeUpper()`` and ``localeTitle()`` methods were
-    introduced in Symfony 7.1.
+    // converts the first character only
+    u('HELLO WORLD')->lower('/^./'); // 'hELLO WORLD'
+    u('hello world')->upper('/^./'); // 'Hello world'
 
-.. versionadded:: 7.2
+    // converts the first word only
+    u('hello world')->upper('/^\w+/'); // 'HELLO world'
 
-    The ``kebab()`` method was introduced in Symfony 7.2.
+    // converts the first character of every word
+    u('hello world')->title(false, '/\b./'); // 'Hello World'
 
-.. versionadded:: 7.3
+    // the locale variants take the pattern after the locale
+    u('istanbul')->localeUpper('en', '/^./'); // 'Istanbul'
+    u('istanbul')->localeUpper('tr', '/^./'); // 'İstanbul'
 
-    The ``pascal()`` method was introduced in Symfony 7.3.
+    // the string is left untouched when the pattern matches nothing
+    u('hello world')->upper('/^\d/'); // 'hello world'
+
+When a pattern is given to ``title()``, the ``$allWords`` argument is ignored:
+the pattern alone decides which parts are converted. An invalid pattern throws an
+:class:`Symfony\\Component\\String\\Exception\\InvalidArgumentException`.
+
+.. versionadded:: 8.2
+
+    The ``$regexp`` argument of the case conversion methods was introduced in
+    Symfony 8.2.
 
 The methods of all string classes are case-sensitive by default. You can perform
 case-insensitive operations with the ``ignoreCase()`` method::
@@ -418,10 +436,6 @@ These methods merge, break, shorten and reverse the contents of the string::
     u('Lorem ipsum dolor sit amet')->truncate(8, cut: TruncateMode::WordBefore); // 'Lorem'
     // returns up to the last complete word that fits in the given length, surpassing it if needed
     u('Lorem ipsum dolor sit amet')->truncate(8, cut: TruncateMode::WordAfter);   // 'Lorem ipsum'
-
-.. versionadded:: 7.2
-
-    The ``TruncateMode`` parameter for truncate function was introduced in Symfony 7.2.
 
     // breaks the string into lines of the given length
     u('Lorem Ipsum')->wordwrap(4);                  // 'Lorem\nIpsum'
@@ -679,10 +693,6 @@ Symfony also provides inflectors for other languages::
     $inflector = new SpanishInflector();
     $result = $inflector->singularize('aviones'); // ['avión']
     $result = $inflector->pluralize('miércoles'); // ['miércoles']
-
-.. versionadded:: 7.2
-
-    The ``SpanishInflector`` class was introduced in Symfony 7.2.
 
 .. note::
 

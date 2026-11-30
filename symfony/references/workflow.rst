@@ -46,6 +46,37 @@ follows:
 
 .. configuration-block::
 
+    .. code-block:: php-attributes
+
+        // src/Workflow/BlogPublishingWorkflow.php
+        namespace App\Workflow;
+
+        use App\Entity\BlogPost;
+        use Symfony\Component\Workflow\Attribute\AsWorkflow;
+        use Symfony\Component\Workflow\Attribute\Transition;
+        use Symfony\Component\Workflow\WorkflowType;
+
+        // the name of the workflow is derived from the class: "blog_publishing"
+        #[AsWorkflow(
+            type: WorkflowType::Workflow, // or WorkflowType::StateMachine (default)
+            supports: BlogPost::class,
+            initialMarking: 'draft',
+            markingProperty: 'currentPlace',
+            auditTrail: true,
+        )]
+        class BlogPublishingWorkflow
+        {
+            // the places are inferred from the transitions
+            #[Transition(from: 'draft', to: 'reviewed')]
+            public const TO_REVIEW = 'to_review';
+
+            #[Transition(from: 'reviewed', to: 'published')]
+            public const PUBLISH = 'publish';
+
+            #[Transition(from: 'reviewed', to: 'rejected')]
+            public const REJECT = 'reject';
+        }
+
     .. code-block:: yaml
 
         # config/packages/workflow.yaml
@@ -77,89 +108,51 @@ follows:
                             from: reviewed
                             to:   rejected
 
-    .. code-block:: xml
-
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-            https://symfony.com/schema/dic/services/services-1.0.xsd
-            http://symfony.com/schema/dic/symfony
-            https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <!-- or type="state_machine" -->
-                <framework:workflow name="blog_publishing" type="workflow">
-                    <framework:audit-trail enabled="true"/>
-                    <framework:marking-store type="single_state">
-                        <framework:argument>currentPlace</framework:argument>
-                    </framework:marking-store>
-                    <framework:support>App\Entity\BlogPost</framework:support>
-                    <framework:initial-marking>draft</framework:initial-marking>
-
-                    <!-- defining places manually is optional -->
-                    <framework:place>draft</framework:place>
-                    <framework:place>reviewed</framework:place>
-                    <framework:place>rejected</framework:place>
-                    <framework:place>published</framework:place>
-
-                    <framework:transition name="to_review">
-                        <framework:from>draft</framework:from>
-                        <framework:to>reviewed</framework:to>
-                    </framework:transition>
-                    <framework:transition name="publish">
-                        <framework:from>reviewed</framework:from>
-                        <framework:to>published</framework:to>
-                    </framework:transition>
-                    <framework:transition name="reject">
-                        <framework:from>reviewed</framework:from>
-                        <framework:to>rejected</framework:to>
-                    </framework:transition>
-                </framework:workflow>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/workflow.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use App\Entity\BlogPost;
-        use Symfony\Config\FrameworkConfig;
 
-        return static function (FrameworkConfig $framework): void {
-            $blogPublishing = $framework->workflows()->workflow('blog_publishing');
-            $blogPublishing
-                ->type('workflow') // or 'state_machine'
-                ->supports([BlogPost::class])
-                ->initialMarking(['draft']);
-
-            $blogPublishing->auditTrail()->enabled(true);
-            $blogPublishing->markingStore()
-                ->type('method')
-                ->property('currentPlace');
-
-            // defining places manually is optional
-            $blogPublishing->place()->name('draft');
-            $blogPublishing->place()->name('reviewed');
-            $blogPublishing->place()->name('rejected');
-            $blogPublishing->place()->name('published');
-
-            $blogPublishing->transition()
-                ->name('to_review')
-                    ->from('draft')
-                    ->to('reviewed');
-
-            $blogPublishing->transition()
-                ->name('publish')
-                    ->from('reviewed')
-                    ->to('published');
-
-            $blogPublishing->transition()
-                ->name('reject')
-                    ->from('reviewed')
-                    ->to('rejected');
-        };
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'blog_publishing' => [
+                        'type' => 'workflow', // or 'state_machine'
+                        'audit_trail' => [
+                            'enabled' => true,
+                        ],
+                        'marking_store' => [
+                            'type' => 'method',
+                            'property' => 'currentPlace',
+                        ],
+                        'supports' => [BlogPost::class],
+                        'initial_marking' => 'draft',
+                        'places' => [
+                            'draft',
+                            'reviewed',
+                            'rejected',
+                            'published',
+                        ],
+                        'transitions' => [
+                            'to_review' => [
+                                'from' => 'draft',
+                                'to' => 'reviewed',
+                            ],
+                            'publish' => [
+                                'from' => 'reviewed',
+                                'to' => 'published',
+                            ],
+                            'reject' => [
+                                'from' => 'reviewed',
+                                'to' => 'rejected',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -203,11 +196,6 @@ follows:
     You can omit the ``places`` option if your transitions define all the places
     that are used in the workflow. Symfony will automatically extract the places
     from the transitions.
-
-    .. versionadded:: 7.1
-
-        The support for omitting the ``places`` option was introduced in
-        Symfony 7.1.
 
 The configured property will be used via its implemented getter/setter methods by the marking store::
 
@@ -355,6 +343,130 @@ method::
     // initiate workflow
     $workflow->getMarking($post);
 
+.. _workflow-attributes:
+
+Defining Workflows with PHP Attributes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``#[AsWorkflow]``, ``#[Transition]`` and ``#[Place]`` attributes and the
+    ``WorkflowTrait`` were introduced in Symfony 8.2.
+
+The ``#[AsWorkflow]`` attribute defines a workflow in a PHP class, so your code
+can reference transitions with constants instead of strings. The class is a
+regular service, so it must be stored in a directory loaded by your service
+configuration (such as ``src/``). The attribute arguments are the options of
+the workflow configuration (``supports``, ``initialMarking``, ``metadata``,
+etc.). The workflow name is derived from the class name (e.g.
+``BlogPublishingWorkflow`` becomes ``blog_publishing``) unless you set the
+``name`` argument.
+
+Each ``#[Transition]`` attribute is applied to a constant whose value is the
+name of the transition. Symfony infers the places from the transitions. Use the
+``#[Place]`` attribute to define a place that no transition uses or to add a
+description and metadata to a place::
+
+    // src/Workflow/BlogPublishingWorkflow.php
+    namespace App\Workflow;
+
+    use App\Entity\BlogPost;
+    use Symfony\Component\Workflow\Attribute\AsWorkflow;
+    use Symfony\Component\Workflow\Attribute\Place;
+    use Symfony\Component\Workflow\Attribute\Transition;
+
+    #[AsWorkflow(supports: BlogPost::class, markingProperty: 'currentPlace')]
+    class BlogPublishingWorkflow
+    {
+        #[Place('The post was reviewed and waits for publication')]
+        public const REVIEWED = 'reviewed';
+
+        #[Transition(from: 'draft', to: self::REVIEWED)]
+        public const TO_REVIEW = 'to_review';
+
+        // a transition of a state machine has one input and one output place:
+        // repeat the attribute to define several transitions with the same name
+        #[Transition(from: self::REVIEWED, to: 'published')]
+        #[Transition(from: 'rejected', to: 'published')]
+        public const PUBLISH = 'publish';
+    }
+
+The ``description`` argument of the ``#[AsWorkflow]``, ``#[Place]`` and
+``#[Transition]`` attributes sets the ``description`` key of their
+:ref:`metadata <workflow_storing-metadata>`, which the Workflow panel of the
+profiler displays. The ``#[Transition]`` attribute also accepts the ``guard``
+and ``metadata`` options of transitions.
+
+In a workflow (``type: WorkflowType::Workflow``), the ``from`` and ``to``
+arguments accept an array of places: the transition consumes or produces all
+of them. Use :class:`Symfony\\Component\\Workflow\\Arc` objects in those arrays
+to define :ref:`weighted transitions <workflow-weighted-transitions>`.
+
+The ``from``, ``to`` and ``initialMarking`` arguments also accept cases of
+string-backed enums. Use the ``#[Place]`` attribute on the enum cases to define
+the description and metadata of the places::
+
+    // src/Enumeration/BlogPostStatus.php
+    namespace App\Enumeration;
+
+    use Symfony\Component\Workflow\Attribute\Place;
+
+    enum BlogPostStatus: string
+    {
+        #[Place('The post was reviewed and waits for publication')]
+        case Reviewed = 'reviewed';
+        case Published = 'published';
+        // ...
+    }
+
+Set the ``places`` argument to the enum class to make each of its cases a place.
+Then, transitions can't use places that aren't cases of that enum::
+
+    // src/Workflow/BlogPublishingWorkflow.php
+    namespace App\Workflow;
+
+    use App\Entity\BlogPost;
+    use App\Enumeration\BlogPostStatus;
+    use Symfony\Component\Workflow\Attribute\AsWorkflow;
+    use Symfony\Component\Workflow\Attribute\Transition;
+
+    #[AsWorkflow(
+        supports: BlogPost::class,
+        markingProperty: 'status',
+        places: BlogPostStatus::class,
+    )]
+    class BlogPublishingWorkflow
+    {
+        #[Transition(from: BlogPostStatus::Reviewed, to: BlogPostStatus::Published)]
+        public const PUBLISH = 'publish';
+
+        // ...
+    }
+
+By default, the initial marking is the first case of the ``places`` enum or,
+if that argument is not set, the first input place of the first transition.
+Set the ``initial`` argument of ``#[Place]`` to choose the initial places
+without depending on this order. It works on both constants and enum cases::
+
+    // src/Enumeration/BlogPostStatus.php
+    namespace App\Enumeration;
+
+    use Symfony\Component\Workflow\Attribute\Place;
+
+    enum BlogPostStatus: string
+    {
+        // new posts start here, unless #[AsWorkflow] sets initialMarking
+        #[Place(initial: true)]
+        case Draft = 'draft';
+        // ...
+    }
+
+.. note::
+
+    If you don't set the ``supports`` or ``supportStrategy`` argument, the
+    workflow isn't added to the registry. You can inject it in your services,
+    but you can't use it in the :ref:`Twig functions <workflow-usage-in-twig>`.
+
 .. _using-enums-as-workflow-places:
 
 Using Enums in Workflows
@@ -363,13 +475,8 @@ Using Enums in Workflows
 Using Enums in Workflow Definitions
 ...................................
 
-When using a state machine, you can use PHP backed enums as places in your workflows:
-
-.. versionadded:: 7.4
-
-    The support for PHP backed enums as workflow places was introduced with Symfony 7.4.
-
-First, define your enum with backed values::
+When using a state machine, you can use PHP backed enums as places in your
+workflows. First, define your enum with backed values::
 
     // src/Enumeration/BlogPostStatus.php
     namespace App\Enumeration;
@@ -412,78 +519,44 @@ and transitions:
                             from: !php/enum App\Enumeration\BlogPostStatus::Reviewed
                             to:   !php/enum App\Enumeration\BlogPostStatus::Rejected
 
-    .. code-block:: xml
-
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-            https://symfony.com/schema/dic/services/services-1.0.xsd
-            http://symfony.com/schema/dic/symfony
-            https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <!-- or type="state_machine" -->
-                <framework:workflow name="blog_publishing" type="workflow" places="App\Enumeration\BlogPostStatus::*">
-                    <framework:marking-store type="single_state">
-                        <framework:argument>status</framework:argument>
-                    </framework:marking-store>
-                    <framework:support>App\Entity\BlogPost</framework:support>
-                    <framework:initial-marking>draft</framework:initial-marking>
-
-                    <framework:transition name="to_review">
-                        <framework:from>draft</framework:from>
-                        <framework:to>reviewed</framework:to>
-                    </framework:transition>
-                    <framework:transition name="publish">
-                        <framework:from>reviewed</framework:from>
-                        <framework:to>published</framework:to>
-                    </framework:transition>
-                    <framework:transition name="reject">
-                        <framework:from>reviewed</framework:from>
-                        <framework:to>rejected</framework:to>
-                    </framework:transition>
-                </framework:workflow>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/workflow.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use App\Entity\BlogPost;
         use App\Enumeration\BlogPostStatus;
-        use Symfony\Config\FrameworkConfig;
 
-        return static function (FrameworkConfig $framework): void {
-            $blogPublishing = $framework->workflows()->workflows('blog_publishing');
-            $blogPublishing
-                ->type('workflow')
-                ->supports([BlogPost::class])
-                ->initialMarking([BlogPostStatus::Draft]);
-
-            $blogPublishing->markingStore()
-                ->type('method')
-                ->property('status');
-
-            $blogPublishing->places(BlogPostStatus::cases());
-
-            $blogPublishing->transition()
-                ->name('to_review')
-                    ->from(BlogPostStatus::Draft)
-                    ->to([BlogPostStatus::Reviewed]);
-
-            $blogPublishing->transition()
-                ->name('publish')
-                    ->from([BlogPostStatus::Reviewed])
-                    ->to([BlogPostStatus::Published]);
-
-            $blogPublishing->transition()
-                ->name('reject')
-                    ->from([BlogPostStatus::Reviewed])
-                    ->to([BlogPostStatus::Rejected]);
-        };
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'blog_publishing' => [
+                        'type' => 'workflow',
+                        'marking_store' => [
+                            'type' => 'method',
+                            'property' => 'status',
+                        ],
+                        'supports' => [BlogPost::class],
+                        'initial_marking' => BlogPostStatus::Draft,
+                        'places' => BlogPostStatus::cases(),
+                        'transitions' => [
+                            'to_review' => [
+                                'from' => BlogPostStatus::Draft,
+                                'to' => BlogPostStatus::Reviewed,
+                            ],
+                            'publish' => [
+                                'from' => BlogPostStatus::Reviewed,
+                                'to' => BlogPostStatus::Published,
+                            ],
+                            'reject' => [
+                                'from' => BlogPostStatus::Reviewed,
+                                'to' => BlogPostStatus::Rejected,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 The component will now automatically cast the enum to its backing value
 when needed and vice versa when working with your objects::
@@ -526,47 +599,25 @@ when needed and vice versa when working with your objects::
 
                         # ...
 
-        .. code-block:: xml
-
-            <!-- config/packages/workflow.xml -->
-            <?xml version="1.0" encoding="UTF-8" ?>
-            <container xmlns="http://symfony.com/schema/dic/services"
-                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                xmlns:framework="http://symfony.com/schema/dic/symfony"
-                xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-                <framework:config>
-                    <framework:workflow name="my_workflow_name" type="..."
-                        <!-- with constants: -->
-                        places="App\Workflow\MyWorkflow::PLACE_*"
-                        <!-- with enums:  -->
-                        places="App\Enumeration\BlogPostStatus::*">
-                        <!-- ... -->
-                    </framework:workflow>
-                </framework:config>
-            </container>
-
         .. code-block:: php
 
             // config/packages/workflow.php
-            use App\Entity\BlogPost;
+            namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
             use App\Enumeration\BlogPostStatus;
-            use Symfony\Config\FrameworkConfig;
 
-            return static function (FrameworkConfig $framework): void {
-                $blogPublishing = $framework->workflows()->workflows('my_workflow_name');
-
-                // with constants:
-                $blogPublishing->places('App\Workflow\MyWorkflow::PLACE_*');
-
-                // with enums:
-                $blogPublishing->places(BlogPostStatus::cases());
-
-                // ...
-            };
+            return App::config([
+                'framework' => [
+                    'workflows' => [
+                        'my_workflow_name' => [
+                            // with constants:
+                            'places' => 'App\Workflow\MyWorkflow::PLACE_*',
+                            // with enums:
+                            'places' => BlogPostStatus::cases(),
+                        ],
+                    ],
+                ],
+            ]);
 
 Using Enums in Marking Stores
 .............................
@@ -603,16 +654,10 @@ convert between the enum and its backing value::
         }
     }
 
-.. versionadded:: 7.4
-
-    Support for ``BackedEnum`` in ``MethodMarkingStore`` was introduced in Symfony 7.4.
+.. _workflow-weighted-transitions:
 
 Using Weighted Transitions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. versionadded:: 7.4
-
-    Support for weighted transitions was introduced in Symfony 7.4.
 
 A key feature of workflows (as opposed to state machines) is that an object can
 be in multiple places at the same time. For example, when building a product, you
@@ -675,58 +720,6 @@ and track the process with a stopwatch. You can use weighted transitions to mode
                                 - top_created  # weight defaults to 1
                                 - stopwatch_running
                             to: finished
-
-    .. code-block:: xml
-
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-            https://symfony.com/schema/dic/services/services-1.0.xsd
-            http://symfony.com/schema/dic/symfony
-            https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:workflow name="make_table" type="workflow">
-                    <framework:marking-store type="method">
-                        <framework:argument>marking</framework:argument>
-                    </framework:marking-store>
-                    <framework:support>App\Entity\TableProject</framework:support>
-                    <framework:initial-marking>init</framework:initial-marking>
-
-                    <framework:place>init</framework:place>
-                    <framework:place>prepare_leg</framework:place>
-                    <framework:place>prepare_top</framework:place>
-                    <framework:place>stopwatch_running</framework:place>
-                    <framework:place>leg_created</framework:place>
-                    <framework:place>top_created</framework:place>
-                    <framework:place>finished</framework:place>
-
-                    <framework:transition name="start">
-                        <framework:from>init</framework:from>
-                        <framework:to weight="4">prepare_leg</framework:to>
-                        <framework:to weight="1">prepare_top</framework:to>
-                        <framework:to weight="1">stopwatch_running</framework:to>
-                    </framework:transition>
-                    <framework:transition name="build_leg">
-                        <framework:from>prepare_leg</framework:from>
-                        <framework:to>leg_created</framework:to>
-                    </framework:transition>
-                    <framework:transition name="build_top">
-                        <framework:from>prepare_top</framework:from>
-                        <framework:to>top_created</framework:to>
-                    </framework:transition>
-                    <framework:transition name="join">
-                        <framework:from weight="4">leg_created</framework:from>
-                        <framework:from>top_created</framework:from>
-                        <framework:from>stopwatch_running</framework:from>
-                        <framework:to>finished</framework:to>
-                    </framework:transition>
-                </framework:workflow>
-            </framework:config>
-        </container>
 
     .. code-block:: php
 
@@ -884,47 +877,13 @@ if you are using Doctrine, the matching column definition should use the type ``
 Accessing the Workflow in a Class
 ---------------------------------
 
-Symfony creates a service for each workflow you define. You have two ways of
-injecting each workflow into any service or controller:
-
-**(1) Use a specific argument name**
-
-Type-hint your constructor/method argument with ``WorkflowInterface`` and name the
-argument using this pattern: "workflow name in camelCase" + ``Workflow`` suffix.
-If it is a state machine type, use the ``StateMachine`` suffix.
+Symfony creates a service for each workflow you define. Use the ``#[Target]``
+attribute to inject a specific workflow in any service or controller. Symfony
+creates a target with the same name as each workflow.
 
 For example, to inject the ``blog_publishing`` workflow defined earlier::
 
     use App\Entity\BlogPost;
-    use Symfony\Component\Workflow\WorkflowInterface;
-
-    class MyClass
-    {
-        public function __construct(
-            private WorkflowInterface $blogPublishingWorkflow,
-        ) {
-        }
-
-        public function toReview(BlogPost $post): void
-        {
-            try {
-                // update the currentState on the post
-                $this->blogPublishingWorkflow->apply($post, 'to_review');
-            } catch (LogicException $exception) {
-                // ...
-            }
-            // ...
-        }
-    }
-
-**(2) Use the ``#[Target]`` attribute**
-
-When :ref:`working with multiple implementations of the same type <autowiring-multiple-implementations-same-type>`,
-the ``#[Target]`` attribute helps you select which one to inject. Symfony creates
-a target with the same name as each workflow.
-
-For example, to select the ``blog_publishing`` workflow defined earlier::
-
     use Symfony\Component\DependencyInjection\Attribute\Target;
     use Symfony\Component\Workflow\WorkflowInterface;
 
@@ -935,17 +894,85 @@ For example, to select the ``blog_publishing`` workflow defined earlier::
         ) {
         }
 
-        // ...
+        public function toReview(BlogPost $post): void
+        {
+            try {
+                // update the currentState on the post
+                $this->workflow->apply($post, 'to_review');
+            } catch (LogicException $exception) {
+                // ...
+            }
+            // ...
+        }
     }
+
+.. tip::
+
+    If it is a state machine type, use the state machine name as the target
+    (e.g. ``#[Target('my_state_machine')]``).
 
 To get the enabled transition of a Workflow, you can use the
 :method:`Symfony\\Component\\Workflow\\WorkflowInterface::getEnabledTransition`
 method.
 
-.. versionadded:: 7.1
+When you define the workflow with the
+:ref:`#[AsWorkflow] attribute <workflow-attributes>`, add the ``WorkflowTrait``
+to its class. The trait provides the workflow methods (``can()``, ``apply()``,
+etc.), and the class can also declare its own dependencies and methods::
 
-    The :method:`Symfony\\Component\\Workflow\\WorkflowInterface::getEnabledTransition`
-    method was introduced in Symfony 7.1.
+    // src/Workflow/BlogPublishingWorkflow.php
+    namespace App\Workflow;
+
+    use App\Entity\BlogPost;
+    use Psr\Log\LoggerInterface;
+    use Symfony\Component\Workflow\Attribute\AsWorkflow;
+    use Symfony\Component\Workflow\Attribute\Transition;
+    use Symfony\Component\Workflow\Marking;
+    use Symfony\Component\Workflow\WorkflowTrait;
+
+    #[AsWorkflow(supports: BlogPost::class, markingProperty: 'currentPlace')]
+    class BlogPublishingWorkflow
+    {
+        use WorkflowTrait;
+
+        #[Transition(from: 'reviewed', to: 'published')]
+        public const PUBLISH = 'publish';
+
+        public function __construct(
+            private LoggerInterface $logger,
+        ) {
+        }
+
+        public function publish(BlogPost $post): Marking
+        {
+            $this->logger->info('Publishing a blog post.');
+
+            return $this->apply($post, self::PUBLISH);
+        }
+    }
+
+Then inject the class wherever you need the workflow::
+
+    // src/Service/BlogPostPublisher.php
+    namespace App\Service;
+
+    use App\Entity\BlogPost;
+    use App\Workflow\BlogPublishingWorkflow;
+
+    class BlogPostPublisher
+    {
+        public function __construct(
+            private BlogPublishingWorkflow $workflow,
+        ) {
+        }
+
+        public function publishIfPossible(BlogPost $post): void
+        {
+            if ($this->workflow->can($post, BlogPublishingWorkflow::PUBLISH)) {
+                $this->workflow->publish($post);
+            }
+        }
+    }
 
 .. tip::
 
@@ -961,10 +988,6 @@ method.
     giving you more context and information about the workflow.
     Learn more about :ref:`tag attributes <tags_additional-attributes>` and
     :ref:`storing workflow metadata <workflow_storing-metadata>`.
-
-    .. versionadded:: 7.1
-
-        The configuration attached to the tag was introduced in Symfony 7.1.
 
 .. tip::
 
@@ -1166,10 +1189,6 @@ workflow leaves a place::
     You can also use this method in your custom events via the
     :class:`Symfony\\Component\\Workflow\\Event\\EventNameTrait`.
 
-    .. versionadded:: 7.1
-
-        The ``getName()`` method was introduced in Symfony 7.1.
-
 If some listeners update the context during a transition, you can retrieve
 it via the marking::
 
@@ -1207,6 +1226,33 @@ attributes::
 Read the documentation about
 :ref:`defining event listeners with PHP attributes <event-dispatcher_event-listener-attributes>`
 to learn more.
+
+In a class using the :ref:`#[AsWorkflow] attribute <workflow-attributes>`, the
+``workflow`` argument of these attributes defaults to the workflow of the
+class::
+
+    // src/Workflow/BlogPublishingWorkflow.php
+    namespace App\Workflow;
+
+    use App\Entity\BlogPost;
+    use Symfony\Component\Workflow\Attribute\AsGuardListener;
+    use Symfony\Component\Workflow\Attribute\AsWorkflow;
+    use Symfony\Component\Workflow\Attribute\Transition;
+    use Symfony\Component\Workflow\Event\GuardEvent;
+
+    #[AsWorkflow(supports: BlogPost::class, markingProperty: 'currentPlace')]
+    class BlogPublishingWorkflow
+    {
+        #[Transition(from: 'reviewed', to: 'published')]
+        public const PUBLISH = 'publish';
+
+        // listens to the guard event of the "publish" transition of this workflow
+        #[AsGuardListener(transition: self::PUBLISH)]
+        public function guardPublish(GuardEvent $event): void
+        {
+            // ...
+        }
+    }
 
 .. _workflow-usage-guard-events:
 
@@ -1279,52 +1325,68 @@ to :ref:`Guard events <workflow-usage-guard-events>`, which are always fired:
 
                     # ...
 
-    .. code-block:: xml
+    .. code-block:: php
 
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:workflow name="blog_publishing">
-                    <!-- you can pass one or more event names -->
-                    <framework:event-to-dispatch>workflow.leave</framework:event-to-dispatch>
-                    <framework:event-to-dispatch>workflow.completed</framework:event-to-dispatch>
+        // config/packages/workflow.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-                    <!-- pass an empty array to not dispatch any event -->
-                    <framework:event-to-dispatch></framework:event-to-dispatch>
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'blog_publishing' => [
+                        // you can pass one or more event names
+                        'events_to_dispatch' => ['workflow.leave', 'workflow.completed'],
+                        // pass an empty array to not dispatch any event
+                        'events_to_dispatch' => [],
+                        // ...
+                    ],
+                ],
+            ],
+        ]);
 
-                    <!-- ... -->
-                </framework:workflow>
-            </framework:config>
-        </container>
+.. versionadded:: 8.2
+
+    The ``!`` prefix syntax for ``events_to_dispatch`` was introduced in Symfony 8.2.
+
+By default, ``events_to_dispatch`` uses an allow-list, so you must list every
+event to dispatch. Prefix one or more event names with ``!`` to use a deny-list
+instead, dispatching all events except those listed:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/workflow.yaml
+        framework:
+            workflows:
+                blog_publishing:
+                    # dispatch all events except 'workflow.announce'
+                    events_to_dispatch: ['!workflow.announce']
 
     .. code-block:: php
 
         // config/packages/workflow.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'blog_publishing' => [
+                        // dispatch all events except 'workflow.announce'
+                        'events_to_dispatch' => ['!workflow.announce'],
+                    ],
+                ],
+            ],
+        ]);
 
-            $blogPublishing = $framework->workflows()->workflow('blog_publishing');
+Unlike an allow-list, a deny-list is expanded into an allow-list internally when
+the workflow is built, so any new events added in future Symfony versions will be
+dispatched.
 
-            // ...
-            // you can pass one or more event names
-            $blogPublishing->eventsToDispatch([
-                'workflow.leave',
-                'workflow.completed',
-            ]);
+.. warning::
 
-            // pass an empty array to not dispatch any event
-            $blogPublishing->eventsToDispatch([]);
-
-            // ...
-        };
+    The block-list does not apply to :ref:`Guard events <workflow-usage-guard-events>`,
+    so ``'!workflow.guard'`` is rejected.
 
 You can also disable a specific event from being fired when applying a transition::
 
@@ -1333,10 +1395,8 @@ You can also disable a specific event from being fired when applying a transitio
 
     $post = new BlogPost();
 
-    $workflow = $this->container->get('workflow.blog_publishing');
-
     try {
-        $workflow->apply($post, 'to_review', [
+        $blogPublishingWorkflow->apply($post, 'to_review', [
             Workflow::DISABLE_ANNOUNCE_EVENT => true,
             Workflow::DISABLE_LEAVE_EVENT => true,
         ]);
@@ -1435,79 +1495,38 @@ transition. The value of this option is any valid expression created with the
                             from: reviewed
                             to:   rejected
 
-    .. code-block:: xml
-
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-            https://symfony.com/schema/dic/services/services-1.0.xsd
-            http://symfony.com/schema/dic/symfony
-            https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-
-            <framework:config>
-                <framework:workflow name="blog_publishing" type="workflow">
-
-                    <!-- ... previous configuration -->
-
-                    <framework:transition name="to_review">
-                        <!-- the transition is allowed only if the current user has the ROLE_REVIEWER role. -->
-                        <framework:guard>is_granted("ROLE_REVIEWER")</framework:guard>
-                        <framework:from>draft</framework:from>
-                        <framework:to>reviewed</framework:to>
-                    </framework:transition>
-
-                    <framework:transition name="publish">
-                        <!-- or "is_remember_me", "is_fully_authenticated", "is_granted" -->
-                        <framework:guard>is_authenticated</framework:guard>
-                        <framework:from>reviewed</framework:from>
-                        <framework:to>published</framework:to>
-                    </framework:transition>
-
-                    <framework:transition name="reject">
-                        <!-- or any valid expression language with "subject" referring to the post -->
-                        <framework:guard>is_granted("ROLE_ADMIN") and subject.isStatusReviewed()</framework:guard>
-                        <framework:from>reviewed</framework:from>
-                        <framework:to>rejected</framework:to>
-                    </framework:transition>
-
-                </framework:workflow>
-
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/workflow.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $blogPublishing = $framework->workflows()->workflow('blog_publishing');
-            // ... previous configuration
-
-            $blogPublishing->transition()
-                ->name('to_review')
-                    // the transition is allowed only if the current user has the ROLE_REVIEWER role.
-                    ->guard('is_granted("ROLE_REVIEWER")')
-                    ->from('draft')
-                    ->to('reviewed');
-
-            $blogPublishing->transition()
-                ->name('publish')
-                    // or "is_remember_me", "is_fully_authenticated", "is_granted"
-                    ->guard('is_authenticated')
-                    ->from('reviewed')
-                    ->to('published');
-
-            $blogPublishing->transition()
-                ->name('reject')
-                    // or any valid expression language with "subject" referring to the post
-                    ->guard('is_granted("ROLE_ADMIN") and subject.isStatusReviewed()')
-                    ->from('reviewed')
-                    ->to('rejected');
-        };
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'blog_publishing' => [
+                        'transitions' => [
+                            'to_review' => [
+                                'guard' => 'is_granted("ROLE_REVIEWER")',
+                                'from' => ['draft'],
+                                'to' => ['reviewed'],
+                            ],
+                            'publish' => [
+                                // or "is_remember_me", "is_fully_authenticated", "is_granted"
+                                'guard' => 'is_authenticated',
+                                'from' => ['reviewed'],
+                                'to' => ['published'],
+                            ],
+                            'reject' => [
+                                // or any valid expression language with "subject" referring to the post
+                                'guard' => 'is_granted("ROLE_ADMIN") and subject.isStatusReviewed()',
+                                'from' => ['reviewed'],
+                                'to' => ['rejected'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 You can also use transition blockers to block and return a user-friendly error
 message when you stop a transition from happening.
@@ -1600,39 +1619,26 @@ it:
                     marking_store:
                         service: 'App\Workflow\MarkingStore\BlogPostMarkingStore'
 
-    .. code-block:: xml
-
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:workflow name="blog_publishing">
-                    <!-- ... -->
-                    <framework:marking-store service="App\Workflow\MarkingStore\BlogPostMarkingStore"/>
-                </framework:workflow>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/workflow.php
-        use App\Workflow\MarkingStore\ReflectionMarkingStore;
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            // ...
+        use App\Workflow\MarkingStore\BlogPostMarkingStore;
 
-            $blogPublishing = $framework->workflows()->workflow('blog_publishing');
-            // ...
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'blog_publishing' => [
+                        'marking_store' => [
+                            'service' => BlogPostMarkingStore::class,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
-            $blogPublishing->markingStore()
-                ->service(BlogPostMarkingStore::class);
-        };
+.. _workflow-usage-in-twig:
 
 Usage in Twig
 -------------
@@ -1735,109 +1741,76 @@ be only the title of the workflow or very complex objects:
                                 hour_limit: 20
                                 explanation: 'You can not publish after 8 PM.'
 
-    .. code-block:: xml
-
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:workflow name="blog_publishing">
-                    <framework:metadata>
-                        <framework:title>Blog Publishing Workflow</framework:title>
-                    </framework:metadata>
-                    <!-- ... -->
-                    <framework:place name="draft">
-                        <framework:metadata>
-                            <framework:max-num-of-words>500</framework:max-num-of-words>
-                        </framework:metadata>
-                    </framework:place>
-                    <!-- ... -->
-                    <framework:transition name="to_review">
-                        <framework:from>draft</framework:from>
-                        <framework:to>review</framework:to>
-                        <framework:metadata>
-                            <framework:priority>0.5</framework:priority>
-                        </framework:metadata>
-                    </framework:transition>
-                    <framework:transition name="publish">
-                        <framework:from>reviewed</framework:from>
-                        <framework:to>published</framework:to>
-                        <framework:metadata>
-                            <framework:hour_limit>20</framework:hour_limit>
-                            <framework:explanation>You can not publish after 8 PM.</framework:explanation>
-                        </framework:metadata>
-                    </framework:transition>
-                </framework:workflow>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/workflow.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $blogPublishing = $framework->workflows()->workflow('blog_publishing');
-            // ... previous configuration
-
-            $blogPublishing->metadata([
-                'title' => 'Blog Publishing Workflow'
-            ]);
-
-            // ...
-
-            $blogPublishing->place()
-                ->name('draft')
-                ->metadata([
-                    'max_num_of_words' => 500,
-                ]);
-
-            // ...
-
-            $blogPublishing->transition()
-                ->name('to_review')
-                    ->from('draft')
-                    ->to('reviewed')
-                    ->metadata([
-                        'priority' => 0.5,
-                    ]);
-
-            $blogPublishing->transition()
-                ->name('publish')
-                    ->from('reviewed')
-                    ->to('published')
-                    ->metadata([
-                        'hour_limit' => 20,
-                        'explanation' => 'You can not publish after 8 PM.',
-                    ]);
-        };
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'blog_publishing' => [
+                        // ... previous configuration
+                        'metadata' => [
+                            'title' => 'Blog Publishing Workflow'
+                        ],
+                        // ...
+                        'places' => [
+                            [
+                                'name' => 'draft',
+                                'metadata' => [
+                                    'max_num_of_words' => 500,
+                                ],
+                            ],
+                            // ...
+                        ],
+                        'transitions' => [
+                            'to_review' => [
+                                'from' => 'draft',
+                                'to' => 'reviewed',
+                                'metadata' => [
+                                    'priority' => 0.5,
+                                ],
+                            ],
+                            'publish' => [
+                                'from' => 'reviewed',
+                                'to' => 'published',
+                                'metadata' => [
+                                    'hour_limit' => 20,
+                                    'explanation' => 'You can not publish after 8 PM.',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Then you can access this metadata in your controller as follows::
 
     // src/App/Controller/BlogPostController.php
     use App\Entity\BlogPost;
+    use Symfony\Component\DependencyInjection\Attribute\Target;
     use Symfony\Component\Workflow\WorkflowInterface;
     // ...
 
-    public function myAction(WorkflowInterface $blogPublishingWorkflow, BlogPost $post): Response
+    public function myAction(
+        #[Target('blog_publishing')] WorkflowInterface $workflow,
+        BlogPost $post,
+    ): Response
     {
-        $title = $blogPublishingWorkflow
+        $title = $workflow
             ->getMetadataStore()
             ->getWorkflowMetadata()['title'] ?? 'Default title'
         ;
 
-        $maxNumOfWords = $blogPublishingWorkflow
+        $maxNumOfWords = $workflow
             ->getMetadataStore()
             ->getPlaceMetadata('draft')['max_num_of_words'] ?? 500
         ;
 
-        $aTransition = $blogPublishingWorkflow->getDefinition()->getTransitions()[0];
-        $priority = $blogPublishingWorkflow
+        $aTransition = $workflow->getDefinition()->getTransitions()[0];
+        $priority = $workflow
             ->getMetadataStore()
             ->getTransitionMetadata($aTransition)['priority'] ?? 0
         ;
@@ -1949,46 +1922,28 @@ After implementing your validator, configure your workflow to use it:
                     definition_validators:
                         - App\Workflow\Validator\BlogPublishingValidator
 
-    .. code-block:: xml
-
-        <!-- config/packages/workflow.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:workflow name="blog_publishing">
-                    <!-- ... -->
-                    <framework:definition-validators>App\Workflow\Validator\BlogPublishingValidator</framework:definition-validators>
-                </framework:workflow>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/workflow.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $blogPublishing = $framework->workflows()->workflow('blog_publishing');
-            // ...
+        use App\Workflow\Validator\BlogPublishingValidator;
 
-            $blogPublishing->definitionValidators([
-                App\Workflow\Validator\BlogPublishingValidator::class
-            ]);
-
-            // ...
-        };
+        return App::config([
+            'framework' => [
+                'workflows' => [
+                    'blog_publishing' => [
+                        // ...
+                        'definition_validators' => [
+                            BlogPublishingValidator::class,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 The ``BlogPublishingValidator`` will be executed during container compilation
 to validate the workflow definition.
-
-.. versionadded:: 7.3
-
-    Support for workflow definition validators was introduced in Symfony 7.3.
 
 Learn More
 ----------

@@ -45,7 +45,14 @@ The ``Argument`` attribute accepts the following parameters:
 
 ``description``
     A description of the argument shown when displaying the command help.
-    For example: ``#[Argument(description: 'Your username')]``.
+    For example: ``#[Argument(description: 'Your username')]``. It also accepts
+    a callable returning the string, such as
+    ``#[Argument(description: [self::class, 'describeUsername'])]``.
+
+    .. versionadded:: 8.2
+
+        Support for callables in the ``description`` parameter was introduced
+        in Symfony 8.2.
 
 ``name``
     The name displayed for the argument in the command help. By default, it's
@@ -57,11 +64,9 @@ The ``Argument`` attribute accepts the following parameters:
     For example: ``#[Argument(suggestedValues: ['Alice', 'Bob'])]`` or
     ``#[Argument(suggestedValues: [self::class, 'suggestUsernames'])]``. The callable
     receives a :class:`Symfony\\Component\\Console\\Completion\\CompletionInput`
-    object and returns the list of suggested values.
-
-.. versionadded:: 7.3
-
-    The ``#[Argument]`` and ``#[Option]`` attributes were introduced in Symfony 7.3.
+    object and returns the list of suggested values. Add a second
+    :class:`Symfony\\Component\\Console\\Completion\\CompletionSuggestions`
+    parameter to :ref:`complete file system paths <console-input-completion-paths>`.
 
 The argument mode (required, optional, array) is inferred from the parameter type:
 
@@ -105,11 +110,6 @@ You can type-hint it directly in your command::
 
 If the user provides a value that doesn't match any enum case, an error
 message is displayed along with the list of valid values.
-
-.. versionadded:: 7.4
-
-    Support for ``BackedEnum`` in ``#[Argument]`` and ``#[Option]`` was
-    introduced in Symfony 7.4.
 
 Using the Classic configure() Method
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -223,6 +223,11 @@ You can combine ``IS_ARRAY`` with ``REQUIRED`` or ``OPTIONAL`` like this::
         )
     ;
 
+.. deprecated:: 8.1
+
+    Combining ``InputArgument::REQUIRED`` and ``InputArgument::OPTIONAL`` was
+    deprecated in Symfony 8.1.
+
 Using Command Options
 ---------------------
 
@@ -268,7 +273,14 @@ The ``Option`` attribute accepts the following parameters:
 
 ``description``
     A description of the option shown when displaying the command help.
-    For example: ``#[Option(description: 'Number of iterations')]``.
+    For example: ``#[Option(description: 'Number of iterations')]``. It also
+    accepts a callable returning the string, such as
+    ``#[Option(description: [self::class, 'describeIterations'])]``.
+
+    .. versionadded:: 8.2
+
+        Support for callables in the ``description`` parameter was introduced
+        in Symfony 8.2.
 
 ``name``
     The name used when passing the option to the command (e.g. ``--max-retries=5``).
@@ -285,7 +297,17 @@ The ``Option`` attribute accepts the following parameters:
     For example: ``#[Option(suggestedValues: ['low', 'medium', 'high'])]`` or
     ``#[Option(suggestedValues: [self::class, 'suggestLevels'])]``. The callable
     receives a :class:`Symfony\\Component\\Console\\Completion\\CompletionInput`
-    object and returns the list of suggested values.
+    object and returns the list of suggested values. Add a second
+    :class:`Symfony\\Component\\Console\\Completion\\CompletionSuggestions`
+    parameter to :ref:`complete file system paths <console-input-completion-paths>`.
+
+``deprecated`` and ``hidden``
+    Whether the option is :ref:`deprecated or hidden <console-hidden-deprecated-options>`.
+    For example: ``#[Option(deprecated: true)]`` or ``#[Option(hidden: true)]``.
+
+    .. versionadded:: 8.2
+
+        The ``deprecated`` and ``hidden`` parameters were introduced in Symfony 8.2.
 
 The option mode is inferred from the parameter type and default value:
 
@@ -361,6 +383,95 @@ Examples of **invalid** option definitions::
     ): int {
         // ...
     }
+
+Using Objects as Default Values
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.1
+
+    Support for objects as default values was introduced in Symfony 8.1.
+
+You can use objects as default values for arguments and options in invokable
+commands. This is useful when you need complex default values that are resolved
+at runtime::
+
+    use Symfony\Component\Console\Attribute\AsCommand;
+    use Symfony\Component\Console\Attribute\Option;
+    use Symfony\Component\Console\Command\Command;
+    use Symfony\Component\Console\Style\SymfonyStyle;
+
+    #[AsCommand(name: 'app:report')]
+    class ReportCommand
+    {
+        public function __invoke(
+            SymfonyStyle $io,
+            #[Option] \DateTimeImmutable $from = new \DateTimeImmutable('-1 week'),
+            #[Option] \DateTimeImmutable $to = new \DateTimeImmutable(),
+        ): int {
+            $io->info(sprintf(
+                'Generating report from %s to %s',
+                $from->format('Y-m-d'),
+                $to->format('Y-m-d'),
+            ));
+
+            return Command::SUCCESS;
+        }
+    }
+
+.. note::
+
+    In invokable commands, options must always have a default value. Object
+    default values are especially useful in this context because they allow
+    you to define complex, runtime-resolved defaults directly in the method
+    signature.
+
+.. _console-input-options-as-command:
+
+Defining Options in the AsCommand Attribute
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When your code reads an option from the input instead of receiving it as a
+method parameter, define it with the ``options`` parameter of the
+``#[AsCommand]`` attribute. It works in invokable commands, method-based
+commands and ``Command`` subclasses::
+
+    // src/Command/CreateUserCommand.php
+    namespace App\Command;
+
+    use Symfony\Component\Console\Attribute\Argument;
+    use Symfony\Component\Console\Attribute\AsCommand;
+    use Symfony\Component\Console\Command\Command;
+    use Symfony\Component\Console\Input\InputInterface;
+    use Symfony\Component\Console\Input\InputOption;
+
+    #[AsCommand('app:create-user', options: [
+        new InputOption('locale', null, InputOption::VALUE_REQUIRED, 'The locale'),
+    ])]
+    class CreateUserCommand
+    {
+        public function __invoke(
+            InputInterface $input,
+            #[Argument] string $email,
+        ): int {
+            $locale = $input->getOption('locale');
+
+            // ...
+
+            return Command::SUCCESS;
+        }
+    }
+
+These options are added after the ones defined with ``#[Option]`` parameters
+and in the ``configure()`` method. An option can't be defined both in the
+attribute and as an ``#[Option]`` parameter. There's no equivalent parameter
+for arguments; define them with the ``#[Argument]`` attribute instead.
+
+.. versionadded:: 8.2
+
+    The ``options`` parameter of the ``#[AsCommand]`` attribute was introduced
+    in Symfony 8.2.
+
+.. _console-input-options-add-option:
 
 Using the Classic addOption() Method
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -468,7 +579,18 @@ There are five option variants you can use:
 
 ``InputOption::VALUE_NEGATABLE``
     Accept either the flag (e.g. ``--yell``) or its negation (e.g.
-    ``--no-yell``).
+    ``--no-yell``). You can set a boolean default value on negatable options::
+
+        $this
+            // ...
+            ->addOption('yell', null, InputOption::VALUE_NEGATABLE, 'Whether to yell', false)
+        ;
+
+    .. versionadded:: 8.1
+
+        The support for setting a boolean default value on
+        ``InputOption::VALUE_NEGATABLE`` options (including when combined with
+        ``InputOption::VALUE_NONE``) was introduced in Symfony 8.1.
 
 You need to combine ``VALUE_IS_ARRAY`` with ``VALUE_REQUIRED`` or
 ``VALUE_OPTIONAL`` like this::
@@ -483,6 +605,82 @@ You need to combine ``VALUE_IS_ARRAY`` with ``VALUE_REQUIRED`` or
             ['blue', 'red']
         )
     ;
+
+.. deprecated:: 8.1
+
+    Using any combination of ``InputOption::VALUE_NONE``, ``InputOption::VALUE_REQUIRED`` and
+    ``InputOption::VALUE_OPTIONAL`` was deprecated in Symfony 8.1.
+
+.. _console-hidden-deprecated-options:
+
+Hiding and Deprecating Options
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    Hidden and deprecated options were introduced in Symfony 8.2.
+
+Some options must keep working but shouldn't be advertised to users: options
+that your application only passes to itself (e.g. when a command spawns worker
+processes) or options that you plan to remove in favor of new ones. Use the
+``hidden`` and ``deprecated`` parameters of the ``#[Option]`` attribute to
+define them. These parameters only change how the option is displayed::
+
+    public function __invoke(
+        #[Option(
+            description: 'Use the --source option instead',
+            shortcut: 'f',
+            deprecated: true,
+        )]
+        ?string $file = null,
+
+        #[Option(description: 'ID of the batch processed by this worker', hidden: true)]
+        ?string $batchId = null,
+    ): int {
+        // ...
+    }
+
+.. note::
+
+    When using the :ref:`addOption() method <console-input-options-add-option>`,
+    add the ``InputOption::HIDDEN`` or ``InputOption::DEPRECATED`` modes to the
+    option (e.g. ``InputOption::VALUE_REQUIRED | InputOption::HIDDEN``). When
+    used alone, these modes imply ``InputOption::VALUE_NONE``.
+
+Hidden options are left out of the command synopsis, the ``help`` and ``list``
+output and shell completion. Hiding an option isn't a security measure: users
+can still pass it to the command. Add the hidden ``--show-hidden-options`` option
+to the ``help`` command to display them:
+
+.. code-block:: terminal
+
+    $ php bin/console help app:import-users --show-hidden-options
+
+    # ...
+    Options:
+      -f, --file=FILE          [deprecated] Use the --source option instead
+          --batch-id=BATCH-ID  [hidden] ID of the batch processed by this worker
+      # ...
+
+Deprecated options are still displayed in the help output, but their
+description is prefixed with ``[deprecated]``. When users pass a deprecated
+option, the command displays a warning before executing:
+
+.. code-block:: terminal
+
+    $ php bin/console app:import-users --file=users.csv
+
+      The option "--file|-f" is deprecated.
+
+    # ...
+
+This warning is written to the error output. It's not a PHP deprecation, so
+it's not logged like the deprecations triggered by your code.
+
+Call the :method:`Symfony\\Component\\Console\\Input\\InputOption::isHidden`
+and :method:`Symfony\\Component\\Console\\Input\\InputOption::isDeprecated`
+methods to check these modes. The ``json``, ``xml``, ``md`` and ``rst`` formats
+of the ``help`` command also include this information for each option.
 
 .. _console-input-map-input:
 
@@ -536,10 +734,6 @@ Then, use the ``#[MapInput]`` attribute in your command to receive this DTO::
             return 0;
         }
     }
-
-.. versionadded:: 7.4
-
-    The ``#[MapInput]`` attribute was introduced in Symfony 7.4.
 
 The DTO class must have at least one public property with an ``#[Argument]``
 or ``#[Option]`` attribute. Private, protected, and static properties are
@@ -631,18 +825,101 @@ they are assigned to the DTO::
         }
     }
 
-
 With this setup, when the command input is resolved, the email is lowercased
 and trimmed, and roles are uppercased.
+
+Validating Input DTOs with Constraints
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When the :doc:`Validator component </validation>` is available, you can add
+validation constraints directly to DTO properties. They are automatically
+enforced after the input is resolved::
+
+    // src/Console/Input/CreateUserInput.php
+    namespace App\Console\Input;
+
+    use Symfony\Component\Console\Attribute\Argument;
+    use Symfony\Component\Console\Attribute\Option;
+    use Symfony\Component\Validator\Constraints\Email;
+    use Symfony\Component\Validator\Constraints\NotBlank;
+
+    class CreateUserInput
+    {
+        #[Argument]
+        #[NotBlank]
+        public string $name;
+
+        #[Option]
+        #[Email]
+        public ?string $email = null;
+    }
+
+If any constraint is violated, an
+:class:`Symfony\\Component\\Console\\Exception\\InputValidationFailedException`
+is thrown with a message listing all violations::
+
+    #[AsCommand(name: 'app:create-user')]
+    class CreateUserCommand
+    {
+        public function __invoke(#[MapInput] CreateUserInput $input): int
+        {
+            // $input is already validated at this point
+            // ...
+
+            return 0;
+        }
+    }
+
+You can also specify validation groups via the ``validationGroups`` option of
+the ``#[MapInput]`` attribute::
+
+    public function __invoke(
+        #[MapInput(validationGroups: ['registration'])]
+        CreateUserInput $input,
+    ): int {
+        // ...
+    }
+
+.. note::
+
+    When the Validator component is not installed, constraints on DTO
+    properties are silently ignored.
+
+.. versionadded:: 8.1
+
+    Validation constraints support for ``#[MapInput]`` was introduced in
+    Symfony 8.1.
+
+Validating Input with Constraints
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+You can validate interactive input by passing
+:doc:`Validator constraints </reference/constraints>` to the ``constraints``
+option of the ``#[Ask]`` attribute::
+
+    #[Argument]
+    #[Ask(constraints: [new Assert\NotBlank, new Assert\Email])]
+    string $email,
+
+When the user provides an invalid value, the validation error messages are
+displayed in the console and the user is prompted again until valid input is
+given.
+
+.. versionadded:: 8.1
+
+    The ``constraints`` option of the ``#[Ask]`` attribute was introduced
+    in Symfony 8.1.
+
+.. seealso::
+
+    For more details on validating console questions, see
+    :ref:`Validating the Answer <console-validate-question-answer>` in
+    the QuestionHelper documentation.
 
 .. _console-interactive-input:
 
 Interactive Input
 -----------------
-
-.. versionadded:: 7.4
-
-    The ``#[Ask]`` and ``#[Interact]`` attributes were introduced in Symfony 7.4.
 
 In :ref:`invokable commands <console_creating-command>`, you can use the
 :class:`Symfony\\Component\\Console\\Attribute\\Ask` attribute to prompt
@@ -692,7 +969,6 @@ Use the ``hidden`` option to mask the user's input (e.g. for passwords)::
     ): int {
         // ...
     }
-
 
 When the parameter type is ``bool``, the ``#[Ask]`` attribute automatically
 uses a yes/no confirmation question::
@@ -835,6 +1111,220 @@ following order during the interactive phase:
     Interactive prompts only run when the command is executed in interactive
     mode. They are skipped when using the ``--no-interaction`` (``-n``) option.
 
+.. _console-input-ask-choice:
+
+Asking Choice Questions
+-----------------------
+
+.. versionadded:: 8.1
+
+    The ``#[AskChoice]`` attribute was introduced in Symfony 8.1.
+
+The :class:`Symfony\\Component\\Console\\Attribute\\AskChoice` attribute prompts
+the user to select a value from a predefined list of choices. You can use it on
+both ``__invoke()`` arguments and DTO properties (via ``#[MapInput]``)::
+
+    use Symfony\Component\Console\Attribute\Argument;
+    use Symfony\Component\Console\Attribute\AsCommand;
+    use Symfony\Component\Console\Attribute\AskChoice;
+
+    #[AsCommand(name: 'app:create-user')]
+    class CreateUserCommand
+    {
+        public function __invoke(
+            #[Argument]
+            #[AskChoice('Select a role', ['admin', 'editor', 'viewer'])]
+            string $role,
+        ): int {
+            // $role will be one of: 'admin', 'editor', 'viewer'
+
+            return Command::SUCCESS;
+        }
+    }
+
+If the user doesn't provide a value for this, it renders the following interactive prompt:
+
+.. code-block:: terminal
+
+    Select a role:
+     [0] admin
+     [1] editor
+     [2] viewer
+    >
+
+When the parameter type is a ``BackedEnum``, choices are automatically derived
+from the enum cases, so you don't need to pass them explicitly::
+
+    enum Role: string
+    {
+        case Admin = 'admin';
+        case Editor = 'editor';
+        case Viewer = 'viewer';
+    }
+
+    #[AsCommand(name: 'app:create-user')]
+    class CreateUserCommand
+    {
+        public function __invoke(
+            #[Argument]
+            #[AskChoice('Select a role')]
+            Role $role,
+        ): int {
+            // ...
+        }
+    }
+
+When the parameter type is ``array``, multi-select is automatically enabled,
+allowing the user to select multiple values::
+
+    #[AsCommand(name: 'app:setup')]
+    class SetupCommand
+    {
+        public function __invoke(
+            #[Argument]
+            #[AskChoice('Select features', ['auth', 'api', 'cache'])]
+            array $features,
+        ): int {
+            // $features will contain the selected values
+        }
+    }
+
+.. note::
+
+    You can use the ``default`` option of ``#[AskChoice]`` to set the value when
+    the user presses ``Enter`` without selecting any value. However, you can not
+    set an array of values and therefore cannot set a default value for multi-select
+    choices. This is a limitation of the underlying ``ChoiceQuestion`` class.
+
+.. _console-input-file:
+
+File Input
+----------
+
+.. versionadded:: 8.1
+
+    File input support in invokable commands was introduced in Symfony 8.1.
+
+You can ask the user for a file by type-hinting a parameter as
+:class:`Symfony\\Component\\Console\\Input\\File\\InputFile` and combining the
+``#[Argument]`` and ``#[Ask]`` attributes. The console will automatically prompt
+for file input (paste or path)::
+
+    use Symfony\Component\Console\Attribute\Argument;
+    use Symfony\Component\Console\Attribute\AsCommand;
+    use Symfony\Component\Console\Attribute\Ask;
+    use Symfony\Component\Console\Command\Command;
+    use Symfony\Component\Console\Style\SymfonyStyle;
+
+    // ...
+
+    #[AsCommand(name: 'app:analyze')]
+    class AnalyzeCommand
+    {
+        public function __invoke(
+            SymfonyStyle $io,
+            #[Argument(description: 'The image to analyze')]
+            #[Ask('Provide an image (paste or enter path):')]
+            InputFile $image,
+        ): int {
+            $io->writeln('MIME type: '.$image->getMimeType());
+            $io->writeln('Size: '.$image->getHumanReadableSize());
+
+            if ($image->isTempFile()) {
+                $image->move('/path/to/storage', 'image.png');
+            }
+
+            return Command::SUCCESS;
+        }
+    }
+
+In terminals that support image protocols (such as Kitty, Ghostty, iTerm2,
+WezTerm, etc.), users can paste images directly from their clipboard. In other
+terminals, the question falls back to asking for a file path. In non-interactive
+mode, file paths are accepted as regular arguments.
+
+.. seealso::
+
+    For more advanced options (e.g. restricting allowed MIME types or file
+    size), see the ``FileQuestion`` class in the
+    :doc:`QuestionHelper documentation </console/helpers/questionhelper>`.
+
+Asking for Multiple Files
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    Multiple file input in invokable commands was introduced in Symfony 8.2.
+
+To accept several files at once, make the ``InputFile`` parameter variadic::
+
+    use Symfony\Component\Console\Attribute\Argument;
+    use Symfony\Component\Console\Attribute\AsCommand;
+    use Symfony\Component\Console\Attribute\Ask;
+    use Symfony\Component\Console\Command\Command;
+    use Symfony\Component\Console\Input\File\InputFile;
+    use Symfony\Component\Console\Style\SymfonyStyle;
+
+    // ...
+
+    #[AsCommand(name: 'app:analyze')]
+    class AnalyzeCommand
+    {
+        public function __invoke(
+            SymfonyStyle $io,
+            #[Argument(description: 'The images to analyze')]
+            #[Ask('Provide images (paste or enter paths):')]
+            InputFile ...$images,
+        ): int {
+            foreach ($images as $image) {
+                $io->writeln($image->getFilename().': '.$image->getHumanReadableSize());
+            }
+
+            return Command::SUCCESS;
+        }
+    }
+
+When asking interactively, each answer can provide several files at once (e.g.
+by dragging and dropping them together) and the question keeps asking for more
+files until the user submits an empty answer. In non-interactive mode, pass each
+file path as a separate argument.
+
+PHP requires variadic parameters to be the last ones, so you can't define
+options after them. In that case, use an ``array`` parameter and declare its
+item type in the ``@param`` tag of the PHPDoc (e.g. ``InputFile[]`` or
+``list<InputFile>``)::
+
+    /**
+     * @param InputFile[] $images
+     */
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Argument(description: 'The images to analyze')]
+        #[Ask('Provide images (paste or enter paths):')]
+        array $images,
+        #[Option(description: 'Resize the images to this width')]
+        ?int $width = null,
+    ): int {
+        // ...
+    }
+
+Use the same PHPDoc approach (with the ``@var`` tag) in the properties of
+:ref:`input DTOs <console-input-map-input>`::
+
+    use Symfony\Component\Console\Attribute\Argument;
+    use Symfony\Component\Console\Attribute\Ask;
+    use Symfony\Component\Console\Input\File\InputFile;
+
+    final class UploadInput
+    {
+        /**
+         * @var InputFile[]
+         */
+        #[Argument(description: 'The images to analyze')]
+        #[Ask('Provide images (paste or enter paths):')]
+        public array $images;
+    }
+
 .. _options-with-optional-arguments:
 
 Options with Optional Values
@@ -976,10 +1466,48 @@ command without having to worry about the number of arguments or options::
         // ...
     }
 
-.. versionadded:: 7.1
+Fetching the Raw Arguments and Options
+--------------------------------------
 
-    The :method:`Symfony\\Component\\Console\\Input\\ArgvInput::getRawTokens`
-    method was introduced in Symfony 7.1.
+.. versionadded:: 8.1
+
+    The ``RawInputInterface`` was introduced in Symfony 8.1.
+
+While ``getRawTokens()`` returns the unparsed CLI tokens as strings,
+:class:`Symfony\\Component\\Console\\Input\\RawInputInterface` exposes the
+parsed arguments and options as they were explicitly passed by the user, without
+default values merged in. This is useful to forward the current command's input
+to a child process:
+
+* ``getRawArguments()`` and ``getRawOptions()`` return only the arguments
+  and options explicitly passed by the user (default values excluded);
+* ``unparse()`` converts the parsed options back to their CLI string form
+  (e.g. ``['--format=json', '--verbose']``), ready to spread into a
+  ``Process`` call. Pass an array of option names to restrict the output.
+
+Type-hint ``RawInputInterface`` in an invokable command to use these methods::
+
+    use Symfony\Component\Console\Input\RawInputInterface;
+    use Symfony\Component\Process\Process;
+    // ...
+
+    public function __invoke(RawInputInterface $input): int
+    {
+        $rawArguments = $input->getRawArguments();
+        $rawOptions = $input->getRawOptions();
+
+        $process = new Process([
+            'app:child-command',
+            ...$input->getRawArguments(),
+            ...$input->unparse(),
+        ]);
+        $process->mustRun();
+
+        // limit unparse() to specific options
+        $unparsed = $input->unparse(['format', 'verbose']);
+
+        // ...
+    }
 
 .. _console-input-completion:
 
@@ -1090,6 +1618,70 @@ tab after typing ``app:greet Fa`` will give you these names as suggestions.
     current input if that helps improve performance (e.g. by reducing the
     number of rows fetched from the database).
 
+.. _console-input-completion-paths:
+
+Completing File System Paths
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``suggestPaths()`` and ``suggestDirectories()`` methods were
+    introduced in Symfony 8.2.
+
+Installing the completion script turns off the path completion that your
+shell provides by default. To complete file system paths for an argument or
+an option, add a second
+:class:`Symfony\\Component\\Console\\Completion\\CompletionSuggestions`
+parameter to the completion callable and call one of its methods::
+
+    use Symfony\Component\Console\Completion\CompletionInput;
+    use Symfony\Component\Console\Completion\CompletionSuggestions;
+    use Symfony\Component\Console\Input\InputArgument;
+
+    // ...
+    protected function configure(): void
+    {
+        $this
+            ->addArgument(
+                'source',
+                InputArgument::REQUIRED,
+                'The file to import',
+                null,
+                function (CompletionInput $input, CompletionSuggestions $suggestions): array {
+                    // complete both files and directories
+                    $suggestions->suggestPaths();
+
+                    // values returned here are suggested in addition to the paths
+                    return [];
+                }
+            )
+            ->addArgument(
+                'target',
+                InputArgument::REQUIRED,
+                'The directory where the result is written',
+                null,
+                function (CompletionInput $input, CompletionSuggestions $suggestions): array {
+                    // complete only directories
+                    $suggestions->suggestDirectories();
+
+                    return [];
+                }
+            )
+        ;
+    }
+
+If you call both methods, ``suggestPaths()`` takes precedence.
+
+Arguments and options defined with the ``#[Argument]`` and ``#[Option]``
+attributes complete paths automatically when their type is
+:ref:`InputFile <console-input-file>` (or an array of ``InputFile``) and
+they don't define ``suggestedValues``.
+
+.. note::
+
+    Completion scripts installed before upgrading don't complete paths. Run
+    the ``completion`` command and install its output again to enable it.
+
 Testing the Completion Script
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1139,10 +1731,6 @@ The Console component adds some predefined options to all commands:
 * ``--help|-h``: displays the command help
 * ``--ansi|--no-ansi``: whether to force or disable coloring the output
 * ``--profile``: enables the Symfony profiler
-
-.. versionadded:: 7.2
-
-    The ``--silent`` option was introduced in Symfony 7.2.
 
 When using the ``FrameworkBundle``, two more options are predefined:
 

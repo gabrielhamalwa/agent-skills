@@ -99,9 +99,9 @@ applications, create the dispatcher yourself:
     When injecting the event dispatcher, type-hint one of its interfaces
     instead of the concrete ``EventDispatcher`` class. Use
     :class:`Symfony\\Contracts\\EventDispatcher\\EventDispatcherInterface`
-    when you only need to dispatch events, or
-    :class:`Symfony\\Component\\EventDispatcher\\EventDispatcherInterface`
-    if you also need to :ref:`inspect or manage listeners <event-dispatcher-inspecting-listeners>`.
+    to dispatch events and
+    :class:`Symfony\\Contracts\\EventDispatcher\\ListenerIntrospectionInterface`
+    to :ref:`inspect listeners <event-dispatcher-inspecting-listeners>`.
 
 .. note::
 
@@ -170,22 +170,6 @@ dispatcher:
             App\EventListener\ExceptionListener:
                 tags: [kernel.event_listener]
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <service id="App\EventListener\ExceptionListener">
-                    <tag name="kernel.event_listener"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -193,13 +177,13 @@ dispatcher:
 
         use App\EventListener\ExceptionListener;
 
-        return function(ContainerConfigurator $container): void {
-            $services = $container->services();
-
-            $services->set(ExceptionListener::class)
-                ->tag('kernel.event_listener')
-            ;
-        };
+        return App::config([
+            'services' => [
+                ExceptionListener::class => [
+                    'tags' => ['kernel.event_listener'],
+                ],
+            ],
+        ]);
 
     .. code-block:: php-standalone
 
@@ -265,6 +249,12 @@ function, etc. When using the ``addListener()`` method, you can also register
     $dispatcher->addListener('order.placed', function (Event $event): void {
         // will be executed when the order.placed event is dispatched
     });
+
+In Symfony applications, don't call ``addListener()`` on the
+``event_dispatcher`` service. Register your listeners as services, as shown
+above, or add them to a
+:ref:`scoped event dispatcher <event-dispatcher-scoped-dispatcher>` when
+they must only run temporarily.
 
 .. _event-dispatcher_event-listener-attributes:
 
@@ -361,10 +351,145 @@ can also be applied to methods directly::
     Note that the attribute doesn't require its ``event`` parameter to be set
     if the method already type-hints the expected event.
 
-.. versionadded:: 7.4
+.. _event-dispatcher_ordering-listeners:
 
-    Support for union types in the ``$event`` argument of methods using the
-    ``#[AsEventListener]`` attribute was introduced in Symfony 7.4.
+Ordering Event Listeners
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``before`` and ``after`` options of event listeners were introduced in
+    Symfony 8.2.
+
+Priorities order all the listeners of an event at once, so running your
+listener right before or after a specific listener defined by Symfony or by a
+bundle you don't control requires finding out its priority and hoping that it
+never changes. Instead, use the ``before`` and ``after`` options to name that
+other listener. For example, a listener that sets the locale of the current
+user must run before ``LocaleListener`` applies the ``_locale`` request
+attribute:
+
+.. configuration-block::
+
+    .. code-block:: php-attributes
+
+        // src/EventListener/UserLocaleListener.php
+        namespace App\EventListener;
+
+        use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+        use Symfony\Component\HttpKernel\Event\RequestEvent;
+        use Symfony\Component\HttpKernel\EventListener\LocaleListener;
+
+        // no priority is needed: Symfony computes it from the constraint
+        #[AsEventListener(before: LocaleListener::class.'::onKernelRequest')]
+        final class UserLocaleListener
+        {
+            public function __invoke(RequestEvent $event): void
+            {
+                // ...
+            }
+        }
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            App\EventListener\UserLocaleListener:
+                tags:
+                    - name: kernel.event_listener
+                      event: kernel.request
+                      before: 'locale_listener::onKernelRequest'
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\EventListener\UserLocaleListener;
+        use Symfony\Component\HttpKernel\EventListener\LocaleListener;
+
+        return App::config([
+            'services' => [
+                UserLocaleListener::class => [
+                    'tags' => [
+                        ['kernel.event_listener' => [
+                            'event' => 'kernel.request',
+                            'before' => LocaleListener::class.'::onKernelRequest',
+                        ]],
+                    ],
+                ],
+            ],
+        ]);
+
+Both options accept a single listener or a list of listeners. Each listener is
+defined as a service ID or a class name, optionally followed by ``::`` and the
+name of the listener method. For example, ``locale_listener::onKernelRequest``
+and ``LocaleListener::class.'::onKernelRequest'`` target the same listener.
+Run the ``debug:event-dispatcher`` command with the event name (e.g.
+``kernel.request``) to see the class and method of all its listeners.
+
+Without a method name, the target includes all the listeners that the service
+registers for the event. ``LocaleListener`` listens to ``kernel.request``
+twice (once to set the default locale and once to apply the ``_locale``
+request attribute), so ``before: LocaleListener::class`` would run your
+listener before both of them, whereas adding the method name runs it between
+them.
+
+Symfony applies these constraints when compiling the container:
+
+* Targets that don't listen to the event on the same event dispatcher are
+  ignored. This way, a constraint that targets an optional bundle keeps
+  working when that bundle isn't installed;
+* If the target service listens to the event, but not with the method that
+  you defined, compiling the container fails. This prevents typos from turning
+  into constraints that do nothing;
+* Cyclic constraints also make compiling the container fail.
+
+The constraints work together with priorities:
+
+* A listener without priority, like the one above, gets the priority required
+  by its constraints, or ``0`` when they don't require any specific value. In
+  the example above, the listener gets ``16``, which is the priority of
+  ``LocaleListener::onKernelRequest()``;
+* A listener with a priority keeps it, and its constraints only reorder it
+  among the listeners with that same priority. If a constraint contradicts the
+  priority (e.g. adding ``priority: 0`` to the listener above), compiling the
+  container fails;
+* If no priority can satisfy all the constraints of a listener (e.g. running
+  before a listener with priority ``50`` and after another one with priority
+  ``-50``), compiling the container fails too.
+
+:ref:`Event subscribers <events-subscriber>` can define the same ``before``
+and ``after`` options next to the ``method`` and ``priority`` keys returned by
+``getSubscribedEvents()``::
+
+    // src/EventSubscriber/UserLocaleSubscriber.php
+    namespace App\EventSubscriber;
+
+    use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+    use Symfony\Component\HttpKernel\EventListener\LocaleListener;
+    use Symfony\Component\HttpKernel\KernelEvents;
+
+    class UserLocaleSubscriber implements EventSubscriberInterface
+    {
+        public static function getSubscribedEvents(): array
+        {
+            return [
+                KernelEvents::REQUEST => [
+                    'method' => 'onKernelRequest',
+                    'before' => LocaleListener::class.'::onKernelRequest',
+                ],
+            ];
+        }
+
+        // ...
+    }
+
+.. note::
+
+    The ``before`` and ``after`` options only work for subscribers registered
+    as services. When using the ``addSubscriber()`` method of the dispatcher,
+    Symfony ignores them and you must define a ``priority`` for those listeners.
 
 .. _events-subscriber:
 .. _event_dispatcher-using-event-subscribers:
@@ -382,8 +507,9 @@ Event subscribers implement the
 interface, which requires a single static method called
 :method:`Symfony\\Component\\EventDispatcher\\EventSubscriberInterface::getSubscribedEvents`.
 This method returns an array whose keys are event names and whose values are
-either the name of the method to call or an array composed of the method name
-and a priority.
+either the name of the method to call, an array composed of the method name and
+an optional priority. When several methods listen to the same event, the value
+is a list of those arrays.
 
 If different event subscriber methods listen to the same event, their order is
 defined by the ``priority`` parameter. This value is a positive or negative
@@ -455,6 +581,30 @@ by the ``getSubscribedEvents()`` method.
     you're :ref:`loading services <service-container-services-load-example>` from
     the ``EventSubscriber`` directory and have :ref:`autoconfigure <services-autoconfigure>`
     enabled. You can also manually add the ``kernel.event_subscriber`` tag.
+
+Instead of positional arrays, you can use arrays with a ``method`` key and an
+optional ``priority`` key, which makes the meaning of each value explicit::
+
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            ExceptionEvent::class => [
+                ['method' => 'processException', 'priority' => 10],
+                // the priority is optional and defaults to 0
+                ['method' => 'logException'],
+                // named and positional arrays can be mixed in the same list
+                ['notifyException', -10],
+            ],
+        ];
+    }
+
+When only one method listens to the event, return that array without wrapping
+it in a list (e.g. ``ExceptionEvent::class => ['method' => 'processException']``).
+
+.. versionadded:: 8.2
+
+    The ``method`` and ``priority`` keys in the arrays returned by
+    ``getSubscribedEvents()`` were introduced in Symfony 8.2.
 
 Request Events, Checking Types
 ------------------------------
@@ -742,9 +892,8 @@ inside a listener)::
 Inspecting and Removing Listeners
 ---------------------------------
 
-The :class:`Symfony\\Component\\EventDispatcher\\EventDispatcherInterface`
-defines some methods to get information about the registered listeners and to
-remove them::
+The event dispatcher provides methods to get information about the registered
+listeners and to remove them::
 
     use App\Event\OrderPlacedEvent;
 
@@ -765,10 +914,50 @@ remove them::
     $dispatcher->removeListener(OrderPlacedEvent::class, $listener);
     $dispatcher->removeSubscriber($subscriber);
 
-These methods are defined in the component interface but not in the
-:class:`Symfony\\Contracts\\EventDispatcher\\EventDispatcherInterface`. In
-Symfony applications, type-hint your service argument with the component
-interface to use these methods.
+The ``hasListeners()``, ``getListeners()`` and ``getListenerPriority()``
+methods come from
+:class:`Symfony\\Contracts\\EventDispatcher\\ListenerIntrospectionInterface`,
+while ``removeListener()`` and ``removeSubscriber()`` come from
+:class:`Symfony\\Component\\EventDispatcher\\EventDispatcherInterface`,
+which extends it. When a service only reads the registered listeners,
+type-hint its argument with ``ListenerIntrospectionInterface``, which
+Symfony autowires to the ``event_dispatcher`` service::
+
+    // src/Service/ListenerReport.php
+    namespace App\Service;
+
+    use Symfony\Contracts\EventDispatcher\ListenerIntrospectionInterface;
+
+    class ListenerReport
+    {
+        public function __construct(
+            private ListenerIntrospectionInterface $dispatcher,
+        ) {
+        }
+
+        public function countListeners(string $eventName): int
+        {
+            return \count($this->dispatcher->getListeners($eventName));
+        }
+    }
+
+If a service needs to both dispatch events and read listeners, type-hint its
+argument with ``EventDispatcherInterface&ListenerIntrospectionInterface``
+(both from the ``Symfony\Contracts\EventDispatcher`` namespace). Symfony
+autowires this intersection type too.
+
+Don't remove listeners from the ``event_dispatcher`` service; add the
+listeners that must only run temporarily to a
+:ref:`scoped event dispatcher <event-dispatcher-scoped-dispatcher>` instead.
+
+.. versionadded:: 8.2
+
+    The ``ListenerIntrospectionInterface`` was introduced in Symfony 8.2.
+
+.. deprecated:: 8.2
+
+    The ``Symfony\Component\EventDispatcher\EventDispatcherInterface``
+    autowiring alias was deprecated in Symfony 8.2.
 
 Event Aliases
 -------------
@@ -924,12 +1113,19 @@ or you can get everything that partially matches the event name:
     $ php bin/console debug:event-dispatcher Security // matches "Symfony\Component\Security\Http\Event\CheckPassportEvent"
 
 The :doc:`security </security>` system uses an event dispatcher per
-firewall. Use the ``--dispatcher`` option to get the registered listeners
-for a particular event dispatcher:
+firewall. Use the ``--dispatcher`` option to get the registered listeners:
 
 .. code-block:: terminal
 
+    # get the registered listeners of a specific event dispatcher
     $ php bin/console debug:event-dispatcher --dispatcher=security.event_dispatcher.main
+
+    # list all the available event dispatchers
+    $ php bin/console debug:event-dispatcher --dispatchers
+
+.. versionadded:: 8.2
+
+    The ``--dispatchers`` option was introduced in Symfony 8.2.
 
 .. _event-dispatcher-traceable-dispatcher:
 
@@ -996,6 +1192,83 @@ subscribers. Then, wrap it with the immutable dispatcher::
 If your code tries to call any of the methods that modify the immutable
 dispatcher (e.g. ``addListener()``), a ``BadMethodCallException`` is thrown.
 
+.. _event-dispatcher-scoped-dispatcher:
+
+The Scoped Event Dispatcher
+---------------------------
+
+In Symfony applications, the listeners of the ``event_dispatcher`` service
+are defined when compiling the container. Adding or removing listeners at
+runtime makes that dispatcher slower and affects all the code that uses it.
+When some listeners must only run during a limited scope (e.g. while a
+console command runs), wrap the event dispatcher with the
+:class:`Symfony\\Component\\EventDispatcher\\ScopedEventDispatcher` and add
+the listeners or subscribers to it::
+
+    // src/Command/ImportOrdersCommand.php
+    namespace App\Command;
+
+    use App\Event\OrderImportedEvent;
+    use App\Order\OrderImporter;
+    use Symfony\Component\Console\Attribute\AsCommand;
+    use Symfony\Component\Console\Command\Command;
+    use Symfony\Component\Console\Style\SymfonyStyle;
+    use Symfony\Component\EventDispatcher\ScopedEventDispatcher;
+    use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+    use Symfony\Contracts\EventDispatcher\ListenerIntrospectionInterface;
+
+    #[AsCommand('app:import-orders')]
+    class ImportOrdersCommand
+    {
+        public function __construct(
+            private EventDispatcherInterface&ListenerIntrospectionInterface $dispatcher,
+            private OrderImporter $orderImporter,
+        ) {
+        }
+
+        public function __invoke(SymfonyStyle $io): int
+        {
+            $scopedDispatcher = new ScopedEventDispatcher($this->dispatcher);
+            $scopedDispatcher->addListener(
+                OrderImportedEvent::class,
+                function (OrderImportedEvent $event) use ($io): void {
+                    $io->writeln('Imported order '.$event->getOrderReference());
+                }
+            );
+
+            // the importer must dispatch its events through the scoped
+            // dispatcher; otherwise, the listener added above isn't called
+            $this->orderImporter->import($scopedDispatcher);
+
+            return Command::SUCCESS;
+        }
+    }
+
+When an event is dispatched through the scoped dispatcher, it calls both
+the listeners of the wrapped dispatcher and the ones added to the scoped
+dispatcher, sorted by priority as if all of them were registered on the same
+dispatcher. The scoped dispatcher passes the events that have no listeners
+added to it to the wrapped dispatcher. The wrapped dispatcher doesn't change,
+so the rest of the application never calls the added listeners.
+
+.. tip::
+
+    In functional tests, the tested code dispatches its events through the
+    ``event_dispatcher`` service, so a scoped dispatcher doesn't help. To
+    listen to some event, register a listener service only in the ``test``
+    :ref:`environment <configuration-environments>` (e.g. under the
+    ``when@test`` key of ``config/services.yaml``).
+
+.. versionadded:: 8.2
+
+    The ``ScopedEventDispatcher`` was introduced in Symfony 8.2.
+
+.. deprecated:: 8.2
+
+    Calling ``addListener()``, ``addSubscriber()``, ``removeListener()``
+    and ``removeSubscriber()`` on the ``event_dispatcher`` service was
+    deprecated in Symfony 8.2.
+
 .. _event-dispatcher-before-after-filters:
 
 How to Set Up Before and After Filters
@@ -1043,29 +1316,18 @@ First, define some token configuration as parameters:
                 client1: pass1
                 client2: pass2
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <parameters>
-                <parameter key="tokens" type="collection">
-                    <parameter key="client1">pass1</parameter>
-                    <parameter key="client2">pass2</parameter>
-                </parameter>
-            </parameters>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
-        $container->setParameter('tokens', [
-            'client1' => 'pass1',
-            'client2' => 'pass2',
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'parameters' => [
+                'tokens' => [
+                    'client1' => 'pass1',
+                    'client2' => 'pass2',
+                ],
+            ],
         ]);
 
 Tag Controllers to Be Checked

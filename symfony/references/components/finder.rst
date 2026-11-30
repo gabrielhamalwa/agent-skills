@@ -95,6 +95,21 @@ Exclude directories from matching with the
     // directories passed as argument must be relative to the ones defined with the in() method
     $finder->in(__DIR__)->exclude('ruby');
 
+The example above excludes every directory called ``ruby``, no matter how deep
+it is inside ``__DIR__``. Prefix the directory with ``/`` to exclude it only
+when it's at the root of the search location::
+
+    // excludes __DIR__/ruby but not __DIR__/vendor/acme/ruby
+    $finder->in(__DIR__)->exclude('/ruby');
+
+    // excludes __DIR__/config/packages but not __DIR__/src/config/packages
+    $finder->in(__DIR__)->exclude('/config/packages');
+
+.. versionadded:: 8.2
+
+    The support for excluding directories relative to the search location by
+    prefixing them with ``/`` was introduced in Symfony 8.2.
+
 It's also possible to ignore directories that you don't have permission to read::
 
     $finder->ignoreUnreadableDirs()->in(__DIR__);
@@ -164,6 +179,19 @@ you'll get the following results:
 * When using the ``followLinks()`` method: ``file1.txt``, ``file2link`` (this link
   is still not resolved) and ``folder3/file3.txt`` (this file appears in the results
   because the ``folder1/folder3link`` link was followed).
+
+If you want to normalize all paths to use Unix-style forward slashes (``/``),
+use the ``useUnixPaths()`` method::
+
+    $finder->files()->useUnixPaths();
+
+.. versionadded:: 8.1
+
+    The ``useUnixPaths()`` method was introduced in Symfony 8.1.
+
+This is particularly useful on Windows where directory separators are backslashes
+(``\``) by default. When enabled, the Finder will return paths with forward slashes
+on all platforms, ensuring consistent path handling across different operating systems.
 
 Version Control Files
 ~~~~~~~~~~~~~~~~~~~~~

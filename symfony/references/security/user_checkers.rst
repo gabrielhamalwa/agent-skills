@@ -59,10 +59,6 @@ displayed to the user::
         }
     }
 
-.. versionadded:: 7.2
-
-    The ``token`` argument for the ``checkPostAuth()`` method was introduced in Symfony 7.2.
-
 .. warning::
 
     Symfony calls user checkers on every authentication, not only when users
@@ -103,42 +99,144 @@ id of your user checker:
                     user_checker: App\Security\UserChecker
                     # ...
 
-    .. code-block:: xml
+    .. code-block:: php
 
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
+        // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-            <config>
-                <!-- ... -->
-                <firewall name="main"
-                        pattern="^/"
-                        user-checker="App\Security\UserChecker">
-                    <!-- ... -->
-                </firewall>
-            </config>
-        </srv:container>
+        use App\Security\UserChecker;
+
+        return App::config([
+            'security' => [
+                // ...
+                'firewalls' => [
+                    'main' => [
+                        'pattern' => '^/',
+                        'user_checker' => UserChecker::class,
+                        // ...
+                    ],
+                ],
+            ],
+        ]);
+
+.. _security-user-checker-on-refresh:
+
+Running the User Checker When Users Are Refreshed
+-------------------------------------------------
+
+.. versionadded:: 8.2
+
+    The ``user_checker_on_refresh`` option was introduced in Symfony 8.2.
+
+User checkers only run when users authenticate, so an account disabled during a
+session keeps working until the user logs out. Enable the
+``user_checker_on_refresh`` option to also run the user checker of the firewall
+every time the user is :ref:`refreshed from the session <user_session_refresh>`
+and reject that account on the next request:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/security.yaml
+
+        # ...
+        security:
+            firewalls:
+                main:
+                    pattern: ^/
+                    user_checker: App\Security\UserChecker
+                    user_checker_on_refresh: true
+                    # ...
 
     .. code-block:: php
 
         // config/packages/security.php
-        use App\Security\UserChecker;
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-            $security->firewall('main')
-                ->pattern('^/')
-                ->userChecker(UserChecker::class)
+        use App\Security\UserChecker;
+
+        return App::config([
+            'security' => [
                 // ...
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'pattern' => '^/',
+                        'user_checker' => UserChecker::class,
+                        'user_checker_on_refresh' => true,
+                        // ...
+                    ],
+                ],
+            ],
+        ]);
+
+When the user checker rejects the account, the user is logged out the same way
+as when their data changes. The exception thrown by the user checker is
+available in the
+:class:`Symfony\\Component\\Security\\Http\\Event\\TokenDeauthenticatedEvent`,
+so you can tell users why they were logged out (see
+:ref:`Adding Checks to the User Comparison <security-check-refreshed-user-event>`).
+
+When someone :doc:`impersonates a user </security/impersonating_user>`, only
+``checkPostAuth()`` runs, as it does when the impersonation starts.
+
+This option requires a stateful firewall, because
+:ref:`stateless firewalls <reference-security-stateless>` never refresh users
+from the session.
+
+.. warning::
+
+    With this option, the user checker runs on every request of the firewall,
+    so enable it only if that checker is fast, doesn't change the application
+    state and doesn't assume that the current request is a login request. If
+    the firewall uses the
+    :ref:`chain user checker <security-chain-user-checker>`, keep in mind that
+    packages installed later can add their own user checkers to that chain.
+
+If you can't trust all the user checkers of a firewall, don't enable this
+option. Instead, register the
+:class:`Symfony\\Component\\Security\\Http\\EventListener\\RefreshedUserCheckerListener`
+yourself with the user checker that you want to run on every request:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+
+        # ...
+        services:
+            Symfony\Component\Security\Http\EventListener\RefreshedUserCheckerListener:
+                arguments: ['@App\Security\AccountEnabledUserChecker']
+                tags:
+                    - name: kernel.event_listener
+                      dispatcher: security.event_dispatcher.main
+                      event: Symfony\Component\Security\Http\Event\CheckRefreshedUserEvent
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Security\AccountEnabledUserChecker;
+        use Symfony\Component\Security\Http\Event\CheckRefreshedUserEvent;
+        use Symfony\Component\Security\Http\EventListener\RefreshedUserCheckerListener;
+
+        return App::config([
+            'services' => [
+                RefreshedUserCheckerListener::class => [
+                    'arguments' => [service(AccountEnabledUserChecker::class)],
+                    'tags' => [
+                        ['kernel.event_listener' => [
+                            'dispatcher' => 'security.event_dispatcher.main',
+                            'event' => CheckRefreshedUserEvent::class,
+                        ]],
+                    ],
+                ],
+            ],
+        ]);
+
+.. _security-chain-user-checker:
 
 Using Multiple User Checkers
 ----------------------------
@@ -171,29 +269,6 @@ order in which user checkers are called:
                 tags:
                     - { name: security.user_checker.api, priority: 5 }
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <!-- ... -->
-
-                <service id="App\Security\AccountEnabledUserChecker">
-                    <tag name="security.user_checker.api" priority="10"/>
-                    <tag name="security.user_checker.main" priority="10"/>
-                </service>
-
-                <service id="App\Security\APIAccessAllowedUserChecker">
-                    <tag name="security.user_checker.api" priority="5"/>
-                </service>
-            </services>
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -202,16 +277,21 @@ order in which user checkers are called:
         use App\Security\AccountEnabledUserChecker;
         use App\Security\APIAccessAllowedUserChecker;
 
-        return function(ContainerConfigurator $containerConfigurator) {
-            $services = $containerConfigurator->services();
-
-            $services->set(AccountEnabledUserChecker::class)
-                ->tag('security.user_checker.api', ['priority' => 10])
-                ->tag('security.user_checker.main', ['priority' => 10]);
-
-            $services->set(APIAccessAllowedUserChecker::class)
-                ->tag('security.user_checker.api', ['priority' => 5]);
-        };
+        return App::config([
+            'services' => [
+                AccountEnabledUserChecker::class => [
+                    'tags' => [
+                        ['security.user_checker.api' => ['priority' => 10]],
+                        ['security.user_checker.main' => ['priority' => 10]],
+                    ],
+                ],
+                APIAccessAllowedUserChecker::class => [
+                    'tags' => [
+                        ['security.user_checker.api' => ['priority' => 5]],
+                    ],
+                ],
+            ],
+        ]);
 
 Once your checker services are tagged, next you will need to configure your firewalls to use the
 ``security.user_checker.chain.<firewall>`` service:
@@ -234,49 +314,25 @@ Once your checker services are tagged, next you will need to configure your fire
                     user_checker: security.user_checker.chain.main
                     # ...
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-                <firewall name="api"
-                        pattern="^/api"
-                        user-checker="security.user_checker.chain.api">
-                    <!-- ... -->
-                </firewall>
-                <firewall name="main"
-                        pattern="^/"
-                        user-checker="security.user_checker.chain.main">
-                    <!-- ... -->
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-            $security->firewall('api')
-                ->pattern('^/api')
-                ->userChecker('security.user_checker.chain.api')
+        return App::config([
+            'security' => [
                 // ...
-            ;
-
-            $security->firewall('main')
-                ->pattern('^/')
-                ->userChecker('security.user_checker.chain.main')
-                // ...
-            ;
-        };
+                'firewalls' => [
+                    'api' => [
+                        'pattern' => '^/api',
+                        'user_checker' => 'security.user_checker.chain.api',
+                        // ...
+                    ],
+                ],
+                'main' => [
+                    'pattern' => '^/',
+                    'user_checker' => 'security.user_checker.chain.main',
+                    // ...
+                ],
+            ],
+        ]);

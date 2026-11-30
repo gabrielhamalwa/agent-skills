@@ -211,10 +211,10 @@ from the `MakerBundle`_:
 
 .. tip::
 
-    Starting in `MakerBundle`_: v1.57.0 - You can pass either ``--with-uuid`` or
-    ``--with-ulid`` to ``make:user``. Using Symfony's :doc:`Uid Component </components/uid>`,
-    this generates a ``User`` entity with the ``id`` type as :ref:`Uuid <uuid>`
-    or :ref:`Ulid <ulid>` instead of ``int``.
+    You can pass either ``--with-uuid`` or ``--with-ulid`` to ``make:user``.
+    Using Symfony's :doc:`Uid Component </components/uid>`, this
+    generates a ``User`` entity with the ``id`` type as :ref:`Uuid <uuid>` or
+    :ref:`Ulid <ulid>` instead of ``int``.
 
 If your user is a Doctrine entity, like in the example above, make sure
 to create the tables by :ref:`creating and running a migration <doctrine-creating-the-database-tables-schema>`:
@@ -226,8 +226,8 @@ to create the tables by :ref:`creating and running a migration <doctrine-creatin
 
 .. tip::
 
-    Starting in `MakerBundle`_: v1.56.0 - Passing ``--formatted`` to ``make:migration``
-    generates a nice and tidy migration file.
+    Passing ``--formatted`` to ``make:migration`` generates a nice and tidy
+    migration file.
 
 .. _where-do-users-come-from-user-providers:
 .. _security-user-providers:
@@ -252,42 +252,27 @@ for a user provider in your security configuration:
                         class: App\Entity\User
                         property: email
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <provider name="app_user_provider">
-                    <entity class="App\Entity\User" property="email"/>
-                </provider>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use App\Entity\User;
-        use Symfony\Config\SecurityConfig;
 
-        return static function (SecurityConfig $security): void {
-            // ...
+        return App::config([
+            'security' => [
+                // ...
 
-            $security->provider('app_user_provider')
-                ->entity()
-                    ->class(User::class)
-                    ->property('email')
-            ;
-        };
+                'providers' => [
+                    'app_user_provider' => [
+                        'entity' => [
+                            'class' => User::class,
+                            'property' => 'email',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 This user provider knows how to (re)load users from a storage (e.g. a database)
 based on a "user identifier" (e.g. the user's email address or username).
@@ -385,41 +370,24 @@ have done this for you:
                 # possible hashing algorithm (which currently is "bcrypt")
                 Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-                <!-- Use native password hasher, which auto-selects and migrates the best
-                     possible hashing algorithm (currently this is "bcrypt") -->
-                <password-hasher class="Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface" algorithm="auto"/>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use App\Entity\User;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 
-        return static function (SecurityConfig $security): void {
-            // ...
+        return App::config([
+            'security' => [
+                // ...
 
-            // Use native password hasher, which auto-selects and migrates the best
-            // possible hashing algorithm (currently this is "bcrypt")
-            $security->passwordHasher(PasswordAuthenticatedUserInterface::class)
-                ->algorithm('auto')
-            ;
-        };
+                // Use native password hasher, which auto-selects and migrates the best
+                // possible hashing algorithm (currently this is "bcrypt")
+                'password_hashers' => [
+                    PasswordAuthenticatedUserInterface::class => 'auto',
+                ],
+            ],
+        ]);
 
 Now that Symfony knows *how* you want to hash the passwords, you can use the
 ``UserPasswordHasherInterface`` service to do this before saving your users to
@@ -476,6 +444,18 @@ You can also manually hash a password by running:
 
     $ php bin/console security:hash-password
 
+To avoid passing the plaintext password as a command argument, pass ``-`` to read
+it from the standard input instead:
+
+.. code-block:: terminal
+
+    $ echo \$PASSWORD | php bin/console security:hash-password --no-interaction -
+
+.. versionadded:: 8.1
+
+    The support for reading the password from the standard input was introduced
+    in Symfony 8.1.
+
 Read more about all available hashers (including specific hashers) and password
 migration in :doc:`/security/passwords`.
 
@@ -516,66 +496,39 @@ will be able to authenticate (e.g. login form, API token, etc).
                     # https://symfony.com/doc/current/security/impersonating_user.html
                     # switch_user: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <!-- the order in which firewalls are defined is very important, as the
-                     request will be handled by the first firewall whose pattern matches -->
-                <firewall name="dev"
-                    pattern="^/(_profiler|_wdt|assets|build)/"
-                    security="false"/> <!-- Ensure dev tools and static assets are always allowed -->
-
-                <!-- a firewall with no pattern should be defined last because it will match all requests -->
-                <firewall name="main"
-                    lazy="true"/>
-
-                <!-- activate different ways to authenticate
-                     https://symfony.com/doc/current/security.html#firewalls-authentication -->
-
-                <!-- https://symfony.com/doc/current/security/impersonating_user.html -->
-                <!-- <switch-user/> -->
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
+        return App::config([
+            'security' => [
+                // ...
 
-            // the order in which firewalls are defined is very important, as the
-            // request will be handled by the first firewall whose pattern matches
-            $security->firewall('dev')
-                // Ensure dev tools and static assets are always allowed
-                ->pattern('^/(_profiler|_wdt|assets|build)/')
-                ->security(false)
-            ;
+                'firewalls' => [
+                    // the order in which firewalls are defined is very important, as the
+                    // request will be handled by the first firewall whose pattern matches
+                    'dev' => [
+                        // Ensure dev tools and static assets are always allowed
+                        'pattern' => '^/(_profiler|_wdt|assets|build)/',
+                        'security' => false,
+                    ],
 
-            // a firewall with no pattern should be defined last because it will match all requests
-            $security->firewall('main')
-                ->lazy(true)
+                    // a firewall with no pattern should be defined last because it will match all requests
+                    'main' => [
+                        'lazy' => true,
+                        // provider that you set earlier inside providers
+                        'provider' => 'app_user_provider',
 
-                // activate different ways to authenticate
-                // https://symfony.com/doc/current/security.html#firewalls-authentication
+                        // activate different ways to authenticate
+                        // https://symfony.com/doc/current/security.html#firewalls-authentication
 
-                // https://symfony.com/doc/current/security/impersonating_user.html
-                // ->switchUser(true)
-            ;
-        };
+                        // https://symfony.com/doc/current/security/impersonating_user.html
+                        // 'switch_user' => true,
+                    ],
+                ],
+            ],
+        ]);
 
 Only one firewall is active on each request: Symfony uses the ``pattern`` key
 to find the first match (you can also
@@ -611,24 +564,23 @@ don't accidentally block Symfony's dev tools - which live under URLs like
         .. code-block:: php
 
             // config/packages/security.php
-            use Symfony\Config\SecurityConfig;
+            namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-            return static function (SecurityConfig $security): void {
-                // ...
-                $security->firewall('dev')
-                    ->pattern([
-                        '^/_profiler/',
-                        '^/_wdt/',
-                        '^/assets/',
-                        '^/build/',
-                    ])
-                    ->security(false)
-                ;
-
-                // ...
-            };
-
-    This feature is not supported by the XML configuration format.
+            return App::config([
+                'security' => [
+                    // ...
+                    'firewalls' => [
+                        'dev' => [
+                            'pattern' => [
+                                '^/_profiler/',
+                                '^/_wdt/',
+                                '^/assets/',
+                                '^/build/',
+                            ],
+                        ],
+                    ],
+                ],
+            ]);
 
 A firewall can have many modes of authentication; in other words, it enables many
 ways to ask the question "Who are you?". Often, the user is unknown (i.e. not logged in)
@@ -664,6 +616,83 @@ anything else within your firewall in the :ref:`access control
 
         $ composer require --dev symfony/profiler-pack
 
+.. _security-firewall-route-option:
+
+Selecting the Firewall from the Route
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Instead of relying on the ``pattern`` option of the firewalls, a route can
+define which firewall handles it with the ``firewall`` option. This lets you
+keep the security setup of some feature (e.g. a bundle or an application module)
+next to its routes:
+
+.. configuration-block::
+
+    .. code-block:: php-attributes
+
+        // src/Controller/OrderController.php
+        namespace App\Controller;
+
+        use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+        use Symfony\Component\HttpFoundation\Response;
+        use Symfony\Component\Routing\Attribute\Route;
+
+        class OrderController extends AbstractController
+        {
+            #[Route('/api/orders', name: 'api_orders', firewall: 'api_jwt')]
+            public function orders(): Response
+            {
+                // ...
+            }
+        }
+
+    .. code-block:: yaml
+
+        # config/routes.yaml
+        api_orders:
+            path: /api/orders
+            controller: App\Controller\OrderController::orders
+            firewall: api_jwt
+
+    .. code-block:: php
+
+        // config/routes.php
+        namespace Symfony\Component\Routing\Loader\Configurator;
+
+        use App\Controller\OrderController;
+
+        return Routes::config([
+            'api_orders' => [
+                'path' => '/api/orders',
+                'controller' => [OrderController::class, 'orders'],
+                'firewall' => 'api_jwt',
+            ],
+        ]);
+
+The ``firewall`` option is also supported when importing routes and in the
+``#[Route]`` attribute applied to controller classes, so you can select the
+firewall of a whole group of routes at once.
+
+The firewall must be defined under the ``firewalls`` option of the security
+configuration. Symfony uses it *instead of* checking the request matching
+options (``pattern``, ``host``, etc.) of the firewalls. If the firewall doesn't
+exist, Symfony throws an exception instead of using the firewall that matches
+the request. You can also disable security for a route by selecting a firewall
+defined with ``security: false``.
+
+Internally, this option is stored as the ``_firewall`` route default. That's
+why ``_firewall`` can't be used as a parameter in the route path or host
+(otherwise, the URL could select the firewall). Run the ``debug:router``
+command with the route name to see its firewall in the route defaults.
+
+:ref:`Access control <security-access-control>` rules don't change: they
+still match requests by path, route, etc. and apply to the firewall that
+handles the request, no matter how it was selected.
+
+.. versionadded:: 8.2
+
+    The ``firewall`` route option was introduced in Symfony 8.2.
+
 Fetching the Firewall Configuration for a Request
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -695,6 +724,71 @@ use the :class:`Symfony\\Bundle\\SecurityBundle\\Security` service::
         }
     }
 
+.. _security-firewall-listeners:
+
+Adding Custom Listeners to the Firewall
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+On each request, the firewall calls a list of listeners: one loads the user
+from the session, another one runs the authenticators, another one applies the
+``access_control`` rules, etc. Bundles that extend the security system (e.g. to
+add two-factor authentication) can add their own listeners to this list. A
+firewall listener implements
+:class:`Symfony\\Component\\Security\\Http\\Firewall\\FirewallListenerInterface`,
+usually by extending
+:class:`Symfony\\Component\\Security\\Http\\Firewall\\AbstractListener`::
+
+    // src/Security/OAuthTokenRefreshListener.php
+    namespace App\Security;
+
+    use Symfony\Component\HttpFoundation\Request;
+    use Symfony\Component\HttpKernel\Event\RequestEvent;
+    use Symfony\Component\Security\Http\Attribute\FirewallListenerOrder;
+    use Symfony\Component\Security\Http\Firewall\AbstractListener;
+    use Symfony\Component\Security\Http\Firewall\ContextListener;
+
+    // 'before' and 'after' accept a service ID or a class name, or an array
+    // of them to reference several listeners
+    #[FirewallListenerOrder(after: ContextListener::class)]
+    class OAuthTokenRefreshListener extends AbstractListener
+    {
+        public function supports(Request $request): ?bool
+        {
+            // return false to skip this listener for the current request
+            return $request->hasPreviousSession();
+        }
+
+        public function authenticate(RequestEvent $event): void
+        {
+            // ... refresh the expired OAuth token of the user loaded from the session
+        }
+    }
+
+To add the listener to a firewall, create a security factory that implements
+:class:`Symfony\\Bundle\\SecurityBundle\\DependencyInjection\\Security\\Factory\\FirewallListenerFactoryInterface`
+and register it in the ``build()`` method of your bundle with the
+``addAuthenticatorFactory()`` method of the security extension.
+
+Firewall listeners run in the order of their ``getPriority()`` method (the
+higher the number, the earlier the listener runs). Many listeners keep the
+default ``0`` priority defined by ``AbstractListener``, so use the
+``#[FirewallListenerOrder]`` attribute to run your listener ``before`` or
+``after`` other listeners with the same priority. Symfony resolves these
+constraints when compiling the container:
+
+* Priorities always apply, including the default ``0``. Constraints only
+  change the order of listeners with the same priority, and a constraint that
+  contradicts the priorities makes the compilation fail;
+* Constraints on listeners that aren't enabled in the firewall (e.g. the
+  ``switch_user`` listener) are ignored;
+* The firewall calls the logout listener before the first listener with a
+  lower priority (or after all listeners in ``lazy`` firewalls), so listeners
+  with the same priority as the logout listener can't run after it.
+
+.. versionadded:: 8.2
+
+    The ``#[FirewallListenerOrder]`` attribute was introduced in Symfony 8.2.
+
 .. _security-authenticators:
 
 Authenticating Users
@@ -716,6 +810,13 @@ many other authenticators:
 
 To run extra checks on the user with any of these authenticators (e.g. to
 block banned users), use a :doc:`user checker </security/user_checkers>`.
+
+.. tip::
+
+    If a request isn't authenticated and you don't know why, open the
+    **Security** panel of the :doc:`profiler </profiler>`. It shows which
+    authenticators skipped the request and
+    :ref:`why they did it <security-unsupported-reasons>`.
 
 .. tip::
 
@@ -790,43 +891,26 @@ Then, enable the ``FormLoginAuthenticator`` using the ``form_login`` setting:
                         login_path: app_login
                         check_path: app_login
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-                <firewall name="main">
-                    <!-- "app_login" is the name of the route created previously -->
-                    <form-login login-path="app_login" check-path="app_login"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
+        return App::config([
+            'security' => [
+                // ...
 
-            $mainFirewall = $security->firewall('main');
-
-            // "app_login" is the name of the route created previously
-            $mainFirewall->formLogin()
-                ->loginPath('app_login')
-                ->checkPath('app_login')
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'form_login' => [
+                            // "app_login" is the name of the route created previously
+                            'login_path' => 'app_login',
+                            'check_path' => 'app_login',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -973,42 +1057,22 @@ First, you need to enable CSRF on the form login:
                         # ...
                         enable_csrf: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="secured_area">
-                    <!-- ... -->
-                    <form-login enable-csrf="true"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $mainFirewall = $security->firewall('main');
-            $mainFirewall->formLogin()
-                // ...
-                ->enableCsrf(true)
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'secured_area' => [
+                        'form_login' => [
+                            'enable_csrf' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. _csrf-login-template:
 
@@ -1065,39 +1129,23 @@ Enable the authenticator using the ``json_login`` setting:
                         # api_login is a route we will create below
                         check_path: api_login
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-                <firewall name="main">
-                    <json-login check-path="api_login"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $mainFirewall = $security->firewall('main');
-            $mainFirewall->jsonLogin()
-                ->checkPath('api_login')
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'json_login' => [
+                            // api_login is a route we will create below
+                            'check_path' => 'api_login',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -1233,37 +1281,22 @@ authentication:
                     http_basic:
                         realm: Secured Area
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-                <firewall name="main">
-                    <http-basic realm="Secured Area"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $mainFirewall = $security->firewall('main');
-            $mainFirewall->httpBasic()
-                ->realm('Secured Area')
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'http_basic' => [
+                            'realm' => 'Secured Area',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Now, whenever an unauthenticated user tries to visit a protected
 page, Symfony will inform the browser that it needs to start HTTP basic
@@ -1293,6 +1326,16 @@ The user receives a token from an authorization server
 which authenticates them.
 
 You can learn all about this authenticator in :doc:`/security/access_token`.
+
+OpenID Connect
+~~~~~~~~~~~~~~
+
+OpenID Connect delegates the authentication to an identity provider: the user
+is redirected to it, authenticates there and comes back to your application
+with an authorization code, which Symfony exchanges for tokens to log in the
+user.
+
+You can learn all about this authenticator in :doc:`/security/oidc_login`.
 
 .. _security-x509-client-certificates:
 
@@ -1380,39 +1423,22 @@ Then, enable the X.509 authenticator using ``x509`` on your firewall:
                     x509:
                         provider: your_user_provider
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-                    <x509 provider="your_user_provider"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $mainFirewall = $security->firewall('main');
-            $mainFirewall->x509()
-                ->provider('your_user_provider')
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'x509' => [
+                            'provider' => 'your_user_provider',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 By default, Symfony extracts the email address from the DN in two different
 ways:
@@ -1453,36 +1479,22 @@ Enable remote user authentication using the ``remote_user`` key:
                     remote_user:
                         provider: your_user_provider
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <firewall name="main">
-                    <remote-user provider="your_user_provider"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $mainFirewall = $security->firewall('main');
-            $mainFirewall->remoteUser()
-                ->provider('your_user_provider')
-            ;
-        };
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'remote_user' => [
+                            'provider' => 'your_user_provider',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. tip::
 
@@ -1531,50 +1543,32 @@ Then, enable this feature using the ``login_throttling`` setting:
                     login_throttling:
                         limiter: app.my_login_rate_limiter
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <!-- you must use the authenticator manager -->
-            <config enable-authenticator-manager="true">
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- by default, the feature allows 5 login attempts per minute
-                         max-attempts: (optional) You can configure the maximum attempts ...
-                         interval:     (optional) ... and the period of time. -->
-                    <login-throttling max-attempts="3" interval="15 minutes"/>
-
-                    <!-- use a custom rate limiter via its service ID -->
-                    <login-throttling limiter="app.my_login_rate_limiter"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->enableAuthenticatorManager(true);
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        // by default, the feature allows 5 login attempts per minute
+                        'login_throttling' => null,
 
-            $mainFirewall = $security->firewall('main');
+                        // configure the maximum login attempts
+                        'login_throttling' => [
+                            'max_attempts' => 3, // per minute ...
+                            'interval' => '15 minutes', // ... or in a custom period
+                        ],
 
-            // by default, the feature allows 5 login attempts per minute
-            $mainFirewall->loginThrottling()
-                // ->maxAttempts(3)         // Optional: You can configure the maximum attempts ...
-                // ->interval('15 minutes') // ... and the period of time.
-            ;
-        };
+                        // use a custom rate limiter via its service ID
+                        'login_throttling' => [
+                            'limiter' => 'app.my_login_rate_limiter',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
@@ -1601,12 +1595,6 @@ You can configure the cache pool or provide a
                         # or use a custom storage service (takes precedence over cache_pool)
                         # storage_service: 'app.my_custom_storage'
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <login-throttling cache-pool="cache.rate_limiter"
-                          storage-service="app.my_custom_storage"/>
-
     .. code-block:: php
 
         // config/packages/security.php
@@ -1622,11 +1610,6 @@ You can configure the cache pool or provide a
                 // ->storageService('app.my_custom_storage')
             ;
         };
-
-.. versionadded:: 7.4
-
-    The ``storage_service`` and ``cache_pool`` options for ``login_throttling``
-    were introduced in Symfony 7.4.
 
 Login attempts are limited to ``max_attempts`` (default: 5)
 failed requests for ``IP address + username`` and ``5 * max_attempts``
@@ -1692,101 +1675,95 @@ and set the ``limiter`` option to its service ID:
                     login_throttling:
                         limiter: app.login_rate_limiter
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <framework:config>
-                <framework:rate-limiter>
-                    <!-- define 2 rate limiters (one for username+IP, the other for IP) -->
-                    <framework:limiter name="username_ip_login"
-                        policy="token_bucket"
-                        limit="5"
-                    >
-                        <framework:rate interval="5 minutes"/>
-                    </framework:limiter>
-
-                    <framework:limiter name="ip_login"
-                        policy="sliding_window"
-                        limit="50"
-                        interval="15 minutes"
-                    />
-                </framework:rate-limiter>
-            </framework:config>
-
-            <srv:services>
-                <!-- our custom login rate limiter -->
-                <srv:service id="app.login_rate_limiter"
-                    class="Symfony\Component\Security\Http\RateLimiter\DefaultLoginRateLimiter"
-                >
-                    <!-- 1st argument is the limiter for IP -->
-                    <srv:argument type="service" id="limiter.ip_login"/>
-                    <!-- 2nd argument is the limiter for username+IP -->
-                    <srv:argument type="service" id="limiter.username_ip_login"/>
-                    <!-- 3rd argument is the app secret -->
-                    <srv:argument type="string">%kernel.secret%</srv:argument>
-                </srv:service>
-            </srv:services>
-
-            <config>
-                <firewall name="main">
-                    <!-- use a custom rate limiter via its service ID -->
-                    <login-throttling limiter="app.login_rate_limiter"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Component\DependencyInjection\ContainerBuilder;
-        use Symfony\Component\DependencyInjection\Reference;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
         use Symfony\Component\Security\Http\RateLimiter\DefaultLoginRateLimiter;
-        use Symfony\Config\FrameworkConfig;
-        use Symfony\Config\SecurityConfig;
 
-        return static function (ContainerBuilder $container, FrameworkConfig $framework, SecurityConfig $security): void {
-            $framework->rateLimiter()
-                ->limiter('username_ip_login')
-                    ->policy('token_bucket')
-                    ->limit(5)
-                    ->rate()
-                        ->interval('5 minutes')
-            ;
+        return App::config([
+            'framework' => [
+                'rate_limiter' => [
+                    // define 2 rate limiters (one for username+IP, the other for IP)
+                    'username_ip_login' => [
+                        'policy' => 'token_bucket',
+                        'limit' => 5,
+                        'rate' => ['interval' => '5 minutes'],
+                    ],
+                    'ip_login' => [
+                        'policy' => 'sliding_window',
+                        'limit' => 50,
+                        'interval' => '15 minutes',
+                    ],
+                ],
+            ],
+            new ServicesConfig(
+                services: [
+                    // our custom login rate limiter
+                    'app.login_rate_limiter' => [
+                        'class' => DefaultLoginRateLimiter::class,
+                        'arguments' => [
+                            // globalFactory is the limiter for IP
+                            '$globalFactory' => service('limiter.ip_login'),
+                            // localFactory is the limiter for username+IP
+                            '$localFactory' => service('limiter.username_ip_login'),
+                            // secret is the app secret
+                            '$secret' => param('kernel.secret'),
+                        ],
+                    ],
+                ],
+            ),
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        // use a custom rate limiter via its service ID
+                        'login_throttling' => [
+                            'limiter' => 'app.login_rate_limiter',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
-            $framework->rateLimiter()
-                ->limiter('ip_login')
-                    ->policy('sliding_window')
-                    ->limit(50)
-                    ->interval('15 minutes')
-            ;
+.. _security-login-timing:
 
-            $container->register('app.login_rate_limiter', DefaultLoginRateLimiter::class)
-                ->setArguments([
-                    // 1st argument is the limiter for IP
-                    new Reference('limiter.ip_login'),
-                    // 2nd argument is the limiter for username+IP
-                    new Reference('limiter.username_ip_login'),
-                    // 3rd argument is the app secret
-                    param('kernel.secret'),
-                ]);
+Login Timing and User Enumeration
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-            $security->firewall('main')
-                ->loginThrottling()
-                    ->limiter('app.login_rate_limiter')
-            ;
-        };
+A login with an unknown username would fail faster than a login with a wrong
+password, because only the second one hashes the password. Attackers could
+measure this difference to find out which usernames exist in your application.
+That's why, when the user doesn't exist, Symfony hashes the submitted password
+anyway, with the :ref:`password hasher <security-encoding-user-password>`
+configured for your user class, so both logins take about the same time.
+Symfony does the same for users who have no password and for users who your
+:doc:`user checker </security/user_checkers>` rejects before checking the
+password (e.g. users with a disabled account).
+
+This applies to form login, JSON login, HTTP basic authentication and
+:doc:`custom authenticators </security/custom_authenticator>` that use password
+credentials. Symfony doesn't hash the password in the following cases:
+
+* when using :doc:`LDAP authentication </security/ldap>`, because the LDAP
+  server checks the password, unless you enable the
+  :ref:`ldap_users_only <security-ldap-users-only>` option;
+* when your user class has no password hasher configured;
+* when the :ref:`expose_security_errors <reference-security-expose-security-errors>`
+  option is set to ``'all'``, because error messages already reveal whether the
+  user exists.
+
+For users rejected by the user checker, Symfony only hashes the password when
+``expose_security_errors`` is set to ``'none'``, its default value.
+
+This removes the biggest timing difference, but other steps, such as loading
+the user, can still take a different amount of time.
+:ref:`Login throttling <security-login-throttling>` runs before this hashing and
+remains the main protection against password guessing.
+
+.. versionadded:: 8.2
+
+    This login timing protection was introduced in Symfony 8.2.
 
 Customize Successful and Failed Authentication Behavior
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1800,6 +1777,64 @@ or the
 
 Read :ref:`how to customize your success handler <login-link_customize-success-handler>`
 for more information about this.
+
+The services configured in the ``success_handler`` and ``failure_handler``
+options can be :doc:`decorated </service_container/decoration>` (e.g. to add
+some logic to a handler provided by a bundle). Right before calling a handler,
+Symfony passes it the authenticator options with its ``setOptions()`` method
+and, for success handlers, the firewall name with its ``setFirewallName()``
+method. These methods aren't part of the handler interfaces, so Symfony only
+calls them when they exist. That's why your decorator must define them and
+forward the calls to the decorated handler::
+
+    // src/Security/Authentication/AuditAuthenticationSuccessHandler.php
+    namespace App\Security\Authentication;
+
+    use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
+    use Symfony\Component\HttpFoundation\Request;
+    use Symfony\Component\HttpFoundation\Response;
+    use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+    use Symfony\Component\Security\Http\Authentication\AuthenticationSuccessHandlerInterface;
+
+    #[AsDecorator('acme_security.authentication_success_handler')]
+    class AuditAuthenticationSuccessHandler implements AuthenticationSuccessHandlerInterface
+    {
+        public function __construct(
+            private AuthenticationSuccessHandlerInterface $handler,
+        ) {
+        }
+
+        // without these methods, the decorated handler doesn't receive the options
+        // and firewall name; e.g. if it extends DefaultAuthenticationSuccessHandler,
+        // it ignores the target path stored in the session and redirects to "/"
+        public function setOptions(array $options): void
+        {
+            if (method_exists($this->handler, 'setOptions')) {
+                $this->handler->setOptions($options);
+            }
+        }
+
+        public function setFirewallName(string $firewallName): void
+        {
+            if (method_exists($this->handler, 'setFirewallName')) {
+                $this->handler->setFirewallName($firewallName);
+            }
+        }
+
+        public function onAuthenticationSuccess(Request $request, TokenInterface $token): ?Response
+        {
+            // ... e.g. log the successful login
+
+            return $this->handler->onAuthenticationSuccess($request, $token);
+        }
+    }
+
+Decorators of failure handlers only need to forward the ``setOptions()`` call.
+
+.. versionadded:: 8.2
+
+    Support for decorating custom authentication success and failure handlers
+    was introduced in Symfony 8.2.
 
 Login Programmatically
 ----------------------
@@ -1834,10 +1869,10 @@ You can log in a user programmatically using the ``login()`` method of the
             $security->login($user, 'form_login', 'other_firewall');
 
             // ... add badges...
-            $security->login($user, 'form_login', 'other_firewall', [(new RememberMeBadge())->enable()]);
+            $security->login($user, 'form_login', 'other_firewall', [new RememberMeBadge()->enable()]);
 
             // ... and also add passport attributes
-            $security->login($user, 'form_login', 'other_firewall', [(new RememberMeBadge())->enable()], ['referer' => 'https://oauth.example.com']);
+            $security->login($user, 'form_login', 'other_firewall', [new RememberMeBadge()->enable()], ['referer' => 'https://oauth.example.com']);
 
             // use the redirection logic applied to regular login
             $redirectResponse = $security->login($user);
@@ -1847,12 +1882,6 @@ You can log in a user programmatically using the ``login()`` method of the
             // return new RedirectResponse('...');
         }
     }
-
-.. versionadded:: 7.2
-
-    The support for passport attributes in the
-    :method:`Symfony\\Bundle\\SecurityBundle\\Security::login` method was
-    introduced in Symfony 7.2.
 
 .. _security-logging-out:
 
@@ -1878,48 +1907,25 @@ To enable logging out, activate the ``logout`` config parameter under your firew
                         # where to redirect after logout
                         # target: app_any_route
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <logout path="/logout"/>
-
-                    <!-- use "target" to configure where to redirect after logout
-                    <logout path="/logout" target="app_any_route"/>
-                    -->
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'logout' => [
+                            'path' => '/logout',
 
-            $mainFirewall = $security->firewall('main');
-            // ...
-            $mainFirewall->logout()
-                ->path('/logout')
-
-                // where to redirect after logout
-                // ->target('app_any_route')
-            ;
-        };
+                            // where to redirect after logout
+                            // 'target' => 'app_any_route',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Symfony will then un-authenticate users navigating to the configured ``path``,
 and redirect them to the configured ``target``.
@@ -1929,38 +1935,236 @@ and redirect them to the configured ``target``.
     If you need to reference the logout path, you can use the ``_logout_<firewallname>``
     route name (e.g. ``_logout_main``).
 
-If your project does not use :ref:`Symfony Flex <symfony-flex>`, make sure
-you have imported the logout route loader in your routes:
+If your project does not use :ref:`Symfony Flex <symfony-flex>`, import the
+security route loader in your routes. It defines the logout routes and the other
+routes that your firewalls need:
 
 .. configuration-block::
 
     .. code-block:: yaml
 
         # config/routes/security.yaml
-        _symfony_logout:
-            resource: security.route_loader.logout
+        _security:
+            resource: security.route_loader
             type: service
-
-    .. code-block:: xml
-
-        <!-- config/routes/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <routes xmlns="http://symfony.com/schema/routing"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/routing
-                https://symfony.com/schema/routing/routing-1.0.xsd">
-
-            <import resource="security.route_loader.logout" type="service"/>
-        </routes>
 
     .. code-block:: php
 
         // config/routes/security.php
-        use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+        namespace Symfony\Component\Routing\Loader\Configurator;
 
-        return static function (RoutingConfigurator $routes): void {
-            $routes->import('security.route_loader.logout', 'service');
-        };
+        return Routes::config([
+            '_security' => [
+                'resource' => 'security.route_loader',
+                'type' => 'service',
+            ],
+        ]);
+
+This loader also defines the routes needed by other authenticators, such as
+:doc:`OpenID Connect login </security/oidc_login>` and the
+:doc:`access token authenticator </security/access_token>`, so you only need
+this one import.
+
+.. versionadded:: 8.2
+
+    The ``security.route_loader`` service was introduced in Symfony 8.2.
+
+.. deprecated:: 8.2
+
+    The ``security.route_loader.logout`` service was deprecated in Symfony 8.2
+    in favor of ``security.route_loader``.
+
+.. _security-logout-form:
+
+Logging Out with a Form
+~~~~~~~~~~~~~~~~~~~~~~~
+
+A logout link is a ``GET`` request, which browsers, crawlers, corporate proxies
+and link-preview bots follow on their own, logging users out without them asking
+for it. Restricting the logout route to ``POST`` prevents this.
+
+Declare the route yourself, with the methods you want to allow, and point the
+``path`` option at it by name. Otherwise the route generated from the ``path``
+option accepts every method, and the ``GET`` remains available:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/routes.yaml
+        app_logout:
+            path: /logout
+            methods: [POST]
+
+    .. code-block:: php
+
+        // config/routes.php
+        namespace Symfony\Component\Routing\Loader\Configurator;
+
+        return Routes::config([
+            'app_logout' => [
+                'path' => '/logout',
+                'methods' => ['POST'],
+            ],
+        ]);
+
+Then point the ``path`` option at that route:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/security.yaml
+        security:
+            # ...
+
+            firewalls:
+                main:
+                    # ...
+                    logout:
+                        path: app_logout
+
+    .. code-block:: php
+
+        // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'logout' => [
+                            'path' => 'app_logout',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+The ``logout_button()`` Twig function renders a form with a button that sends
+the logout request with ``POST``:
+
+.. code-block:: twig
+
+    {{ logout_button() }}
+
+    {# the label of the button defaults to "Log out" #}
+    {{ logout_button('Sign out') }}
+
+    {# add HTML attributes to the button and to the form #}
+    {{ logout_button(attr: {class: 'btn-link'}, formAttr: {class: 'd-inline'}) }}
+
+When the firewall sets :ref:`enable_csrf <reference-security-logout-csrf>`, the
+form also contains a CSRF token. The name of its field comes from the
+``csrf_parameter`` option and the token comes from the firewall's
+``csrf_token_manager``, so you don't have to add anything to the template. The
+second argument of the function is the same optional firewall key that
+``logout_path()`` takes.
+
+To write the HTML of the form yourself, use the ``logout_form()`` function. It
+returns the ``action`` and the hidden ``fields`` of the form:
+
+.. code-block:: html+twig
+
+    {% set logout = logout_form() %}
+
+    <form method="post" action="{{ logout.action }}">
+        {% for name, value in logout.fields %}
+            <input type="hidden" name="{{ name }}" value="{{ value }}">
+        {% endfor %}
+
+        <button>Log out</button>
+    </form>
+
+.. note::
+
+    ``logout_path()`` and ``logout_url()`` are unchanged and still suit a link
+    on a route that accepts ``GET``. When CSRF protection is enabled they carry
+    the token in the query string, which a form sends as a hidden field instead.
+
+.. versionadded:: 8.2
+
+    The ``logout_button()`` and ``logout_form()`` functions were introduced in
+    Symfony 8.2.
+
+.. _security-logout-without-redirect:
+
+Building the Logout Response Yourself
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Set the ``target`` option to ``null`` to disable the redirection. Symfony still
+un-authenticates the user, but it lets the request continue, so you can return
+any response you want.
+
+In this case, the ``path`` option must reference one of your own routes, because
+Symfony needs a controller to build the response. This is convenient when logging
+out from an API, where the logout response is defined next to the login one:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/security.yaml
+        security:
+            # ...
+
+            firewalls:
+                main:
+                    json_login:
+                        check_path: app_login
+                    logout:
+                        path: app_logout
+                        target: null
+
+    .. code-block:: php
+
+        // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        'json_login' => [
+                            'check_path' => 'app_login',
+                        ],
+                        'logout' => [
+                            'path' => 'app_logout',
+                            'target' => null,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+Then, return the response from the controller of the logout route::
+
+    // src/Controller/AuthController.php
+    namespace App\Controller;
+
+    use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+    use Symfony\Component\HttpFoundation\JsonResponse;
+    use Symfony\Component\Routing\Attribute\Route;
+
+    class AuthController extends AbstractController
+    {
+        #[Route('/logout', name: 'app_logout')]
+        public function logout(): JsonResponse
+        {
+            return $this->json(null);
+        }
+    }
+
+.. warning::
+
+    When ``target`` is ``null``, no response is set on the
+    :class:`Symfony\\Component\\Security\\Http\\Event\\LogoutEvent`, so the other
+    logout listeners cannot modify it.
+
+.. versionadded:: 8.2
+
+    The support for the ``null`` value of the ``target`` option was introduced
+    in Symfony 8.2.
 
 Logout Programmatically
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -2057,34 +2261,20 @@ current locale). In that case, you have to create this route yourself:
                 fr: /deconnexion
             methods: GET
 
-    .. code-block:: xml
-
-        <!-- config/routes.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <routes xmlns="http://symfony.com/schema/routing"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/routing
-                https://symfony.com/schema/routing/routing-1.0.xsd">
-
-            <route id="app_logout" path="/logout" methods="GET">
-                <path locale="en">/logout</path>
-                <path locale="fr">/deconnexion</path>
-            </route>
-        </routes>
-
     .. code-block:: php
 
         // config/routes.php
-        use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+        namespace Symfony\Component\Routing\Loader\Configurator;
 
-        return function (RoutingConfigurator $routes): void {
-            $routes->add('app_logout', [
-                'en' => '/logout',
-                'fr' => '/deconnexion',
-            ])
-                ->methods(['GET'])
-            ;
-        };
+        return Routes::config([
+            'app_logout' => [
+                'path' => [
+                    'en' => '/logout',
+                    'fr' => '/deconnexion',
+                ],
+                'methods' => ['GET'],
+            ],
+        ]);
 
 Then, pass the route name to the ``path`` option:
 
@@ -2102,41 +2292,22 @@ Then, pass the route name to the ``path`` option:
                     logout:
                         path: app_logout
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <logout path="app_logout"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\Routing\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $mainFirewall = $security->firewall('main');
-            // ...
-            $mainFirewall->logout()
-                ->path('app_logout')
-            ;
-        };
+        return [
+            Routes::config([
+                'firewalls' => [
+                    'main' => [
+                        'logout' => [
+                            'path' => 'app_logout',
+                        ],
+                    ],
+                ],
+            ]),
+        ];
 
 .. _retrieving-the-user-object:
 
@@ -2208,10 +2379,6 @@ makes the dependency on the authenticated user explicit in the method signature:
     You can apply the ``#[CurrentUser]`` attribute to a union of different user classes::
 
         #[CurrentUser] Admin|Customer|User $user
-
-    .. versionadded:: 7.4
-
-        Support for unions in ``#[CurrentUser]`` was introduced in Symfony 7.4.
 
 Fetching the User from a Service
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2328,37 +2495,19 @@ rules by creating a role hierarchy:
                 ROLE_ADMIN:       ROLE_USER
                 ROLE_SUPER_ADMIN: [ROLE_ADMIN, ROLE_ALLOWED_TO_SWITCH]
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <role id="ROLE_ADMIN">ROLE_USER</role>
-                <role id="ROLE_SUPER_ADMIN">ROLE_ADMIN, ROLE_ALLOWED_TO_SWITCH</role>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $security->roleHierarchy('ROLE_ADMIN', ['ROLE_USER']);
-            $security->roleHierarchy('ROLE_SUPER_ADMIN', ['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH']);
-        };
+        return App::config([
+            'security' => [
+                'role_hierarchy' => [
+                    'ROLE_ADMIN' => ['ROLE_USER'],
+                    'ROLE_SUPER_ADMIN' => ['ROLE_ADMIN', 'ROLE_ALLOWED_TO_SWITCH'],
+                ],
+            ],
+        ]);
 
 Users with the ``ROLE_ADMIN`` role will also have the ``ROLE_USER`` role.
 Users with ``ROLE_SUPER_ADMIN`` will automatically have ``ROLE_ADMIN``,
@@ -2384,6 +2533,95 @@ Users with ``ROLE_SUPER_ADMIN`` will automatically have ``ROLE_ADMIN``,
     :doc:`security voter </security/voters>` that looks for the user roles
     in the database.
 
+If several roles share the same parents, use the ``*`` placeholder character
+instead of listing each role:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/security.yaml
+        security:
+            # ...
+
+            role_hierarchy:
+                ROLE_*: ROLE_USER
+                ROLE_*_MODERATOR: ROLE_MODERATOR
+
+                ROLE_BLOG_*: ROLE_BLOG_READER
+                ROLE_BLOG_MODERATOR: [ROLE_BLOG_DELETE_POST, ROLE_BLOG_LOCK_POST]
+
+                ROLE_SHOP_*: ROLE_SHOP_USER
+                ROLE_SHOP_MODERATOR: [ROLE_SHOP_DELETE_ITEM, ROLE_SHOP_DELETE_REVIEW]
+
+    .. code-block:: php
+
+        // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'security' => [
+                // ...
+
+                'role_hierarchy' => [
+                    'ROLE_*' => ['ROLE_USER'],
+                    'ROLE_*_MODERATOR' => ['ROLE_MODERATOR'],
+
+                    'ROLE_BLOG_*' => ['ROLE_BLOG_READER'],
+                    'ROLE_BLOG_MODERATOR' => [
+                        'ROLE_BLOG_DELETE_POST',
+                        'ROLE_BLOG_LOCK_POST',
+                    ],
+
+                    'ROLE_SHOP_*' => ['ROLE_SHOP_USER'],
+                    'ROLE_SHOP_MODERATOR' => [
+                        'ROLE_SHOP_DELETE_ITEM',
+                        'ROLE_SHOP_DELETE_REVIEW',
+                    ],
+                ],
+            ],
+        ]);
+
+With this configuration:
+
+* Having any role grants ``ROLE_USER``;
+* All moderators have ``ROLE_MODERATOR``;
+* Anyone with a ``ROLE_BLOG_*`` role can access the blog;
+* Anyone with a ``ROLE_SHOP_*`` role can access the shop.
+
+Even if a role is not explicitly defined in the hierarchy, if it's matched by a
+placeholder it inherits the roles of that placeholder:
+
+* Users with ``ROLE_BLOG_ADMIN`` will also have ``ROLE_BLOG_READER``;
+* Users with ``ROLE_NEWS_MODERATOR`` will also have ``ROLE_MODERATOR``.
+
+.. warning::
+
+    The ``*`` placeholder character can only be used after a ``_`` and before
+    a ``_`` or the end of the role name. That means role names like
+    ``ROLE_BLOG*`` and ``ROLE_*BLOG`` are not considered valid placeholders.
+
+.. versionadded:: 8.2
+
+    The placeholder syntax was introduced in Symfony 8.2.
+
+To inspect the resulting hierarchy, run the ``debug:roles`` command:
+
+.. code-block:: terminal
+
+    # displays the whole role hierarchy
+    $ php bin/console debug:roles
+
+    # displays the roles that the given roles reach
+    $ php bin/console debug:roles ROLE_USER
+
+    # displays the reachable roles as an inheritance tree instead of a flat list
+    $ php bin/console debug:roles ROLE_USER --tree
+
+.. versionadded:: 8.2
+
+    The ``debug:roles`` command was introduced in Symfony 8.2.
+
 .. tip::
 
     To help debug your role hierarchy, you can generate a visual representation
@@ -2392,13 +2630,54 @@ Users with ``ROLE_SUPER_ADMIN`` will automatically have ``ROLE_ADMIN``,
 
     .. code-block:: terminal
 
-        $ php bin/console debug:security:role-hierarchy | mmdc -o roles.svg
+        # the mermaid format always dumps the whole role hierarchy
+        # (it doesn't accept role names as arguments)
+        $ php bin/console debug:roles --format=mermaid | mmdc -o roles.svg
+
+        # change the orientation of the graph (TB, TD, BT, RL or LR; default: TB)
+        $ php bin/console debug:roles --format=mermaid --direction=LR | mmdc -o roles.svg
 
     You can then open the ``roles.svg`` file to see the generated graph.
 
-.. versionadded:: 7.4
+.. deprecated:: 8.2
 
-    The ``debug:security:role-hierarchy`` command was introduced in Symfony 7.4.
+    The ``debug:security:role-hierarchy`` command was deprecated in Symfony 8.2.
+    Use the ``debug:roles --format=mermaid`` command instead.
+
+Programmatic Access to Role Hierarchy
+"""""""""""""""""""""""""""""""""""""
+
+You can inject the :class:`Symfony\\Component\\Security\\Core\\Role\\RoleHierarchyInterface`
+service to programmatically access the role hierarchy. This is useful when you need
+to retrieve all reachable roles (child roles) or parent roles for a given set of roles::
+
+    use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
+
+    class RoleService
+    {
+        public function __construct(
+            private RoleHierarchyInterface $roleHierarchy,
+        ) {
+        }
+
+        public function getAccessibleRoles(array $roles): array
+        {
+            // get all child roles (roles that are inherited by the given roles)
+            // e.g., ['ROLE_ADMIN'] returns ['ROLE_ADMIN', 'ROLE_USER']
+            return $this->roleHierarchy->getReachableRoleNames($roles);
+        }
+
+        public function getParentRoles(array $roles): array
+        {
+            // get all parent roles (roles that inherit the given roles)
+            // e.g., ['ROLE_USER'] returns ['ROLE_USER', 'ROLE_ADMIN', 'ROLE_SUPER_ADMIN']
+            return $this->roleHierarchy->getParentRoleNames($roles);
+        }
+    }
+
+.. versionadded:: 8.1
+
+    The ``getParentRoleNames()`` method was introduced in Symfony 8.1.
 
 .. _security-role-authorization:
 
@@ -2438,76 +2717,32 @@ start with ``/admin``, you can:
                 # require ROLE_ADMIN for /admin*
                 - { path: '^/admin', roles: ROLE_ADMIN }
 
-                # or require ROLE_ADMIN or IS_AUTHENTICATED_FULLY for /admin*
-                - { path: '^/admin', roles: [IS_AUTHENTICATED_FULLY, ROLE_ADMIN] }
-
                 # the 'path' value can be any valid regular expression
                 # (this one will match URLs like /api/post/7298 and /api/comment/528491)
                 - { path: ^/api/(post|comment)/\d+$, roles: ROLE_USER }
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-                </firewall>
-
-                <!-- require ROLE_ADMIN for /admin* -->
-                <rule path="^/admin" role="ROLE_ADMIN"/>
-
-                <!-- require ROLE_ADMIN or IS_AUTHENTICATED_FULLY for /admin* -->
-                <rule path="^/admin">
-                    <role>ROLE_ADMIN</role>
-                    <role>IS_AUTHENTICATED_FULLY</role>
-                </rule>
-
-                <!-- the 'path' value can be any valid regular expression
-                     (this one will match URLs like /api/post/7298 and /api/comment/528491) -->
-                <rule path="^/api/(post|comment)/\d+$" role="ROLE_USER"/>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->enableAuthenticatorManager(true);
+        return App::config([
+            'security' => [
+                'firewalls' => [
+                    'main' => [
+                        // ...
+                    ],
+                ],
+                'access_control' => [
+                    // require ROLE_ADMIN for /admin*
+                    ['path' => '^/admin', 'roles' => 'ROLE_ADMIN'],
 
-            // ...
-            $security->firewall('main')
-            // ...
-            ;
-
-            // require ROLE_ADMIN for /admin*
-            $security->accessControl()
-                ->path('^/admin')
-                ->roles(['ROLE_ADMIN']);
-
-            // require ROLE_ADMIN or IS_AUTHENTICATED_FULLY for /admin*
-            $security->accessControl()
-                ->path('^/admin')
-                ->roles(['ROLE_ADMIN', 'IS_AUTHENTICATED_FULLY']);
-
-            // the 'path' value can be any valid regular expression
-            // (this one will match URLs like /api/post/7298 and /api/comment/528491)
-            $security->accessControl()
-                ->path('^/api/(post|comment)/\d+$')
-                ->roles(['ROLE_USER']);
-        };
+                    // the 'path' value can be any valid regular expression
+                    // (this one will match URLs like /api/post/7298 and /api/comment/528491)
+                    ['path' => '^/api/(post|comment)/\d+$', 'roles' => 'ROLE_USER'],
+                ],
+            ],
+        ]);
 
 You can define as many URL patterns as you need - each is a regular expression.
 **BUT**, only **one** will be matched per request: Symfony starts at the top of
@@ -2528,42 +2763,24 @@ the list and stops when it finds the first match:
                 # matches /admin/* except for anything matching the above rule
                 - { path: '^/admin', roles: ROLE_ADMIN }
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <rule path="^/admin/users" role="ROLE_SUPER_ADMIN"/>
-                <rule path="^/admin" role="ROLE_ADMIN"/>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
+        return App::config([
+            'security' => [
+                // ...
 
-            $security->accessControl()
-                ->path('^/admin/users')
-                ->roles(['ROLE_SUPER_ADMIN']);
+                'access_control' => [
+                    // matches /admin/users/*
+                    ['path' => '^/admin/users', 'roles' => 'ROLE_SUPER_ADMIN'],
 
-            $security->accessControl()
-                ->path('^/admin')
-                ->roles(['ROLE_ADMIN']);
-        };
+                    // matches /admin/* except for anything matching the above rule
+                    ['path' => '^/admin', 'roles' => 'ROLE_ADMIN'],
+                ],
+            ],
+        ]);
 
 Prepending the path with ``^`` means that only URLs *beginning* with the
 pattern are matched. For example, a path of ``/admin`` (without the ``^``)
@@ -2659,6 +2876,43 @@ Symfony resolves it automatically from the controller method signature:
 For rules that are too simple to need a voter, ``#[IsGranted]`` also accepts
 :doc:`security expressions and closures </security/expressions>`.
 
+If the subject is an argument that uses ``#[MapRequestPayload]``,
+``#[MapQueryString]`` or ``#[MapUploadedFile]``, Symfony maps and validates
+that argument before calling the voter, so the voter receives the mapped value:
+
+.. code-block:: php-attributes
+
+    // src/Controller/PostController.php
+    // ...
+
+    use App\Dto\PostDto;
+    use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+    use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+    class PostController extends AbstractController
+    {
+        #[Route('/posts', name: 'post_create', methods: ['POST'])]
+        // denies anonymous users before the request payload is decoded
+        #[IsGranted('IS_AUTHENTICATED')]
+        // maps and validates $post (an invalid payload returns a 422 response
+        // by default) and then calls the voter with the PostDto object
+        #[IsGranted('POST_CREATE', 'post')]
+        public function create(#[MapRequestPayload] PostDto $post): Response
+        {
+            // ...
+        }
+    }
+
+Access checks run in the order of their attributes. Symfony maps the argument
+only when a check needs it, which happens when the check subject is the
+argument name, a closure or an expression that uses ``args``.
+
+.. versionadded:: 8.2
+
+    Passing ``#[MapRequestPayload]``, ``#[MapQueryString]`` and
+    ``#[MapUploadedFile]`` arguments as the voter subject was introduced in
+    Symfony 8.2.
+
 If you want to use a custom status code instead of the default one (which
 is 403), this can be done by setting the ``statusCode`` argument::
 
@@ -2672,6 +2926,21 @@ is 403), this can be done by setting the ``statusCode`` argument::
     {
         // ...
     }
+
+The exception thrown is the :class:`Symfony\\Component\\HttpKernel\\Exception\\HttpException`
+subclass that matches the given status code. For example, the code above throws a
+:class:`Symfony\\Component\\HttpKernel\\Exception\\LockedHttpException` and
+``statusCode: 404`` throws a :class:`Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException`.
+This works for the most common status codes (400, 403, 404, 423, 429, 503, etc.).
+Check out the `HttpKernel Exception namespace`_ for the full list of exceptions.
+Status codes without a dedicated exception class throw the generic ``HttpException``.
+
+.. versionadded:: 8.2
+
+    Support for throwing the ``HttpException`` subclass that matches the status
+    code was introduced in Symfony 8.2. Previously, the generic ``HttpException``
+    was always thrown. Existing ``catch (HttpException $e)`` blocks and ``instanceof``
+    checks keep working, because the thrown exception is a subclass of it.
 
 You can also set the internal exception code of the
 :class:`Symfony\\Component\\Security\\Core\\Exception\\AccessDeniedException`
@@ -2703,11 +2972,6 @@ You can also extend the ``IsGranted`` attribute to create meaningful shortcuts::
         }
     }
 
-.. versionadded:: 7.4
-
-    The :class:`Symfony\\Component\\Security\\Http\\Attribute\\IsGranted`
-    attribute is extendable since Symfony 7.4.
-
 You can restrict access validation to specific HTTP methods
 by using the ``methods`` argument::
 
@@ -2726,10 +2990,6 @@ by using the ``methods`` argument::
             // ...
         }
     }
-
-.. versionadded:: 7.4
-
-    The ``methods`` argument was introduced in Symfony 7.4.
 
 .. _security-template:
 
@@ -2756,6 +3016,25 @@ the built-in ``is_granted_for_user()`` helper function:
         <a href="...">Delete</a>
     {% endif %}
 
+Pass ``null`` instead of a user to check what an anonymous user (i.e. someone
+who is not logged in) is allowed to do. Symfony votes on the attribute with a
+token that has no user and no roles, which is exactly what your voters see
+during a request made by an anonymous user.
+
+This is useful when the current user is logged in but you need to know what
+other visitors can see. For example, to show a "public" label to an editor
+if the post is visible to anyone:
+
+.. code-block:: html+twig
+
+    {% if is_granted_for_user(null, 'view', post) %}
+        <span class="badge">Public</span>
+    {% endif %}
+
+.. versionadded:: 8.2
+
+    Support for passing ``null`` as the user was introduced in Symfony 8.2.
+
 Symfony also provides the ``access_decision()`` and ``access_decision_for_user()``
 Twig functions to check authorization and to retrieve the reasons for denying
 permission in :ref:`your custom security voters <creating-the-custom-voter>`:
@@ -2778,11 +3057,6 @@ permission in :ref:`your custom security voters <creating-the-custom-voter>`:
         {# before showing voter messages to end users, make sure it's safe to do so #}
         <p>{{ voter_decision.message }}</p>
     {% endif %}
-
-.. versionadded:: 7.4
-
-    The ``access_decision()`` and ``access_decision_for_user()`` Twig functions
-    were introduced in Symfony 7.4.
 
 .. _security-isgrantedforuser:
 
@@ -2830,10 +3104,19 @@ want to include extra details only for users that have a ``ROLE_SALES_ADMIN`` ro
     is unavailable (e.g., in a CLI context such as a message queue or cron job), you
     can use the ``isGrantedForUser()`` method to explicitly set the target user.
 
-    .. versionadded:: 7.3
+    Pass ``null`` as the user to check what an anonymous user (i.e. someone who
+    is not logged in) is allowed to do. Unlike calling ``isGranted()`` when
+    nobody is logged in, ``isGrantedForUser()`` never reads the current session,
+    so it works the same during a request and in a CLI context. For example, a
+    command that generates a sitemap can use it to include only the contents
+    that anonymous users can see::
 
-        The :method:`Symfony\\Bundle\\SecurityBundle\\Security::isGrantedForUser`
-        method was introduced in Symfony 7.3.
+        // is this post readable by someone who is not logged in?
+        $this->security->isGrantedForUser(null, 'view', $post);
+
+    .. versionadded:: 8.2
+
+        Support for passing ``null`` as the user was introduced in Symfony 8.2.
 
 You can also use the ``getAccessDecision()`` and ``getAccessDecisionForUser()``
 methods to check authorization and retrieve the reasons for denying
@@ -2865,11 +3148,6 @@ permission in :ref:`your custom security voters <creating-the-custom-voter>`::
 
         // ...
     }
-
-.. versionadded:: 7.4
-
-    The ``getAccessDecision()`` and ``getAccessDecisionForUser()`` methods
-    were introduced in Symfony 7.4.
 
 If you're using the :ref:`default services.yaml configuration <service-container-services-load-example>`,
 Symfony will automatically pass the ``security.helper`` to your service
@@ -2906,53 +3184,23 @@ the login page):
                 # but require authentication for all other admin routes
                 - { path: ^/admin, roles: ROLE_ADMIN }
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8"?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config enable-authenticator-manager="true">
-                <!-- ... -->
-
-                <access-control>
-                    <!-- allow unauthenticated users to access the login form -->
-                    <rule path="^/admin/login" role="PUBLIC_ACCESS"/>
-
-                    <!-- but require authentication for all other admin routes -->
-                    <rule path="^/admin" role="ROLE_ADMIN"/>
-                </access-control>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            $security->enableAuthenticatorManager(true);
-            // ....
+        return App::config([
+            'security' => [
+                // ...
+                'access_control' => [
+                    // allow unauthenticated users to access the login form
+                    ['path' => '^/admin/login', 'roles' => 'PUBLIC_ACCESS'],
 
-            // allow unauthenticated users to access the login form
-            $security->accessControl()
-                ->path('^/admin/login')
-                ->roles([AuthenticatedVoter::PUBLIC_ACCESS])
-            ;
-
-            // but require authentication for all other admin routes
-            $security->accessControl()
-                ->path('^/admin')
-                ->roles(['ROLE_ADMIN'])
-            ;
-        };
+                    // but require authentication for all other admin routes
+                    ['path' => '^/admin', 'roles' => 'ROLE_ADMIN'],
+                ],
+            ],
+        ]);
 
 Granting Anonymous Users Access in a Custom Voter
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2984,11 +3232,6 @@ anonymous users access by checking if there is no user set on the token::
             }
         }
     }
-
-.. versionadded:: 7.3
-
-    The ``$vote`` argument of the ``voteOnAttribute()`` method was introduced
-    in Symfony 7.3.
 
 Setting Individual User Permissions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3032,6 +3275,11 @@ like this:
   but stronger. Users who are logged in only because of a "remember me cookie"
   will have ``IS_AUTHENTICATED_REMEMBERED`` but will not have ``IS_AUTHENTICATED_FULLY``.
 
+* ``IS_AUTHENTICATED_RECENTLY`` and ``IS_AUTHENTICATED_VERY_RECENTLY``: These
+  are stronger than ``IS_AUTHENTICATED_FULLY``. Users only have them when they
+  entered their credentials a short time ago. See
+  :ref:`security-recent-authentication`.
+
 * ``IS_REMEMBERED``: *Only* users authenticated using the
   :doc:`remember me functionality </security/remember_me>` (i.e. a
   remember-me cookie).
@@ -3039,6 +3287,390 @@ like this:
 * ``IS_IMPERSONATOR``: When the current user is
   :doc:`impersonating </security/impersonating_user>` another user in this
   session, this attribute will match.
+
+.. _security-recent-authentication:
+
+Requiring a Recent Authentication
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``IS_AUTHENTICATED_RECENTLY`` and ``IS_AUTHENTICATED_VERY_RECENTLY``
+    attributes were introduced in Symfony 8.2.
+
+Users have ``IS_AUTHENTICATED_FULLY`` for the whole session, no matter how
+long ago they logged in. Some sensitive actions (changing the password or the
+email address, deleting the account, paying, etc.) should also require that
+users authenticated a short time ago. This is also known as *sudo mode*::
+
+    // src/Controller/AccountController.php
+    // ...
+
+    // denied to users who authenticated more than two hours ago
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
+    public function deleteAccount(): Response
+    {
+        // ...
+    }
+
+Like the other ``IS_AUTHENTICATED_*`` attributes, you can use it in
+``access_control``, in Twig templates and in
+:doc:`security expressions </security/expressions>`. Users logged in with a
+:doc:`remember me cookie </security/remember_me>` never have it.
+
+Some applications also ask users for their credentials again before the most
+critical actions (e.g. changing the two-factor authentication settings or
+deleting a project). For those actions, use ``IS_AUTHENTICATED_VERY_RECENTLY``,
+which users only have for five minutes after they authenticate, so they
+usually need to authenticate again right before the action. Change both
+durations (in seconds) with these options:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/security.yaml
+        security:
+            # ...
+            recent_authentication_lifetime: 3600
+            very_recent_authentication_lifetime: 60
+
+    .. code-block:: php
+
+        // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'security' => [
+                // ...
+                'recent_authentication_lifetime' => 3600,
+                'very_recent_authentication_lifetime' => 60,
+            ],
+        ]);
+
+.. _security-re-authentication:
+
+Asking Users to Authenticate Again
+..................................
+
+.. versionadded:: 8.2
+
+    The ``re_authentication_entry_point`` option was introduced in Symfony 8.2.
+
+When these attributes are denied, users get a 403 error by default (users
+logged in with a remember me cookie get the login page instead, as anonymous
+users do). Instead, you can ask them to authenticate again. Create a service
+that implements
+:class:`Symfony\\Component\\Security\\Http\\EntryPoint\\ReAuthenticationEntryPointInterface`
+and returns the response that starts the new authentication::
+
+    // src/Security/ConfirmPasswordEntryPoint.php
+    namespace App\Security;
+
+    use Symfony\Component\HttpFoundation\RedirectResponse;
+    use Symfony\Component\HttpFoundation\Request;
+    use Symfony\Component\HttpFoundation\Response;
+    use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+    use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+    use Symfony\Component\Security\Http\EntryPoint\ReAuthenticationEntryPointInterface;
+
+    final class ConfirmPasswordEntryPoint implements ReAuthenticationEntryPointInterface
+    {
+        public function __construct(
+            private UrlGeneratorInterface $urlGenerator,
+        ) {
+        }
+
+        public function startReAuthentication(
+            Request $request,
+            TokenInterface $token,
+        ): Response {
+            // this page displays a password form that submits to the check_path
+            // of form_login; after logging in again, users are redirected to the
+            // page that was denied to them
+            return new RedirectResponse(
+                $this->urlGenerator->generate('app_confirm_password')
+            );
+        }
+    }
+
+Then, set this service in the ``re_authentication_entry_point`` option of the
+firewall:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/security.yaml
+        security:
+            # ...
+            firewalls:
+                main:
+                    form_login:
+                        # ...
+                    re_authentication_entry_point: App\Security\ConfirmPasswordEntryPoint
+
+    .. code-block:: php
+
+        // config/packages/security.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Security\ConfirmPasswordEntryPoint;
+
+        return App::config([
+            'security' => [
+                // ...
+                'firewalls' => [
+                    'main' => [
+                        'form_login' => [
+                            // ...
+                        ],
+                        're_authentication_entry_point' => ConfirmPasswordEntryPoint::class,
+                    ],
+                ],
+            ],
+        ]);
+
+This entry point is only used when the voter that denied access asks for a new
+authentication. The built-in voter does it for ``IS_AUTHENTICATED_RECENTLY``
+and ``IS_AUTHENTICATED_VERY_RECENTLY`` (also when they are checked inside a
+security expression) and
+:ref:`your own voters <security-re-authentication-voters>` can do it too.
+When several attributes are checked at once (e.g. an ``access_control`` rule
+with several roles), users still get the 403 error. This option can't be used
+in :ref:`stateless firewalls <reference-security-stateless>`.
+
+If the entry point of the firewall already implements this interface, you don't
+need to set this option. That's the case of
+:ref:`form_login <security-re-authentication-form-login>` and of
+``oidc_login``, which redirects users to the OpenID Connect provider with the
+``prompt=login`` parameter (so the provider asks for the credentials again) and
+the ``id_token_hint`` parameter (so the provider knows which user to
+authenticate).
+
+.. tip::
+
+    Providers can ignore the ``prompt`` parameter. Set the ``max_age`` option
+    of ``oidc_login`` to force them to authenticate users again, because
+    Symfony checks the ``auth_time`` claim of the ID token against that value.
+    This option applies to all logins, not only to the new authentication.
+
+Users logged in with a remember me cookie also authenticate again with this
+entry point when they're denied ``IS_AUTHENTICATED_FULLY``. With
+``oidc_login``, the provider asks these users for their credentials even if
+their session at the provider is still active.
+
+.. _security-re-authentication-form-login:
+
+Asking Users for Their Password Again with ``form_login``
+.........................................................
+
+.. versionadded:: 8.2
+
+    The re-authentication support of ``form_login`` was introduced in
+    Symfony 8.2.
+
+When ``form_login`` is the entry point of the firewall, it sends users back to
+the login form to type their password again. Symfony stores their identifier as
+the last username, so the form only needs to ask for the password. After
+logging in again, users are redirected to the page that was denied to them,
+unless the ``_target_path`` parameter or the ``always_use_default_target_path``
+option :doc:`redirects them elsewhere </security/form_login>`. Set the
+``re_authentication_entry_point`` option only if you want to display a
+different page instead.
+
+.. tip::
+
+    Symfony only redirects users back to pages requested with safe HTTP methods
+    such as ``GET``. If the action that requires a recent authentication is
+    submitted with ``POST`` (e.g. a form that deletes the account), also
+    require the recent authentication on the page that displays that form.
+    Otherwise, after typing their password again, users are redirected to the
+    default target path and must submit the action again.
+
+Call
+:method:`Symfony\\Component\\Security\\Http\\Authentication\\AuthenticationUtils::getReAuthenticationAttribute`
+to adapt the login page when users authenticate again (e.g. to tell them why
+they must type their password again)::
+
+    // src/Controller/LoginController.php
+    // ...
+
+    #[Route('/login', name: 'app_login')]
+    public function index(AuthenticationUtils $authenticationUtils): Response
+    {
+        // the denied attribute (e.g. 'IS_AUTHENTICATED_RECENTLY') or null in a
+        // regular login; it's kept after a wrong password and removed after a
+        // successful login
+        $deniedAttribute = $authenticationUtils->getReAuthenticationAttribute();
+
+        return $this->render('login/index.html.twig', [
+            'last_username' => $authenticationUtils->getLastUsername(),
+            'error' => $authenticationUtils->getLastAuthenticationError(),
+            'denied_attribute' => $deniedAttribute,
+        ]);
+    }
+
+The form must still submit the ``_username`` field. If you don't want to
+display it during a re-authentication, render it as a hidden field whose value
+is ``last_username``.
+
+Customizing the Recent Authentication Check
+...........................................
+
+.. versionadded:: 8.2
+
+    The ``isAuthenticatedRecently()`` and ``isAuthenticatedVeryRecently()``
+    methods and the authentication proofs were introduced in Symfony 8.2.
+
+The trust resolver service decides if users have these attributes. By default,
+it only checks the time since users last authenticated. To check other things
+(e.g. the authentication method used), extend
+:class:`Symfony\\Component\\Security\\Core\\Authentication\\AuthenticationTrustResolver`
+and override its ``isAuthenticatedRecently()`` or
+``isAuthenticatedVeryRecently()`` methods::
+
+    // src/Security/BankTrustResolver.php
+    namespace App\Security;
+
+    use Symfony\Component\Security\Core\Authentication\AuthenticationMethod;
+    use Symfony\Component\Security\Core\Authentication\AuthenticationTrustResolver;
+    use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+
+    final class BankTrustResolver extends AuthenticationTrustResolver
+    {
+        public function isAuthenticatedVeryRecently(
+            ?TokenInterface $token = null,
+        ): bool {
+            if (!$this->isFullFledged($token)) {
+                return false;
+            }
+
+            // keys are the authentication methods used (named as in RFC 8176)
+            // and values are the Unix timestamps of their last use
+            $proofs = $token->getAuthenticationProofs();
+
+            // require a hardware key used at any time during this session and
+            // any authentication method used in the last five minutes
+            return isset($proofs[AuthenticationMethod::HARDWARE_KEY])
+                && time() - max($proofs) <= 300;
+        }
+    }
+
+Then, replace the ``security.authentication.trust_resolver`` service with your
+own class:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/services.yaml
+        services:
+            # ...
+            security.authentication.trust_resolver:
+                class: App\Security\BankTrustResolver
+                arguments:
+                    - '%security.recent_authentication_lifetime%'
+                    - '%security.very_recent_authentication_lifetime%'
+                    - '@clock'
+
+    .. code-block:: php
+
+        // config/services.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        use App\Security\BankTrustResolver;
+
+        return function (ContainerConfigurator $container): void {
+            $container->services()
+                // ...
+                ->set('security.authentication.trust_resolver', BankTrustResolver::class)
+                    ->args([
+                        param('security.recent_authentication_lifetime'),
+                        param('security.very_recent_authentication_lifetime'),
+                        service('clock'),
+                    ]);
+        };
+
+The built-in authenticators store the following authentication methods in the
+token:
+
+* ``form_login`` and ``json_login``: ``AuthenticationMethod::PASSWORD``;
+* ``oidc_login``: the methods of the ``amr`` claim of the ID token, with the
+  time of its ``auth_time`` claim;
+* ``login_link``: ``AuthenticationMethod::UNSPECIFIED``;
+* ``remember_me`` and the non-interactive authenticators (e.g. ``http_basic``
+  and ``access_token``): nothing, so their users never have these attributes.
+
+Custom authenticators only store methods when they are interactive (e.g. when
+they extend ``AbstractLoginFormAuthenticator``). They store
+``AuthenticationMethod::UNSPECIFIED`` unless they add an
+:ref:`AuthenticationMethodBadge <security-passport-badges>` to the passport
+with the methods they checked. When the same user authenticates
+again during the session, the new token keeps the methods stored by the
+previous one. This way, you can still check a second factor used when logging
+in, even after users confirm their password hours later.
+
+.. _security-re-authentication-voters:
+
+Asking for a New Authentication from Your Own Voters
+....................................................
+
+.. versionadded:: 8.2
+
+    The ``requestReAuthentication()`` method was introduced in Symfony 8.2.
+
+When users could get the attribute denied by one of your own
+:doc:`voters </security/voters>` after authenticating again, call
+``requestReAuthentication()`` on the vote before returning ``false``. This way,
+the firewall asks them to authenticate again instead of returning a 403 error::
+
+    // src/Security/Voter/HardwareKeyVoter.php
+    namespace App\Security\Voter;
+
+    use Symfony\Component\Security\Core\Authentication\AuthenticationMethod;
+    use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+    use Symfony\Component\Security\Core\Authorization\Voter\Vote;
+    use Symfony\Component\Security\Core\Authorization\Voter\Voter;
+
+    final class HardwareKeyVoter extends Voter
+    {
+        protected function supports(string $attribute, mixed $subject): bool
+        {
+            return 'IS_HARDWARE_KEY_AUTHENTICATED' === $attribute;
+        }
+
+        protected function voteOnAttribute(
+            string $attribute,
+            mixed $subject,
+            TokenInterface $token,
+            ?Vote $vote = null,
+        ): bool {
+            $proofs = $token->getAuthenticationProofs();
+            if (isset($proofs[AuthenticationMethod::HARDWARE_KEY])) {
+                return true;
+            }
+
+            // this is ignored if the firewall doesn't define a
+            // re-authentication entry point
+            $vote?->requestReAuthentication($attribute);
+
+            return false;
+        }
+    }
+
+Always pass the denied attribute to this method. The checks made by the voter
+on other attributes (e.g. with ``isGranted()``) end up in the same access
+decision, so the firewall only asks for a new authentication when the attribute
+passed to ``requestReAuthentication()`` is the one that was denied. If you use
+an :ref:`access decision strategy <security-voters-change-strategy>` other than
+``affirmative``, other voters can still deny the same attribute after users
+authenticate again.
+
+The re-authentication entry point can read the denied attribute from the
+``SecurityRequestAttributes::RE_AUTHENTICATION_ATTRIBUTE`` request attribute.
+Use it to ask for the right authentication method (e.g. with the
+``acr_values`` parameter of an OpenID Connect provider).
 
 .. _user_session_refresh:
 
@@ -3081,11 +3713,6 @@ Two strategies are supported:
            return $data;
        }
 
-.. versionadded:: 7.3
-
-    Support for hashing passwords with ``crc32c`` in session serialization was
-    introduced in Symfony 7.3.
-
 If you're having problems authenticating, it could be that you *are* authenticating
 successfully, but you immediately lose authentication after the first redirect.
 
@@ -3101,6 +3728,74 @@ Or, if you need more control over the "compare users" process, make your User cl
 implement :class:`Symfony\\Component\\Security\\Core\\User\\EquatableInterface`.
 Then, your ``isEqualTo()`` method will be called when comparing users instead
 of the core logic.
+
+.. _security-check-refreshed-user-event:
+
+Adding Checks to the User Comparison
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The core comparison ignores the status of the account, so if an administrator
+disables an account during a session, that user stays logged in until they log
+out. Checks like this usually live in the
+:doc:`user checker </security/user_checkers>` of the firewall, which also
+applies them when users log in. Enable the
+:ref:`user_checker_on_refresh <security-user-checker-on-refresh>` option of the
+firewall to also run that checker every time the user is refreshed.
+
+For checks that don't belong in a user checker, or when the user checker of the
+firewall is not safe to run on every request, listen to the
+:class:`Symfony\\Component\\Security\\Http\\Event\\CheckRefreshedUserEvent`.
+Symfony dispatches this event after refreshing the user from the session, which
+happens on every request of a stateful firewall, so keep its listeners fast and
+free of side effects. Unlike ``EquatableInterface``, this event doesn't replace
+the core comparison: it contains the result of that comparison (or of your
+``isEqualTo()`` method) and listeners can change it::
+
+    // src/EventListener/DisabledUserListener.php
+    namespace App\EventListener;
+
+    use App\Entity\User;
+    use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+    use Symfony\Component\Security\Core\Exception\DisabledException;
+    use Symfony\Component\Security\Http\Event\CheckRefreshedUserEvent;
+
+    final class DisabledUserListener
+    {
+        #[AsEventListener]
+        public function onCheckRefreshedUser(CheckRefreshedUserEvent $event): void
+        {
+            $user = $event->getRefreshedUser();
+
+            if ($user instanceof User && !$user->isEnabled()) {
+                // the optional exception explains why the user was logged out
+                $event->setUserChanged(true, new DisabledException());
+            }
+        }
+    }
+
+The event provides the security token (``getToken()``), the user stored in the
+session (``getOriginalUser()``) and the user returned by the user provider
+(``getRefreshedUser()``). Calling ``setUserChanged(true)`` logs the user out,
+while ``setUserChanged(false)`` keeps the user logged in and discards any
+exception set before, even if the core comparison or a previous listener
+decided otherwise.
+
+The exception passed to ``setUserChanged()`` is available in the
+``getException()`` method of the
+:class:`Symfony\\Component\\Security\\Http\\Event\\TokenDeauthenticatedEvent`.
+For example, a listener of that event can store the exception in the session
+to display it later on the login page.
+
+The listener of the example above runs for all firewalls. To run it only for
+one firewall, register it on the
+:ref:`firewall event dispatcher <security-security-events>` (e.g.
+``#[AsEventListener(dispatcher: 'security.event_dispatcher.main')]``).
+
+.. versionadded:: 8.2
+
+    The ``CheckRefreshedUserEvent``, the ``user_checker_on_refresh`` option and
+    the ``getException()`` method of ``TokenDeauthenticatedEvent`` were
+    introduced in Symfony 8.2.
 
 .. _security-security-events:
 
@@ -3135,26 +3830,6 @@ for these events.
                         - name: kernel.event_subscriber
                           dispatcher: security.event_dispatcher.main
 
-        .. code-block:: xml
-
-            <!-- config/services.xml -->
-            <?xml version="1.0" encoding="UTF-8" ?>
-            <container xmlns="http://symfony.com/schema/dic/services"
-                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                xsi:schemaLocation="http://symfony.com/schema/dic/services
-                    https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-                <services>
-                    <!-- ... -->
-
-                    <service id="App\EventListener\LogoutSubscriber">
-                        <tag name="kernel.event_subscriber"
-                             dispatcher="security.event_dispatcher.main"
-                         />
-                    </service>
-                </services>
-            </container>
-
         .. code-block:: php
 
             // config/services.php
@@ -3162,14 +3837,15 @@ for these events.
 
             use App\EventListener\LogoutSubscriber;
 
-            return function(ContainerConfigurator $container): void {
-                $services = $container->services();
-
-                $services->set(LogoutSubscriber::class)
-                    ->tag('kernel.event_subscriber', [
-                        'dispatcher' => 'security.event_dispatcher.main',
-                    ]);
-            };
+            return [
+                'services' => [
+                    LogoutSubscriber::class => [
+                        'tags' => [
+                            ['kernel.event_subscriber' => ['dispatcher' => 'security.event_dispatcher.main']],
+                        ],
+                    ],
+                ],
+            ]);
 
 Authentication Events
 ~~~~~~~~~~~~~~~~~~~~~
@@ -3217,6 +3893,10 @@ Other Events
 :class:`Symfony\\Component\\Security\\Http\\Event\\LogoutEvent`
     Dispatched just before a user logs out of your application. See
     :ref:`security-logging-out`.
+
+:class:`Symfony\\Component\\Security\\Http\\Event\\CheckRefreshedUserEvent`
+    Dispatched after refreshing the user from the session, to decide whether
+    it must be deauthenticated. See :ref:`security-check-refreshed-user-event`.
 
 :class:`Symfony\\Component\\Security\\Http\\Event\\TokenDeauthenticatedEvent`
     Dispatched when a user is deauthenticated, for instance because the
@@ -3272,7 +3952,6 @@ Authentication (Identifying/Logging in the User)
     security/csrf
     security/form_login
     security/custom_authenticator
-    security/entry_point
 
 Authorization (Denying Access)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3284,7 +3963,6 @@ Authorization (Denying Access)
     security/access_control
     security/expressions
     security/access_denied_handler
-    security/force_https
 
 .. _`HWIOAuthBundle`: https://github.com/hwi/HWIOAuthBundle
 .. _`OWASP Brute Force Attacks`: https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks
@@ -3296,3 +3974,4 @@ Authorization (Denying Access)
 .. _`PHP date relative formats`: https://www.php.net/manual/en/datetime.formats.php#datetime.formats.relative
 .. _`Oauth2-client`: https://github.com/thephpleague/oauth2-client
 .. _`Mermaid CLI`: https://github.com/mermaid-js/mermaid-cli
+.. _`HttpKernel Exception namespace`: https://github.com/symfony/symfony/tree/{version}/src/Symfony/Component/HttpKernel/Exception

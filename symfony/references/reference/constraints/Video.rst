@@ -5,10 +5,6 @@ Validates that a file is a valid video that meets certain constraints (width, he
 aspect ratio, etc.). It extends the :doc:`File </reference/constraints/File>` constraint
 and adds video-specific validation options.
 
-.. versionadded:: 7.4
-
-    The ``Video`` constraint was introduced in Symfony 7.4.
-
 ==========  ===================================================================
 Applies to  :ref:`property or method <validation-property-target>`
 Class       :class:`Symfony\\Component\\Validator\\Constraints\\Video`
@@ -299,6 +295,14 @@ The message displayed if the video file contains multiple video streams.
 **type**: ``string`` **default**: ``The size of the video could not be detected.``
 
 The message displayed if ``ffprobe`` cannot detect the dimensions of the video.
+
+``thumbnailNotAllowedMessage``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**type**: ``string`` **default**: ``The video stream is a thumbnail, not a video.``
+
+The message displayed if ``ffprobe`` detects that the video stream is a still
+image (e.g. an embedded cover art or thumbnail) instead of a video.
 
 ``unsupportedCodecMessage``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~

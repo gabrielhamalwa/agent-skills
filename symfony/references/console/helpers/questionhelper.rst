@@ -379,10 +379,6 @@ You can also use timeouts with other question types such as
 
     $continue = $helper->ask($input, $output, $question);
 
-.. versionadded:: 7.4
-
-    The timeout functionality for questions was introduced in Symfony 7.4.
-
 Hiding the User's Response
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -543,6 +539,36 @@ invalid answer and will only be able to proceed if their input is valid.
         ));
         $question->setValidator($validation);
 
+Using Validator Constraints
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Instead of writing custom validation logic, you can pass
+:doc:`Validator constraints </reference/constraints>` directly to the question
+using the :method:`Symfony\\Component\\Console\\Question\\Question::setConstraints`
+method::
+
+    // ...
+    $question = new Question('Please enter your email');
+    $question->setConstraints([
+        new Assert\NotBlank(),
+        new Assert\Email(),
+    ]);
+
+    $email = $helper->ask($input, $output, $question);
+
+When the input fails validation, the error messages are displayed in the console
+and the user is prompted again (the same behavior as ``setValidator()``). You can
+also call ``setMaxAttempts()`` to limit the number of retries.
+
+If both constraints and a custom validator are set on the same question, the
+constraints are validated first and the custom validator is only called if all
+constraints pass.
+
+.. versionadded:: 8.1
+
+    The :method:`Symfony\\Component\\Console\\Question\\Question::setConstraints`
+    method was introduced in Symfony 8.1.
+
 Validating a Hidden Response
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -576,6 +602,79 @@ You can also use a validator with a hidden question::
 
         return Command::SUCCESS;
     }
+
+Asking for a File
+-----------------
+
+.. versionadded:: 8.1
+
+    The ``FileQuestion`` class and ``InputFile`` class were introduced in Symfony 8.1.
+
+The ``FileQuestion`` class lets you ask the user for a file. In terminals that
+support image protocols (such as Kitty, Ghostty, iTerm2, WezTerm, etc.), users
+can paste images directly from their clipboard. In other terminals, the question
+falls back to asking for a file path::
+
+    // ...
+    public function __invoke(InputInterface $input, OutputInterface $output): int
+    {
+        $helper = new QuestionHelper();
+
+        $question = new FileQuestion(
+            'Provide an image:',
+            allowedMimeTypes: ['image/png', 'image/jpeg'],
+            maxFileSize: 5 * 1024 * 1024, // 5 MB (the default)
+        );
+
+        $file = $helper->ask($input, $output, $question);
+
+        $output->writeln('MIME type: '.$file->getMimeType());
+        $output->writeln('Size: '.$file->getHumanReadableSize());
+        $output->writeln('Contents length: '.strlen($file->getContents()));
+
+        // move the file to a permanent location (needed for temp files from paste)
+        if ($file->isTempFile()) {
+            $file->move('/path/to/target/directory', 'uploaded.png');
+        }
+
+        return Command::SUCCESS;
+    }
+
+The ``InputFile`` class extends ``\SplFileInfo`` and provides these additional
+methods:
+
+* ``getMimeType()``: returns the MIME type of the file
+* ``getContents()``: returns the file contents as a string
+* ``getHumanReadableSize()``: returns a human-readable file size (e.g. ``1.5 MB``)
+* ``move()``: moves the file to a new location
+* ``isTempFile()``: returns ``true`` if the file was created from pasted data
+  (temporary files are cleaned up automatically at shutdown)
+
+Asking for Multiple Files
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A single ``FileQuestion`` can also collect several files. Pass ``true`` as its
+fourth argument (``$multiple``) and the answer becomes an array of ``InputFile``
+instances::
+
+    // the second and third arguments allow pasting files and entering paths
+    $question = new FileQuestion('Provide images:', true, true, true);
+
+    $files = $helper->ask($input, $output, $question);
+
+    foreach ($files as $file) {
+        $output->writeln($file->getFilename().': '.$file->getHumanReadableSize());
+    }
+
+Each answer can provide several files at once (e.g. by dragging and dropping
+them together or by pasting whitespace-separated paths). The question keeps
+asking for more files until the user submits an empty answer, so the returned
+array can be empty. Validation constraints are applied to each file, while a
+custom validator receives the whole array.
+
+.. versionadded:: 8.2
+
+    The ``multiple`` argument of ``FileQuestion`` was introduced in Symfony 8.2.
 
 Testing a Command that Expects Input
 ------------------------------------

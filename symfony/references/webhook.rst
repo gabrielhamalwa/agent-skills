@@ -31,6 +31,8 @@ process webhooks through three phases:
 
     Like video tutorials? Check out the `Webhook Component for Email Events screencast`_.
 
+.. _webhook-centralized-endpoint:
+
 A Centralized Webhook Endpoint
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -47,19 +49,8 @@ can customize this prefix in your routing configuration:
 
         # config/routes/webhook.yaml
         webhook:
-            resource: '@FrameworkBundle/Resources/config/routing/webhook.xml'
+            resource: '@FrameworkBundle/Resources/config/routing/webhook.php'
             prefix: /webhook  # customize as needed
-
-    .. code-block:: xml
-
-        <!-- config/routes/webhook.xml -->
-        <routes xmlns="http://symfony.com/schema/routing"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="http://symfony.com/schema/routing
-                https://symfony.com/schema/routing/routing-1.0.xsd">
-            <import resource="@FrameworkBundle/Resources/config/routing/webhook.xml"
-                prefix="/webhook"/>
-        </routes>
 
     .. code-block:: php
 
@@ -67,7 +58,7 @@ can customize this prefix in your routing configuration:
         use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
         return static function (RoutingConfigurator $routes): void {
-            $routes->import('@FrameworkBundle/Resources/config/routing/webhook.xml')
+            $routes->import('@FrameworkBundle/Resources/config/routing/webhook.php')
                 ->prefix('/webhook');
         };
 
@@ -85,26 +76,6 @@ controller uses a routing mechanism to map incoming requests to the appropriate 
                     acme_webhook:  # routing name, maps to /webhook/acme_webhook
                         service: App\Webhook\AcmeWebhookRequestParser
                         secret: '%env(WEBHOOK_SECRET)%'
-
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-            <framework:config>
-                <framework:webhook enabled="true">
-                    <framework:routing type="acme_webhook">
-                        <framework:service>App\Webhook\AcmeWebhookRequestParser</framework:service>
-                        <framework:secret>%env(WEBHOOK_SECRET)%</framework:secret>
-                    </framework:routing>
-                </framework:webhook>
-            </framework:config>
-        </container>
 
     .. code-block:: php
 
@@ -155,7 +126,8 @@ Using the Built-in Parser
 For webhooks originating from other Symfony applications, you can use the
 built-in :class:`Symfony\\Component\\Webhook\\Client\\RequestParser` instead
 of creating a custom parser. This parser handles the standard Symfony webhook
-request format:
+request format, and Symfony uses it when a webhook route doesn't define the
+``service`` option:
 
 .. configuration-block::
 
@@ -166,20 +138,7 @@ request format:
             webhook:
                 routing:
                     acme_webhook:
-                        service: Symfony\Component\Webhook\Client\RequestParser
                         secret: '%env(WEBHOOK_SECRET)%'
-
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <framework:config>
-            <framework:webhook enabled="true">
-                <framework:routing type="acme_webhook">
-                    <framework:service>Symfony\Component\Webhook\Client\RequestParser</framework:service>
-                    <framework:secret>%env(WEBHOOK_SECRET)%</framework:secret>
-                </framework:routing>
-            </framework:webhook>
-        </framework:config>
 
     .. code-block:: php
 
@@ -189,12 +148,20 @@ request format:
         return static function (FrameworkConfig $config): void {
             $config->webhook()
                 ->routing('acme_webhook')
-                ->service(Symfony\Component\Webhook\Client\RequestParser::class)
                 ->secret('%env(WEBHOOK_SECRET)%');
         };
 
 The built-in parser automatically handles request validation and signature verification,
 allowing you to focus on consuming the RemoteEvent in your application logic.
+
+.. versionadded:: 8.2
+
+    The default value of the ``service`` option was introduced in Symfony 8.2.
+
+.. deprecated:: 8.2
+
+    Using the ``Symfony\Component\Webhook\Client\RequestParser`` alias as the
+    ``service`` option was deprecated in Symfony 8.2.
 
 Creating a Custom Parser
 ........................
@@ -211,8 +178,8 @@ The easiest way is using the maker command:
 
 .. tip::
 
-    Starting in `MakerBundle`_ ``v1.58.0``, the ``make:webhook`` command generates
-    both the parser and consumer classes and updates your configuration automatically.
+    The ``make:webhook`` command generates both the parser and consumer classes
+    and updates your configuration automatically.
 
 When extending :class:`Symfony\\Component\\Webhook\\Client\\AbstractRequestParser`,
 you need to implement two methods:
@@ -457,26 +424,6 @@ is dispatched. To process webhooks asynchronously, configure
                 routing:
                     'Symfony\Component\RemoteEvent\Messenger\ConsumeRemoteEventMessage': async
 
-    .. code-block:: xml
-
-        <!-- config/packages/messenger.xml -->
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
-            <framework:config>
-                <framework:messenger>
-                    <framework:routing
-                        message-class="Symfony\Component\RemoteEvent\Messenger\ConsumeRemoteEventMessage">
-                        <framework:sender service="async"/>
-                    </framework:routing>
-                </framework:messenger>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/messenger.php
@@ -509,6 +456,7 @@ Receive delivery and engagement notifications from third-party mailers:
 Mailer Service  Parser service name                           Payload converter
 ==============  ============================================  ================================================================================================
 AhaSend         ``mailer.webhook.request_parser.ahasend``     :class:`Symfony\\Component\\Mailer\\Bridge\\AhaSend\\RemoteEvent\\AhaSendPayloadConverter`
+Azure           ``mailer.webhook.request_parser.azure``       :class:`Symfony\\Component\\Mailer\\Bridge\\Azure\\RemoteEvent\\AzurePayloadConverter`
 Brevo           ``mailer.webhook.request_parser.brevo``       :class:`Symfony\\Component\\Mailer\\Bridge\\Brevo\\RemoteEvent\\BrevoPayloadConverter`
 Mandrill        ``mailer.webhook.request_parser.mailchimp``   :class:`Symfony\\Component\\Mailer\\Bridge\\Mailchimp\\RemoteEvent\\MailchimpPayloadConverter`
 MailerSend      ``mailer.webhook.request_parser.mailersend``  :class:`Symfony\\Component\\Mailer\\Bridge\\MailerSend\\RemoteEvent\\MailerSendPayloadConverter`
@@ -518,28 +466,24 @@ Mailomat        ``mailer.webhook.request_parser.mailomat``    :class:`Symfony\\C
 Mailtrap        ``mailer.webhook.request_parser.mailtrap``    :class:`Symfony\\Component\\Mailer\\Bridge\\Mailtrap\\RemoteEvent\\MailtrapPayloadConverter`
 Postmark        ``mailer.webhook.request_parser.postmark``    :class:`Symfony\\Component\\Mailer\\Bridge\\Postmark\\RemoteEvent\\PostmarkPayloadConverter`
 Resend          ``mailer.webhook.request_parser.resend``      :class:`Symfony\\Component\\Mailer\\Bridge\\Resend\\RemoteEvent\\ResendPayloadConverter`
+Scaleway        ``mailer.webhook.request_parser.scaleway``    :class:`Symfony\\Component\\Mailer\\Bridge\\Scaleway\\RemoteEvent\\ScalewayPayloadConverter`
 Sendgrid        ``mailer.webhook.request_parser.sendgrid``    :class:`Symfony\\Component\\Mailer\\Bridge\\Sendgrid\\RemoteEvent\\SendgridPayloadConverter`
 Sweego          ``mailer.webhook.request_parser.sweego``      :class:`Symfony\\Component\\Mailer\\Bridge\\Sweego\\RemoteEvent\\SweegoPayloadConverter`
 ==============  ============================================  ================================================================================================
 
-.. versionadded:: 7.1
+.. versionadded:: 8.2
 
-    The support for ``Resend`` and ``MailerSend`` was introduced in Symfony 7.1.
-
-.. versionadded:: 7.2
-
-    The ``Mandrill``, ``Mailomat``, ``Mailtrap``, and ``Sweego`` integrations were introduced in
-    Symfony 7.2.
-
-.. versionadded:: 7.3
-
-    The ``AhaSend`` integration was introduced in Symfony 7.3.
+    The Scaleway webhook parser was introduced in Symfony 8.2.
 
 .. note::
 
     Install the third-party mailer provider you want to use as described in
     the documentation of the :ref:`Mailer component <mailer_3rd_party_transport>`.
     Mailgun is used as the provider in this document as an example.
+
+.. versionadded:: 8.2
+
+    The Azure mailer webhook parser was introduced in Symfony 8.2.
 
 Configure the routing:
 
@@ -555,29 +499,23 @@ Configure the routing:
                         service: 'mailer.webhook.request_parser.mailgun'
                         secret: '%env(MAILER_MAILGUN_SECRET)%'
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <framework:config>
-            <framework:webhook enabled="true">
-                <framework:routing type="mailer_mailgun">
-                    <framework:service>mailer.webhook.request_parser.mailgun</framework:service>
-                    <framework:secret>%env(MAILER_MAILGUN_SECRET)%</framework:secret>
-                </framework:routing>
-            </framework:webhook>
-        </framework:config>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $config): void {
-            $config->webhook()
-                ->routing('mailer_mailgun')
-                ->service('mailer.webhook.request_parser.mailgun')
-                ->secret('%env(MAILER_MAILGUN_SECRET)%');
-        };
+        return App::config([
+            'framework' => [
+                'webhook' => [
+                    'routing' => [
+                        'mailer_mailgun' => [
+                            'service' => 'mailer.webhook.request_parser.mailgun',
+                            'secret' => env('MAILER_MAILGUN_SECRET'),
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 The routing name becomes part of your webhook URL (e.g.,
 ``https://example.com/webhook/mailer_mailgun``). Configure this URL at your
@@ -632,19 +570,15 @@ Notifier Webhooks
 
 Receive SMS status notifications from :ref:`SMS providers <sending-sms>`:
 
-============ ==========================================
-SMS service  Parser service name
-============ ==========================================
-LOX24        ``notifier.webhook.request_parser.lox24``
-Smsbox       ``notifier.webhook.request_parser.smsbox``
-Sweego       ``notifier.webhook.request_parser.sweego``
-Twilio       ``notifier.webhook.request_parser.twilio``
-Vonage       ``notifier.webhook.request_parser.vonage``
-============ ==========================================
-
-.. versionadded:: 7.4
-
-    The support for ``LOX24`` was introduced in Symfony 7.4.
+============  ==========================================
+SMS service   Parser service name
+============  ==========================================
+LOX24         ``notifier.webhook.request_parser.lox24``
+Smsbox        ``notifier.webhook.request_parser.smsbox``
+Sweego        ``notifier.webhook.request_parser.sweego``
+Twilio        ``notifier.webhook.request_parser.twilio``
+Vonage        ``notifier.webhook.request_parser.vonage``
+============  ==========================================
 
 Configure similarly to mailers, then consume
 :class:`Symfony\\Component\\RemoteEvent\\Event\\Sms\\SmsEvent`::
@@ -672,6 +606,52 @@ Configure similarly to mailers, then consume
             // Update SMS delivery status in database, etc.
         }
     }
+
+The ``getName()`` method of ``SmsEvent`` returns the type of the event as one
+of these constants:
+
+* ``SmsEvent::DELIVERED``: the SMS was delivered to the recipient;
+* ``SmsEvent::FAILED``: the SMS couldn't be delivered;
+* ``SmsEvent::CLICKED``: the recipient clicked a link included in the SMS;
+* ``SmsEvent::UNSUBSCRIBED``: the recipient asked to stop receiving SMS
+  messages (e.g. by replying ``STOP``).
+
+Not all providers report all these events. For example, only the Sweego
+provider reports the ``CLICKED`` and ``UNSUBSCRIBED`` events.
+
+.. versionadded:: 8.2
+
+    The ``SmsEvent::CLICKED`` and ``SmsEvent::UNSUBSCRIBED`` constants were
+    introduced in Symfony 8.2.
+
+Use these constants to handle each type of event in your consumer::
+
+    // src/RemoteEvent/SmsWebhookConsumer.php
+
+    // ...
+    private function handleSms(SmsEvent $event): void
+    {
+        match ($event->getName()) {
+            SmsEvent::DELIVERED, SmsEvent::FAILED => $this->updateStatus($event),
+            SmsEvent::CLICKED => $this->trackClick($event),
+            SmsEvent::UNSUBSCRIBED => $this->optOut($event->getRecipientPhone()),
+            default => null,
+        };
+    }
+
+.. tip::
+
+    To inject one of these parsers in your own services, type the argument
+    with :class:`Symfony\\Component\\Webhook\\Client\\RequestParserInterface`
+    and select the parser with the ``#[Target]`` attribute, using the component
+    and provider names (e.g. ``#[Target('mailer.mailgun')]`` or
+    ``#[Target('notifier.twilio')]``). Use ``#[Target('webhook')]`` to inject
+    the built-in parser.
+
+    .. versionadded:: 8.2
+
+        The ``#[Target]`` names of the webhook parsers were introduced in
+        Symfony 8.2.
 
 Sending Webhooks
 ----------------
@@ -733,7 +713,8 @@ The message is processed by
 
 #. Constructs the HTTP request body (JSON-encoded payload)
 #. Adds standard headers: ``Webhook-Event`` (event name), ``Webhook-Id``
-   (event ID), ``Webhook-Signature`` (HMAC-SHA256 signature of the concatenated
+   (event ID), ``Webhook-Timestamp`` (Unix timestamp of when the request is
+   sent), ``Webhook-Signature`` (HMAC-SHA256 signature of the concatenated
    event name, ID, and body), and ``Content-Type: application/json``
 #. Signs the request using the subscriber's secret
 #. Sends the HTTP request using the Symfony HttpClient component
@@ -750,6 +731,7 @@ When the webhook is sent, it generates an HTTP POST request with the following f
     Content-Type: application/json
     Webhook-Event: resource.created
     Webhook-Id: 550e8400-e29b-41d4-a716-446655440000
+    Webhook-Timestamp: 1234567890
     Webhook-Signature: sha256=9f86d081884c7d6d9ffd60bb51d3263112c4b2486f80fa12ab5807265dc789d6
 
     {
@@ -762,6 +744,103 @@ By default, the signature uses HMAC-SHA256 of the concatenated event name,
 event ID, and JSON body. Receiving endpoints should verify this signature
 using the shared secret to ensure webhook authenticity.
 
+.. versionadded:: 8.2
+
+    The ``Webhook-Timestamp`` header was introduced in Symfony 8.2.
+
+Customizing Header Names and Signing Algorithm
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.1
+
+    The ability to configure header names and signing algorithm was introduced
+    in Symfony 8.1.
+
+You can customize the header names and the signing algorithm used for outgoing
+webhooks via the ``framework.webhook`` configuration. The following options are
+available:
+
+* ``event_header_name`` (default: ``Webhook-Event``): the HTTP header for the event name
+* ``id_header_name`` (default: ``Webhook-Id``): the HTTP header for the event ID
+* ``timestamp_header_name`` (default: ``Webhook-Timestamp``): the HTTP header for the timestamp
+* ``signature_header_name`` (default: ``Webhook-Signature``): the HTTP header for the HMAC signature
+* ``signing_algorithm`` (default: ``sha256``): the hash algorithm (e.g. ``sha512``)
+
+See the :doc:`framework configuration reference </reference/configuration/framework>`
+for details.
+
+.. _webhook-standard-webhooks:
+
+Using Standard Webhooks Signatures
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``signature_format`` and ``timestamp_tolerance`` options were introduced
+    in Symfony 8.2.
+
+Symfony can also sign webhooks with the scheme defined by the
+`Standard Webhooks`_ specification. Use it when your subscribers verify webhooks
+with a Standard Webhooks library instead of a Symfony application, or to protect
+your endpoints against replay attacks. The ``signature_format`` option selects
+the scheme that the sender emits and the built-in parser requires:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/framework.yaml
+        framework:
+            webhook:
+                # 'legacy' (default), 'standard' or 'transitional'
+                signature_format: 'standard'
+
+    .. code-block:: php
+
+        // config/packages/framework.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'webhook' => [
+                    // 'legacy' (default), 'standard' or 'transitional'
+                    'signature_format' => 'standard',
+                ],
+            ],
+        ]);
+
+``legacy``
+    The ``<algo>=<hex>`` signature explained above, computed over the event
+    name, the event ID and the body. The event name is sent in the
+    ``Webhook-Event`` header.
+
+``standard``
+    The ``v1,<base64>`` signature, computed over the event ID, the timestamp
+    and the body. This signature doesn't cover any header, so the
+    ``Webhook-Event`` header isn't sent and the event name is stored in the
+    ``type`` key of the payload instead (if your payload already defines a
+    ``type`` key, its value is kept and used as the event name). Secrets that
+    start with ``whsec_`` are base64-decoded, as the specification requires.
+
+``transitional``
+    Both signatures at once, separated by a space, with the event name in both
+    the header and the payload. The built-in parser accepts either signature.
+
+The built-in parser accepts a request when any of the space-separated entries of
+the signature header matches. This also allows senders that rotate their secret
+to send one signature per secret.
+
+The built-in parser rejects Standard Webhooks requests whose timestamp differs
+from the current time by more than ``timestamp_tolerance`` seconds (``300`` by
+default; ``0`` disables this check). Legacy signatures don't include the
+timestamp, so this check doesn't apply to them.
+
+Receivers that don't support the ``signature_format`` option only understand
+the ``legacy`` format. To migrate without downtime, switch all receivers to
+``transitional``, then the sender to ``standard`` and finally the receivers to
+``standard``. Don't keep receivers on ``transitional`` longer than needed,
+because they still accept legacy requests, which have no replay protection.
+
 Custom Sending Logic
 ~~~~~~~~~~~~~~~~~~~~
 
@@ -769,5 +848,88 @@ For advanced use cases, you can implement custom sending logic using
 :class:`Symfony\\Component\\Webhook\\Server\\TransportInterface` to control
 header generation, signing, and HTTP transport.
 
-.. _`MakerBundle`: https://symfony.com/doc/current/bundles/SymfonyMakerBundle/index.html
+Testing Webhooks
+----------------
+
+.. versionadded:: 8.2
+
+    The ``sendWebhook()`` method and the webhook assertions were introduced in
+    Symfony 8.2.
+
+Use the ``sendWebhook()`` method of the test client to test the webhooks that
+your application receives. It sends a POST request to the webhook endpoint,
+signed with the secret and the signature format configured for the given
+routing name, and timestamped with the ``clock`` service. The following example
+assumes a ``payments`` routing entry that uses the ``webhook.request_parser``
+service::
+
+    // tests/Webhook/PaymentWebhookTest.php
+    namespace App\Tests\Webhook;
+
+    use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+    class PaymentWebhookTest extends WebTestCase
+    {
+        public function testPaymentSucceeded(): void
+        {
+            $client = static::createClient();
+
+            // the arguments are the routing name, the event name and the payload
+            $client->sendWebhook('payments', 'payment.succeeded', [
+                'data' => ['reference' => 'ORD-42'],
+            ]);
+
+            $this->assertResponseIsSuccessful();
+        }
+
+        public function testInvalidSignature(): void
+        {
+            $client = static::createClient();
+
+            // the optional fourth argument signs the webhook with this secret
+            // instead of the configured one, to check that it's rejected
+            $client->sendWebhook('payments', 'payment.succeeded', [], 'bad-secret');
+
+            // the webhook controller responds with 406 to rejected webhooks
+            $this->assertResponseStatusCodeSame(406);
+        }
+    }
+
+This method requires importing the routes of the
+:ref:`centralized webhook endpoint <webhook-centralized-endpoint>`. It only
+signs requests for routing entries that use the generic
+``webhook.request_parser`` service. The parsers of third-party services use
+their own signature schemes, so create those requests yourself.
+
+To test the webhooks that your application sends, use the
+:ref:`webhook assertions <testing-webhook-assertions>`. They check the webhooks
+sent through the ``webhook.transport`` service, even when the client reboots
+the kernel between two requests::
+
+    // tests/Webhook/OrderWebhookTest.php
+    namespace App\Tests\Webhook;
+
+    use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+    class OrderWebhookTest extends WebTestCase
+    {
+        public function testOrderPaid(): void
+        {
+            $client = static::createClient();
+            $client->request('POST', '/orders/42/pay');
+
+            $subscriberUrl = 'https://example.com/webhook';
+
+            // the event name and the payload arguments are optional
+            $this->assertWebhookSent($subscriberUrl, 'order.paid', ['order' => 42]);
+            $this->assertWebhookNotSent($subscriberUrl, 'order.refunded');
+            $this->assertWebhookCount(1);
+        }
+    }
+
+Sent webhooks still go through the HTTP client, so
+:ref:`mock the HTTP client <http-client-testing>` in your tests to avoid making
+real HTTP requests.
+
+.. _`Standard Webhooks`: https://www.standardwebhooks.com/
 .. _`Webhook Component for Email Events screencast`: https://symfonycasts.com/screencast/mailtrap/email-event-webhook

@@ -23,7 +23,7 @@ Installing Doctrine
 -------------------
 
 First, install Doctrine support via the ``orm`` :ref:`Symfony pack <symfony-packs>`,
-as well as the MakerBundle, which will help generate some code:
+as well as the `MakerBundle`_, which will help generate some code:
 
 .. code-block:: terminal
 
@@ -44,9 +44,6 @@ The database connection information is stored as an environment variable called
     DATABASE_URL="mysql://db_user:db_password@127.0.0.1:3306/db_name?serverVersion=8.0.37"
 
     # to use mariadb:
-    # Before doctrine/dbal 3.7
-    # DATABASE_URL="mysql://db_user:db_password@127.0.0.1:3306/db_name?serverVersion=mariadb-10.5.8"
-    # Since doctrine/dbal 3.7
     # DATABASE_URL="mysql://db_user:db_password@127.0.0.1:3306/db_name?serverVersion=10.5.8-MariaDB"
 
     # to use a local Unix socket instead of TCP (it can improve performance slightly)
@@ -204,20 +201,10 @@ Whoa! You now have a new ``src/Entity/Product.php`` file::
 
 .. tip::
 
-    Starting in `MakerBundle`_: v1.57.0 - You can pass either ``--with-uuid`` or
-    ``--with-ulid`` to ``make:entity``. Using Symfony's :doc:`Uid Component </components/uid>`,
-    this generates an entity with the ``id`` type as :ref:`Uuid <uuid>`
-    or :ref:`Ulid <ulid>` instead of ``int``.
-
-.. note::
-
-    If you want to use XML instead of attributes, add ``type: xml`` and
-    ``dir: '%kernel.project_dir%/config/doctrine'`` to the entity mappings in
-    your ``config/packages/doctrine.yaml`` file.
-
-.. note::
-
-    Starting in v1.44.0 - `MakerBundle`_: only supports entities using PHP attributes.
+    You can pass either ``--with-uuid`` or ``--with-ulid`` to ``make:entity``.
+    Using Symfony's :doc:`Uid Component </components/uid>`, this generates
+    an entity with the ``id`` type as :ref:`Uuid <uuid>` or :ref:`Ulid <ulid>`
+    instead of ``int``.
 
 .. note::
 
@@ -416,8 +403,8 @@ already installed:
 
 .. tip::
 
-    Starting in `MakerBundle`_: v1.56.0 - Passing ``--formatted`` to ``make:migration``
-    generates a nice and tidy migration file.
+    Passing ``--formatted`` to ``make:migration`` generates a nice and tidy
+    migration file.
 
 If everything worked, you should see something like this:
 
@@ -425,7 +412,7 @@ If everything worked, you should see something like this:
 
     SUCCESS!
 
-    Next: Review the new migration "migrations/Version20211116204726.php"
+    Next: Review the new migration "src/Migrations/Version20211116204726.php"
     Then: Run the migration with php bin/console doctrine:migrations:migrate
 
 If you open this file, it contains the SQL needed to update your database! To run
@@ -808,10 +795,6 @@ the :ref:`doctrine-queries` section.
 Automatically Fetching Objects (EntityValueResolver)
 ----------------------------------------------------
 
-.. versionadded:: 2.7.1
-
-    Autowiring of the ``EntityValueResolver`` was introduced in DoctrineBundle 2.7.1.
-
 In many cases, you can use the ``EntityValueResolver`` to do the query for you
 automatically! You can simplify the controller to::
 
@@ -890,11 +873,6 @@ resolver to query the database using that property::
         // ...
     }
 
-.. versionadded:: 7.1
-
-    The ``{param:argument}`` route parameter mapping syntax was introduced
-    in Symfony 7.1.
-
 .. tip::
 
     If you set the ``doctrine.orm.controller_resolver.auto_mapping`` option
@@ -928,11 +906,100 @@ using the ``MapEntity`` attribute. You can even control the behavior of the
         }
     }
 
-Fetch via an Expression
-~~~~~~~~~~~~~~~~~~~~~~~
+Fetch a List of Entities
+~~~~~~~~~~~~~~~~~~~~~~~~
 
-If automatic fetching doesn't work for your use case, you can write an expression
-using the :doc:`ExpressionLanguage component </expression_language>`::
+The resolver can also fetch a list of entities. Type the controller argument
+as ``array`` (``iterable`` doesn't work) and define the entity class with the
+``class`` option of the ``MapEntity`` attribute. The resolver then uses the
+``findBy()`` method instead of ``findOneBy()``::
+
+    use App\Entity\Post;
+    // ...
+
+    // performs a findBy(['author' => $author]) query to find the $posts list
+    #[Route('/posts_by/{author:posts}')]
+    public function authorPosts(
+        #[MapEntity(class: Post::class)]
+        array $posts
+    ): Response {
+        // $posts is an empty array (instead of a 404 error) when no posts match
+    }
+
+You can also configure the criteria explicitly with the ``mapping`` option::
+
+    #[Route('/posts_by/{author_id}')]
+    public function authorPosts(
+        // the key is the route parameter and the value is the entity property
+        #[MapEntity(class: Post::class, mapping: ['author_id' => 'author'])]
+        array $posts
+    ): Response {
+        // ...
+    }
+
+To sort or limit the results, fetch the entities
+:ref:`using custom logic <fetch-via-an-expression>` instead.
+
+.. versionadded:: 8.2
+
+    Support for fetching a list of entities into ``array`` arguments was
+    introduced in Symfony 8.2.
+
+.. _fetch-via-an-expression:
+
+Fetch via Custom Logic
+~~~~~~~~~~~~~~~~~~~~~~
+
+If automatic fetching doesn't work for your use case, use the ``expr`` option
+to define your own fetching logic. This option accepts a PHP closure or a
+string expression.
+
+The **closure** receives the current
+:class:`Symfony\\Component\\HttpFoundation\\Request` object and the entity's
+repository as arguments. It can return a single entity or a list of entities
+(in that case, change the type of the controller argument to ``iterable``)::
+
+    use App\Entity\Post;
+    use App\Repository\PostRepository;
+    use Symfony\Component\HttpFoundation\Request;
+    // ...
+
+    #[Route('/posts_by/{author_id}')]
+    public function authorPosts(
+        #[MapEntity(
+            class: Post::class,
+            expr: static function (Request $request, PostRepository $repository): iterable {
+                return $repository->findBy(
+                    ['author' => $request->attributes->get('author_id')],
+                    [],
+                    10
+                );
+            },
+        )]
+        iterable $posts
+    ): Response {
+    }
+
+.. versionadded:: 8.2
+
+    Support for using closures in the ``expr`` option was introduced in Symfony 8.2.
+
+.. note::
+
+    When using the ``{param:argument}`` route syntax, the request attribute
+    that stores the route parameter value is named after the controller
+    argument. For example, in the ``/product/{slug:product}`` route, read the
+    slug with ``$request->attributes->get('product')`` (there's no ``slug``
+    request attribute).
+
+If you prefer a more compact alternative, write an **expression** using the
+:doc:`ExpressionLanguage component </expression_language>` syntax.
+The downside is that expressions are defined as strings, so IDEs and static
+analysis tools can't check them for errors.
+
+Inside the expression, the ``repository`` variable is the entity's repository,
+the current request is available as ``request`` and all route wildcards (like
+``product_id``) are available as variables::
 
     #[Route('/product/{product_id}')]
     public function show(
@@ -941,41 +1008,10 @@ using the :doc:`ExpressionLanguage component </expression_language>`::
     ): Response {
     }
 
-In the expression, the ``repository`` variable will be your entity's
-Repository class and any route wildcards (like ``{product_id}``) are
-available as variables.
-
-The repository method called in the expression can also return a list of entities.
-In that case, update the type of your controller argument::
-
-    #[Route('/posts_by/{author_id}')]
-    public function authorPosts(
-        #[MapEntity(class: Post::class, expr: 'repository.findBy({"author": author_id}, {}, 10)')]
-        iterable $posts
-    ): Response {
-    }
-
-.. versionadded:: 7.1
-
-    The mapping of the lists of entities was introduced in Symfony 7.1.
-
-This can also be used to help resolve multiple arguments::
-
-    #[Route('/product/{id}/comments/{comment_id}')]
-    public function show(
-        Product $product,
-        #[MapEntity(expr: 'repository.find(comment_id)')]
-        Comment $comment
-    ): Response {
-    }
-
-In the example above, the ``$product`` argument is handled automatically,
-but ``$comment`` is configured with the attribute since they cannot both follow
-the default convention.
-
-If you need to get other information from the request to query the database, you
-can also access the request in your expression thanks to the ``request``
-variable. Let's say you want the first or the last comment of a product depending on a query parameter named ``sort``::
+Custom fetching logic is also useful when resolving multiple entity arguments,
+because they can't all follow the default convention. In the following example,
+the ``$product`` argument is fetched automatically, while ``$comment`` uses an
+expression that sorts comments based on a query parameter called ``sort``::
 
     #[Route('/product/{id}/comments')]
     public function show(
@@ -984,6 +1020,8 @@ variable. Let's say you want the first or the last comment of a product dependin
         Comment $comment
     ): Response {
     }
+
+Like closures, expressions can return a single entity or a list of entities.
 
 .. _doctrine-entity-value-resolver-resolve-target-entities:
 
@@ -1006,11 +1044,6 @@ resolved automatically::
         // ...
     }
 
-.. versionadded:: 7.3
-
-    Support for target entity resolution in the ``EntityValueResolver`` was
-    introduced in Symfony 7.3.
-
 MapEntity Options
 ~~~~~~~~~~~~~~~~~
 
@@ -1030,8 +1063,8 @@ control behavior:
 
 ``mapping``
     Configures the properties and values to use with the ``findOneBy()``
-    method: the key is the route placeholder name and the value is the Doctrine
-    property name::
+    method (or ``findBy()`` for ``array`` arguments): the key is the route
+    placeholder name and the value is the Doctrine property name::
 
         #[Route('/product/{category}/{slug}/comments/{comment_slug}')]
         public function show(
@@ -1043,8 +1076,8 @@ control behavior:
         }
 
 ``stripNull``
-    If true, then when ``findOneBy()`` is used, any values that are
-    ``null`` will not be used for the query.
+    If true, then when ``findOneBy()`` or ``findBy()`` is used, any values
+    that are ``null`` will not be used for the query.
 
 ``objectManager``
     By default, the ``EntityValueResolver`` uses the *default*
@@ -1074,10 +1107,6 @@ control behavior:
             Product $product
         ): Response {
         }
-
-.. versionadded:: 7.1
-
-    The ``message`` option was introduced in Symfony 7.1.
 
 Updating an Object
 ------------------
@@ -1304,7 +1333,8 @@ For info, see :doc:`/doctrine/associations`.
 Database Testing
 ----------------
 
-Read the article about :doc:`testing code that interacts with the database </testing/database>`.
+Read the section about
+:ref:`testing code that interacts with the database <testing-databases>`.
 
 Doctrine Extensions (Timestampable, Translatable, etc.)
 -------------------------------------------------------
@@ -1328,7 +1358,6 @@ Learn more
     doctrine/dbal
     doctrine/multiple_entity_managers
     doctrine/resolve_target_entity
-    testing/database
 
 .. _`Doctrine`: https://www.doctrine-project.org/
 .. _`RFC 3986`: https://www.ietf.org/rfc/rfc3986.txt

@@ -155,7 +155,8 @@ Set Up Your Test Environment
 
 The tests create a kernel that runs in the ``test``
 :ref:`environment <configuration-environments>`. This allows you to have
-special settings for your tests inside ``config/packages/test/``.
+special settings for your tests inside ``config/packages/test/`` or
+using the ``when@test`` key.
 
 If you have Symfony Flex installed, some packages already installed some
 useful test configuration. For example, by default, the Twig bundle is
@@ -166,33 +167,23 @@ code to production:
 
     .. code-block:: yaml
 
-        # config/packages/test/twig.yaml
-        twig:
-            strict_variables: true
-
-    .. code-block:: xml
-
-        <!-- config/packages/test/twig.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:twig="http://symfony.com/schema/dic/twig"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/twig
-                https://symfony.com/schema/dic/twig/twig-1.0.xsd">
-
-            <framework:config strict-variables="true"/>
-        </container>
+        # config/packages/twig.yaml
+        when@test:
+            twig:
+                strict_variables: true
 
     .. code-block:: php
 
-        // config/packages/test/twig.php
-        use Symfony\Config\TwigConfig;
+        // config/packages/twig.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (TwigConfig $twig): void {
-            $twig->strictVariables(true);
-        };
+        return App::config([
+            'when@test' => [
+                'twig' => [
+                    'strict_variables' => true,
+                ],
+            ],
+        ]);
 
 You can also use a different environment entirely, or override the default
 debug mode (``true``) by passing each as options to the ``bootKernel()``
@@ -214,7 +205,54 @@ method::
         // ...
 
         // ensure a fresh cache when debug mode is disabled
-        (new \Symfony\Component\Filesystem\Filesystem())->remove(__DIR__.'/../var/cache/test');
+        new \Symfony\Component\Filesystem\Filesystem()->remove(__DIR__.'/../var/cache/test');
+
+.. _testing-bootstrap:
+
+Customizing the Bootstrap Process
+.................................
+
+Sometimes you need to do additional work before running your tests (e.g.
+clearing the cache after adding a new translation resource or creating the
+test database). When you :ref:`install the testing packages <testing-installation>`
+using Symfony Flex, it creates a ``tests/bootstrap.php`` file that PHPUnit
+runs before your tests. Add your custom logic to this file:
+
+.. code-block:: diff
+
+      // tests/bootstrap.php
+      use Symfony\Component\Dotenv\Dotenv;
+
+      require dirname(__DIR__).'/vendor/autoload.php';
+
+      if (method_exists(Dotenv::class, 'bootEnv')) {
+          new Dotenv()->bootEnv(dirname(__DIR__).'/.env');
+      }
+
+    + // executes the "php bin/console cache:clear" command
+    + passthru(sprintf(
+    +     'php "%s/../bin/console" cache:clear --env=%s --no-warmup',
+    +     __DIR__,
+    +     $_SERVER['APP_ENV']
+    + ));
+
+.. note::
+
+    If you don't use Symfony Flex, make sure this file is configured as
+    the bootstrap file in your ``phpunit.dist.xml`` file:
+
+    .. code-block:: xml
+
+        <!-- phpunit.dist.xml -->
+        <?xml version="1.0" encoding="UTF-8" ?>
+        <phpunit
+            bootstrap="tests/bootstrap.php"
+        >
+            <!-- ... -->
+        </phpunit>
+
+Now, when running ``vendor/bin/phpunit``, the bootstrap file clears the cache
+before running all tests.
 
 Customizing Environment Variables
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -325,8 +363,42 @@ concrete one::
 No further configuration is required, as the test service container is a special one
 that allows you to interact with private services and aliases.
 
+.. warning::
+
+    :ref:`Application tests <functional-tests>` reboot the kernel before every
+    request except the first one, so the services set this way are only used
+    in the first request. Use the ``configure_container`` option of
+    ``createClient()`` to set them again after each reboot, as explained in
+    :ref:`Multiple Requests in One Test <testing-multiple-requests-in-one-test>`.
+
 To freeze or change the current time in your tests, use the
 :ref:`ClockSensitiveTrait <clock_writing-tests>`.
+
+Mocking Non-Shared Services
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:ref:`Non-shared services <services-shared>` are instantiated every time
+they are retrieved from the container. For this reason, in tests you must mock
+them using a ``Closure`` that acts as a factory, rather than a concrete instance::
+
+    self::bootKernel();
+    $container = static::getContainer();
+
+    $container->set(Mailer::class, function (): Mailer {
+        $mailer = $this->createMock(Mailer::class);
+        $mailer->method('send')->willReturn(true);
+
+        return $mailer;
+    });
+
+    $newsletterGenerator = $container->get(NewsletterGenerator::class);
+
+In this example, each time the container resolves ``Mailer``, the closure is
+called and a new mock instance is returned.
+
+.. versionadded:: 8.1
+
+    Support for mocking non-shared services was introduced in Symfony 8.1.
 
 .. _testing-databases:
 
@@ -364,7 +436,7 @@ After that, you can create the test database and all tables using:
 .. tip::
 
     You can run these commands to create the database during the
-    :doc:`test bootstrap process </testing/bootstrap>`.
+    :ref:`test bootstrap process <testing-bootstrap>`.
 
 .. tip::
 
@@ -465,6 +537,57 @@ Empty the database and reload *all* the fixture classes with:
     $ php bin/console --env=test doctrine:fixtures:load
 
 For more information, read the `DoctrineFixturesBundle documentation`_.
+
+.. _testing-doctrine-repositories:
+
+Testing Doctrine Repositories
+.............................
+
+Don't test Doctrine repositories in unit tests with mocks. Repositories run
+database queries, so test them against a real database in
+:ref:`integration tests <integration-tests>`. To do so, get the entity manager
+from the service container as follows (this example assumes that the database
+contains the :ref:`fixtures <doctrine-fixtures>` used by the test)::
+
+    // tests/Repository/ProductRepositoryTest.php
+    namespace App\Tests\Repository;
+
+    use App\Entity\Product;
+    use Doctrine\ORM\EntityManagerInterface;
+    use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+    class ProductRepositoryTest extends KernelTestCase
+    {
+        private ?EntityManagerInterface $entityManager;
+
+        protected function setUp(): void
+        {
+            self::bootKernel();
+
+            $this->entityManager = static::getContainer()
+                ->get('doctrine')
+                ->getManager();
+        }
+
+        public function testSearchByName(): void
+        {
+            $product = $this->entityManager
+                ->getRepository(Product::class)
+                ->findOneBy(['name' => 'Priceless widget'])
+            ;
+
+            $this->assertSame(14.50, $product->getPrice());
+        }
+
+        protected function tearDown(): void
+        {
+            parent::tearDown();
+
+            // doing this is recommended to avoid memory leaks
+            $this->entityManager->close();
+            $this->entityManager = null;
+        }
+    }
 
 .. _functional-tests:
 
@@ -632,6 +755,117 @@ to remove the ``kernel.reset`` tag from some services in your test environment::
         }
     }
 
+Symfony shuts down the kernel when the client reboots it and at the end of each
+test. If your services open files or network connections, read
+:ref:`service-container-releasing-resources-on-shutdown` to learn how to close
+them at that moment.
+
+The reboot also discards the services that you replaced in the test container
+with ``$container->set()``. This happens without any error or warning: the
+first request uses your replacement and the next ones use the original service
+again. This also applies to the requests made by client methods such as
+``clickLink()``, ``submitForm()`` and ``followRedirect()``.
+
+To keep the replaced services, pass a closure in the ``configure_container``
+option of ``createClient()``. The client calls it right away and again after
+each reboot, until the end of the test::
+
+    use Psr\Clock\ClockInterface;
+    use Symfony\Component\Clock\MockClock;
+    use Symfony\Component\DependencyInjection\ContainerInterface;
+
+    $clock = new MockClock('2024-03-01');
+    $setMockClock = function (ContainerInterface $container) use ($clock): void {
+        $container->set(ClockInterface::class, $clock);
+    };
+
+    $client = static::createClient(['configure_container' => $setMockClock]);
+
+    $client->request('GET', '/invoices/2024-0001');
+    $this->assertSelectorTextContains('#status', 'Pending');
+
+    // the closure sets the same $clock object after every reboot, so the
+    // changes made to that object apply to the next requests
+    $clock->modify('+2 months');
+
+    $client->clickLink('Refresh');
+    $this->assertSelectorTextContains('#status', 'Overdue');
+
+.. versionadded:: 8.2
+
+    The ``configure_container`` option was introduced in Symfony 8.2.
+
+.. _testing-multiple-clients:
+
+Testing the Interaction of Several Clients
+..........................................
+
+If you need to simulate an interaction between different clients (think of a
+chat for instance), create several clients::
+
+    // ...
+    use Symfony\Component\HttpFoundation\Response;
+
+    $harry = static::createClient();
+
+    // before creating another client, shut down the current kernel first;
+    // this does NOT invalidate the $harry client, which can still be used
+    // after this call
+    self::ensureKernelShutdown();
+
+    $sally = static::createClient();
+
+    // optional: run the requests of each client in a separate PHP process
+    // (this is only needed when your code has some global state; see below)
+    $harry->insulate();
+    $sally->insulate();
+
+    $harry->request('POST', '/say/sally/Hello');
+    $sally->request('GET', '/messages');
+
+    $this->assertSame(
+        Response::HTTP_CREATED,
+        $harry->getResponse()->getStatusCode()
+    );
+    $this->assertMatchesRegularExpression(
+        '/Hello/',
+        $sally->getResponse()->getContent()
+    );
+
+Each call to ``createClient()`` boots a kernel and stores it as the current
+kernel for the test case. Creating another client while a kernel is still
+running triggers a ``LogicException``. Call ``self::ensureKernelShutdown()``
+before creating the next client.
+
+Shutting down the kernel does not make previously created clients unusable.
+Existing clients (like ``$harry`` in the above example) can still perform
+requests after the call, but the next ``createClient()`` call will boot a
+fresh kernel instance.
+
+The assertions provided by ``WebTestCase``, such as
+``assertResponseIsSuccessful()`` or ``assertEmailCount()``, always check the
+last client created and its kernel (``$sally`` in the above example). To check
+other clients, use their own methods, like ``$harry->getResponse()``.
+
+Using several clients works except when your code maintains a global state or
+if it depends on a third-party library that has some kind of global state. In
+such a case, insulate your clients by calling their ``insulate()`` method, as
+shown in the above example. Insulated clients transparently run their requests
+in a dedicated and clean PHP process, so they avoid any side effects.
+
+.. tip::
+
+    As an insulated client is slower, you can keep one client in the main
+    process, and insulate the other ones.
+
+.. warning::
+
+    Insulating tests requires some serializing and unserializing operations. If
+    your test includes data that can't be serialized, such as file streams when
+    using the ``UploadedFile`` class, you'll see an exception about
+    *"serialization is not allowed"*. This is a technical limitation of PHP, so
+    the only solution is to disable insulation for those tests.
+
 Browsing the Site
 .................
 
@@ -752,10 +986,44 @@ To set a specific firewall (``main`` is set by default)::
 
     $client->loginUser($testUser, 'my_firewall');
 
-.. note::
+.. _testing_login_user_stateless_access_token:
 
-    By design, the ``loginUser()`` method doesn't work when using stateless firewalls.
-    Instead, add the appropriate token/header in each ``request()`` call.
+Logging in Users on Stateless Firewalls
+"""""""""""""""""""""""""""""""""""""""
+
+Stateless firewalls don't read the session, so by design ``loginUser()``
+doesn't work with them. Instead, add the appropriate token or header in each
+``request()`` call.
+
+Stateless firewalls that use the
+:doc:`access_token authenticator </security/access_token>` are the only
+exception. On those firewalls, the test client also sends the token created by ``loginUser()``
+with each request, so you can test your API without faking the identity
+provider or signing tokens by hand. This works with any token handler::
+
+    // tests/Controller/Api/ProposalControllerTest.php
+    use Symfony\Component\Security\Core\User\InMemoryUser;
+    use Symfony\Component\Security\Http\Authenticator\AccessTokenAuthenticator;
+
+    $client = static::createClient();
+    $testUser = new InMemoryUser('admin', 'password', ['ROLE_ADMIN']);
+    // the second argument is the name of the stateless firewall and the third
+    // one defines the token attributes (e.g. the granted OAuth 2.0 scopes)
+    $client->loginUser($testUser, 'api', [
+        AccessTokenAuthenticator::SCOPE_ATTRIBUTE => ['proposals:read'],
+    ]);
+
+    $client->request('GET', '/api/proposals');
+
+Symfony loads the user from the user provider of the firewall, as it does for
+a real access token, so the user must exist in that provider. If a request
+includes its own access token, Symfony uses that token instead of the one
+created by ``loginUser()``.
+
+.. versionadded:: 8.2
+
+    Support for stateless ``access_token`` firewalls in ``loginUser()`` was
+    introduced in Symfony 8.2.
 
 .. _testing_setup_the_session:
 .. _setup-the-session:
@@ -782,10 +1050,6 @@ session before performing the request::
             $client->request('POST', '/form', ['form' => ['_token' => 'fhr8d5sha3a69tpv24s5']]);
         }
     }
-
-.. versionadded:: 7.4
-
-    The ``getSession()`` method was introduced in Symfony 7.4.
 
 Making AJAX Requests
 ....................
@@ -825,6 +1089,19 @@ You can also override HTTP headers on a per-request basis::
     uppercase and prefix the result with ``HTTP_``. For example, if your
     header name is ``X-Session-Token``, pass ``HTTP_X_SESSION_TOKEN``.
 
+Like browsers, the client sends cookies set without a ``Domain`` attribute
+only to the host that set them. If you change the host between requests (e.g.
+from ``example.com`` to ``admin.example.com``), the client doesn't send those
+cookies. For example, the session cookie isn't sent, so the user is no longer
+logged in. To share the session between subdomains, set the
+:ref:`cookie_domain <reference-framework-session-cookie-domain>` session
+option (e.g. to ``.example.com``).
+
+.. versionadded:: 8.2
+
+    Sending cookies without a ``Domain`` attribute only to the host that set
+    them was introduced in Symfony 8.2.
+
 Reporting Exceptions
 ....................
 
@@ -861,26 +1138,110 @@ You can also get the objects related to the latest request::
     // the Crawler instance
     $crawler = $client->getCrawler();
 
+.. _testing-profiler-data:
+.. _speeding-up-tests-by-not-collecting-profiler-data:
+
 Accessing the Profiler Data
 ...........................
 
-On each request, you can enable the Symfony profiler to collect data about the
-internal handling of that request. For example, the profiler could be used to
-verify that a given page runs fewer than a certain number of database
-queries when loading.
+On each request, you can enable :doc:`the Symfony Profiler </profiler>` to
+collect data about the internal handling of that request. For example, use it
+to verify that a given page runs fewer than a certain number of database
+queries or to check the time spent in the framework.
 
-To get the profiler for the last request, do the following::
+Collecting profiler data can slow down your tests significantly. For this
+reason, Symfony keeps the profiler enabled but **disables data collection** by
+default in the test environment:
 
-    // enables the profiler for the very next request
-    $client->enableProfiler();
+.. configuration-block::
 
-    $crawler = $client->request('GET', '/profiler');
+    .. code-block:: yaml
 
-    // gets the profile
-    $profile = $client->getProfile();
+        # config/packages/web_profiler.yaml
+        when@test:
+            framework:
+                profiler: { enabled: true, collect: false }
 
-For specific details on using the profiler inside a test, see the
-:doc:`/testing/profiling` article.
+    .. code-block:: php
+
+        // config/packages/web_profiler.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'when@test' => [
+                'framework' => [
+                    'profiler' => [
+                        'enabled' => true,
+                        'collect' => false,
+                    ],
+                ],
+            ],
+        ]);
+
+Setting ``collect`` to ``true`` enables profiler data collection for all tests.
+If you only need profiler data in a few tests, keep collection disabled and
+call ``$client->enableProfiler()`` in those tests. This method doesn't enable
+the profiler itself (which must be enabled
+:ref:`via configuration <reference-profiler-enabled>`); it only enables data
+collection for the next request of the test client.
+
+Then, use the collectors of the profile returned by ``$client->getProfile()``
+to check the collected data::
+
+    // tests/Controller/LuckyControllerTest.php
+    namespace App\Tests\Controller;
+
+    use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+    class LuckyControllerTest extends WebTestCase
+    {
+        public function testRandomNumber(): void
+        {
+            $client = static::createClient();
+
+            // enable profiler data collection only for the next request;
+            // call this method again before each additional request
+            $client->enableProfiler();
+
+            $crawler = $client->request('GET', '/lucky/number');
+
+            // ... write some assertions about the Response
+
+            // getProfile() returns false or null when no profile is available
+            if ($profile = $client->getProfile()) {
+                // check the number of database queries
+                $this->assertLessThan(
+                    10,
+                    $profile->getCollector('db')->getQueryCount()
+                );
+
+                // check the time spent in the framework
+                $this->assertLessThan(
+                    500,
+                    $profile->getCollector('time')->getDuration()
+                );
+            }
+        }
+    }
+
+If a test fails because of profiling data (e.g. too many database queries),
+include the profile token in the error message so you can analyze the request
+in the web profiler after the tests finish::
+
+    $this->assertLessThan(
+        30,
+        $profile->getCollector('db')->getQueryCount(),
+        sprintf(
+            'Checks that query count is less than 30 (token %s)',
+            $profile->getToken()
+        )
+    );
+
+The profiler information is available even if you
+:ref:`insulate the client <testing-multiple-clients>` or if you use an HTTP
+layer for your tests. Read the code of the built-in
+:ref:`data collectors <profiler-data-collector>` to learn about the
+information that each of them provides.
 
 .. _testing-applications-act:
 
@@ -1055,28 +1416,31 @@ To use these assertions, your test class must extend
     checking for a specific cookie path or domain).
 ``assertResponseCookieValueSame(string $name, string $expectedValue, string $path = '/', ?string $domain = null, string $message = '')``
     Asserts the given cookie is present and set to the expected value.
-``assertResponseFormatSame(?string $expectedFormat, string $message = '')``
+``assertResponseFormatSame(?string $expectedFormat, string $message = '', ?bool $verbose = null)``
     Asserts the response format returned by the
     :method:`Symfony\\Component\\HttpFoundation\\Response::getFormat` method
     is the same as the expected value.
 ``assertResponseIsUnprocessable(string $message = '', ?bool $verbose = null)``
     Asserts the response is unprocessable (HTTP status is 422).
 
-By default, these assert methods provide detailed error messages when they fail.
-You can control the verbosity level using the optional ``verbose`` argument in
-each assert method. To set this verbosity level globally, use the
+When they fail, these assert methods report what was expected and what happened,
+without including the response body. Pass the optional ``verbose`` argument to
+get that body too, which is often what you need to understand a failure::
+
+    $this->assertResponseIsSuccessful(verbose: true);
+
+To get verbose output for an entire test suite instead, call the
 ``setBrowserKitAssertionsAsVerbose()`` method from the
-:class:`Symfony\\Bundle\\FrameworkBundle\\Test\\BrowserKitAssertionsTrait`::
+:class:`Symfony\\Bundle\\FrameworkBundle\\Test\\BrowserKitAssertionsTrait`
+(e.g. in your PHPUnit bootstrap file)::
 
-    BrowserKitAssertionsTrait::setBrowserKitAssertionsAsVerbose(false);
+    BrowserKitAssertionsTrait::setBrowserKitAssertionsAsVerbose(true);
 
-.. versionadded:: 7.1
+.. versionadded:: 8.2
 
-    The ``$verbose`` parameters were introduced in Symfony 7.1.
-
-.. versionadded:: 7.4
-
-    The ``setBrowserKitAssertionsAsVerbose()`` method was introduced in Symfony 7.4.
+    Response assertions became non-verbose by default in Symfony 8.2. In earlier
+    versions they included the response body and you had to pass ``false`` to
+    ``setBrowserKitAssertionsAsVerbose()`` to leave it out.
 
 Request Assertions
 ~~~~~~~~~~~~~~~~~~
@@ -1091,6 +1455,13 @@ To use these assertions, your test class must extend
     is set to the expected value.
 ``assertRouteSame($expectedRoute, array $parameters = [], string $message = '')``
     Asserts the request matches the given route and optionally route parameters.
+``assertSessionHasFlashMessage(string $messageType, string|array $messages = '')``
+    Asserts that the session's flash bag contains at least one of the given
+    messages for the specified message type.
+
+.. versionadded:: 8.1
+
+    Method ``assertSessionHasFlashMessage`` was introduced in Symfony 8.1.
 
 Browser Assertions
 ~~~~~~~~~~~~~~~~~~
@@ -1119,10 +1490,6 @@ To use these assertions, your test class must extend
         {
             self::assertThatForClient(new SomeCustomConstraint());
         }
-
-.. versionadded:: 7.4
-
-    The ``assertBrowserHistoryIsOnFirstPage()`` and ``assertBrowserHistoryIsOnLastPage()`` assertions were introduced in Symfony 7.4.
 
 .. _testing-crawler-assertions:
 
@@ -1205,10 +1572,6 @@ To use these assertions, your test class must extend
     Asserts that the subject of the given email does (not) contain the
     expected subject.
 
-.. versionadded:: 7.4
-
-    The ``assertEmailAddressNotContains()`` assertion was introduced in Symfony 7.4.
-
 Notifier Assertions
 ~~~~~~~~~~~~~~~~~~~
 
@@ -1267,6 +1630,119 @@ To use these assertions, your test class must extend
     By default it will check on the HttpClient, but you can also pass a specific
     HttpClient ID.
 
+.. _testing-webhook-assertions:
+
+Webhook Assertions
+~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The webhook assertions were introduced in Symfony 8.2.
+
+To use these assertions, your test class must extend
+:class:`Symfony\\Bundle\\FrameworkBundle\\Test\\KernelTestCase`, or use
+:class:`Symfony\\Bundle\\FrameworkBundle\\Test\\WebhookAssertionsTrait`. They
+check the webhooks sent through the ``webhook.transport`` service, so they
+require the :doc:`Webhook component </webhook>` and the HttpClient component.
+
+``assertWebhookCount(int $count, ?string $url = null, string $message = '')``
+    Asserts that the given number of webhooks has been sent (in total or to
+    the given URL).
+``assertWebhookSent(string $url, ?string $event = null, ?array $payload = null, string $message = '')``
+    Asserts that a webhook has been sent to the given URL and, if specified,
+    with the given event name and payload.
+``assertWebhookNotSent(string $url, ?string $event = null, ?array $payload = null, string $message = '')``
+    Asserts that no webhook has been sent to the given URL or, if specified,
+    with the given event name and payload.
+``getSentWebhooks(?string $url = null)``
+    Returns the sent webhooks (in total or to the given URL) as
+    :class:`Symfony\\Component\\Webhook\\Messenger\\SendWebhookMessage`
+    objects, ordered from oldest to newest.
+
+Console Assertions
+~~~~~~~~~~~~~~~~~~
+
+Check out :ref:`Console documentation <console-testing-commands>` for more
+information about how to run commands in tests.
+
+``assertCommandIsSuccessful(ExecutionResult $result, string $message = '')``
+    Asserts that the command finished successfully.
+``assertCommandFailed(ExecutionResult $result, string $message = '')``
+    Asserts that the command failed.
+``assertCommandIsInvalid(ExecutionResult $result, string $message = '')``
+    Asserts that the command finished with an invalid code.
+``assertCommandResultEquals(ExecutionResult $result, ?int $expectedStatusCode = null, ?string $expectedOutput = null, ?string $expectedErrorOutput = null, ?string $expectedDisplay = null, string $message = '')``
+    Asserts that the command finished with the expected status code, output,
+    error output and display, depending on your needs.
+
+.. versionadded:: 8.1
+
+    The Console assertions were introduced in Symfony 8.1.
+
+.. _testing-debug-class-loader-deprecations:
+
+Reporting Deprecations Triggered When Loading Classes
+-----------------------------------------------------
+
+.. versionadded:: 8.2
+
+    The ``DebugClassLoaderIssueTriggerResolver`` class was introduced in
+    Symfony 8.2.
+
+The :class:`Symfony\\Component\\ErrorHandler\\DebugClassLoader` triggers
+deprecations when your classes are loaded. For example, when they extend a
+class marked as ``@final``, when they override a method without the return
+type that the parent method will add, or when they don't define an argument
+that the parent method will require in the next major version.
+
+PHPUnit can ignore deprecations depending on whether your code or third-party
+code triggers them. However, these deprecations are triggered inside
+``DebugClassLoader``, so PHPUnit can't tell which of your classes caused them.
+PHPUnit considers them indirect deprecations and hides them when using the
+``ignoreIndirectDeprecations`` option, even if you must change your code to
+fix them.
+
+If you use PHPUnit 13.1 or higher, register the issue trigger resolver provided
+by the PHPUnit Bridge to fix this:
+
+.. code-block:: xml
+
+    <!-- phpunit.dist.xml -->
+    <phpunit>
+        <!-- ... -->
+        <!-- ignoreSuppressionOfDeprecations is required because DebugClassLoader
+             triggers deprecations with the @ operator -->
+        <source
+            ignoreIndirectDeprecations="true"
+            ignoreSuppressionOfDeprecations="true"
+        >
+            <!-- PHPUnit uses this to tell your code apart from third-party code -->
+            <include>
+                <directory>src</directory>
+            </include>
+            <issueTriggerResolvers>
+                <issueTriggerResolver
+                    className="Symfony\Bridge\PhpUnit\DebugClassLoaderIssueTriggerResolver"
+                />
+            </issueTriggerResolvers>
+        </source>
+    </phpunit>
+
+This resolver tells PHPUnit that the class being loaded is the one that caused
+the deprecation. Deprecations about code of your dependencies (e.g. extending a
+``@final`` or deprecated class) are reported as **direct deprecations** and
+deprecations about your own class (e.g. a missing argument that the parent
+method will require) are reported as **self deprecations**.
+
+Don't use the ``ignoreDirectDeprecations`` or ``ignoreSelfDeprecations``
+options, because they hide deprecations that require changes in your code.
+
+.. note::
+
+    The ``ignoreSuppressionOfDeprecations`` option also makes PHPUnit report
+    other deprecations silenced with the ``@`` operator. They are still
+    filtered by the other options of the ``<source>`` element.
+
 Learn more
 ----------
 
@@ -1280,12 +1756,12 @@ Learn more
 
 .. _`PHPUnit`: https://phpunit.de/
 .. _`official PHPUnit documentation`: https://docs.phpunit.de/
-.. _`Writing Tests for PHPUnit`: https://docs.phpunit.de/en/11.5/writing-tests-for-phpunit.html
-.. _`PHPUnit documentation`: https://docs.phpunit.de/en/11.5/configuration.html
+.. _`Writing Tests for PHPUnit`: https://docs.phpunit.de/en/13.1/writing-tests-for-phpunit.html
+.. _`PHPUnit documentation`: https://docs.phpunit.de/en/13.1/configuration.html
 .. _`unit test`: https://en.wikipedia.org/wiki/Unit_testing
 .. _`DAMADoctrineTestBundle`: https://github.com/dmaicher/doctrine-test-bundle
 .. _`Doctrine data fixtures`: https://symfony.com/doc/current/bundles/DoctrineFixturesBundle/index.html
 .. _`DoctrineFixturesBundle documentation`: https://symfony.com/doc/current/bundles/DoctrineFixturesBundle/index.html
 .. _`SymfonyMakerBundle`: https://symfony.com/doc/current/bundles/SymfonyMakerBundle/index.html
-.. _`PHPUnit assertion`: https://docs.phpunit.de/en/11.5/assertions.html
+.. _`PHPUnit assertion`: https://docs.phpunit.de/en/13.1/assertions.html
 .. _`section 4.1.18 of RFC 3875`: https://tools.ietf.org/html/rfc3875#section-4.1.18

@@ -42,42 +42,23 @@ a relative/absolute URL or a Symfony route name:
                         # ...
                         default_target_path: after_login_route_name
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <form-login default-target-path="after_login_route_name"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $security->firewall('main')
+        return App::config([
+            'security' => [
                 // ...
-                ->formLogin()
-                    // ...
-                    ->defaultTargetPath('after_login_route_name')
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'form_login' => [
+                            'default_target_path' => 'after_login_route_name',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Always Redirect to the Default Page
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -99,43 +80,23 @@ previously requested URL and always redirect to the default page:
                         # ...
                         always_use_default_target_path: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-                    <form-login always-use-default-target-path="true"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $security->firewall('main')
+        return App::config([
+            'security' => [
                 // ...
-                ->formLogin()
-                    // ...
-                    ->alwaysUseDefaultTargetPath(true)
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'form_login' => [
+                            'always_use_default_target_path' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. _control-the-redirect-url-from-inside-the-form:
 
@@ -187,48 +148,45 @@ parameter is included in the request, you may use the value of the
                         # ...
                         use_referer: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-                    <form-login use-referer="true"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $security->firewall('main')
+        return App::config([
+            'security' => [
                 // ...
-                ->formLogin()
-                    // ...
-                    ->useReferer(true)
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'form_login' => [
+                            'use_referer' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 .. note::
 
     The referrer URL is only used when it is different from the URL generated by
     the ``login_path`` route to avoid a redirection loop.
+
+After a failed login, ``use_referer`` also stores the referrer URL as the target
+path of the firewall. This way, the next successful login redirects users to the
+page they came from, even if they retry the login from the login form itself.
+Symfony doesn't overwrite a target path already stored in the session and it
+ignores referrers from other hosts.
+
+.. note::
+
+    Custom failure handlers defined with the ``failure_handler`` option only
+    store the referrer URL if they extend
+    :class:`Symfony\\Component\\Security\\Http\\Authentication\\DefaultAuthenticationFailureHandler`
+    and pass the firewall name to its constructor (``$firewallName`` argument).
+
+.. versionadded:: 8.2
+
+    Storing the referrer URL after a failed login was introduced in Symfony 8.2.
 
 .. _redirecting-on-login-failure:
 
@@ -254,43 +212,23 @@ option to define a new target via a relative/absolute URL or a Symfony route nam
                         # ...
                         failure_path: login_failure_route_name
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-                    <form-login failure-path="login_failure_route_name"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $security->firewall('main')
+        return App::config([
+            'security' => [
                 // ...
-                ->formLogin()
-                    // ...
-                    ->failurePath('login_failure_route_name')
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'form_login' => [
+                            'failure_path' => 'login_failure_route_name',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 This option can also be set via the ``_failure_path`` request parameter:
 
@@ -330,45 +268,24 @@ redirects can be customized using the ``target_path_parameter`` and
                         target_path_parameter: go_to
                         failure_path_parameter: back_to
 
-    .. code-block:: xml
-
-        <!-- config/packages/security.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <srv:container xmlns="http://symfony.com/schema/dic/security"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:srv="http://symfony.com/schema/dic/services"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/security
-                https://symfony.com/schema/dic/security/security-1.0.xsd">
-
-            <config>
-                <!-- ... -->
-
-                <firewall name="main">
-                    <!-- ... -->
-                    <form-login target-path-parameter="go_to"/>
-                    <form-login failure-path-parameter="back_to"/>
-                </firewall>
-            </config>
-        </srv:container>
-
     .. code-block:: php
 
         // config/packages/security.php
-        use Symfony\Config\SecurityConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (SecurityConfig $security): void {
-            // ...
-
-            $security->firewall('main')
+        return App::config([
+            'security' => [
                 // ...
-                ->formLogin()
-                    // ...
-                    ->targetPathParameter('go_to')
-                    ->failurePathParameter('back_to')
-            ;
-        };
+                'firewalls' => [
+                    'main' => [
+                        'form_login' => [
+                            'target_path_parameter' => 'go_to',
+                            'failure_path_parameter' => 'back_to',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
 
 Using the above configuration, the query string parameters and hidden form fields
 are now fully customized:

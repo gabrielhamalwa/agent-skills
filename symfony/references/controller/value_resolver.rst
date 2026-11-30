@@ -118,6 +118,26 @@ Symfony ships with the following value resolvers in the
     type-hinted with ``SessionInterface`` or a class implementing
     ``SessionInterface``.
 
+:class:`Symfony\\Component\\HttpKernel\\Controller\\ArgumentResolver\\RateLimitValueResolver`
+    Injects the rate limit consumed by the ``#[RateLimit]`` attributes of the
+    controller if type-hinted with
+    :class:`Symfony\\Component\\RateLimiter\\RateLimit`. Read more about it in
+    :ref:`the rate limiter docs <rate-limiter-consumed-rate-limit>`.
+
+    .. versionadded:: 8.2
+
+        The ``RateLimitValueResolver`` was introduced in Symfony 8.2.
+
+:class:`Symfony\\Component\\HttpKernel\\Controller\\ArgumentResolver\\LockValueResolver`
+    Injects the lock acquired by the ``#[Lock]`` attribute of the controller if
+    type-hinted with :class:`Symfony\\Component\\Lock\\LockInterface` or
+    :class:`Symfony\\Component\\Lock\\SharedLockInterface`. Read more about it
+    in :ref:`the lock docs <lock-controller-argument>`.
+
+    .. versionadded:: 8.2
+
+        The ``LockValueResolver`` was introduced in Symfony 8.2.
+
 :class:`Symfony\\Component\\HttpKernel\\Controller\\ArgumentResolver\\DefaultValueResolver`
     Will set the default value of the argument if present and the argument
     is optional.
@@ -168,10 +188,6 @@ In addition, some components, bridges and official bundles provide other value r
     user has a user class not matching the type-hinted class, an ``AccessDeniedException``
     is thrown by the resolver to prevent access to the controller.
 
-    .. versionadded:: 7.4
-
-        Support for union types in ``#[CurrentUser]`` was introduced in Symfony 7.4.
-
 :class:`Symfony\\Component\\Security\\Http\\Controller\\SecurityTokenValueResolver`
     Injects the object that represents the current logged in token if type-hinted
     with ``TokenInterface`` or a class extending it.
@@ -199,8 +215,15 @@ In addition, some components, bridges and official bundles provide other value r
             }
         }
 
-    To learn more about the use of the ``EntityValueResolver``, see the dedicated
-    section :ref:`Automatically Fetching Objects <doctrine-entity-value-resolver>`.
+    See :ref:`Automatically Fetching Objects <doctrine-entity-value-resolver>` for
+    all the ways to customize how entities are resolved from route parameters.
+
+    .. versionadded:: 8.0
+
+        Automatic mapping of Doctrine entities to controller arguments has been removed.
+        Use the ``#[MapEntity]`` attribute or the route mapping syntax (``{param:argument}``)
+        as explained in the :ref:`Automatically Fetching Objects <doctrine-entity-value-resolver>`
+        section.
 
 PSR-7 Objects Resolver:
     Injects a Symfony HttpFoundation ``Request`` object created from a PSR-7 object
@@ -253,6 +276,39 @@ been provided; that's why you can assign ``null`` as ``$session``'s default valu
 
 You can target a resolver by passing its name as ``ValueResolver``'s first argument.
 For convenience, built-in resolvers' names are their FQCN.
+
+.. versionadded:: 8.2
+
+    ``SourceValueResolverInterface`` and the ability to target several resolvers
+    for the same argument were introduced in Symfony 8.2.
+
+Some resolvers, such as the ones behind the
+:ref:`MapQueryParameter <controller_map-request>` and
+:ref:`MapRequestHeader <controller_map-request-header>` attributes, only select
+where the value comes from and leave the creation of the argument to other
+resolvers. These resolvers implement
+:class:`Symfony\\Component\\HttpKernel\\Controller\\SourceValueResolverInterface`.
+When you target one of them, it runs first and then Symfony calls all the other
+resolvers too, so that the resolver that can build the argument type still runs.
+
+That's why you can target several resolvers for the same argument, as long as
+exactly one of them is a source resolver. In the following example, both
+attributes extend ``ValueResolver``: ``MapQueryParameter`` targets the source
+resolver and ``MapDateTime`` targets the resolver that creates the date::
+
+    use Symfony\Component\HttpFoundation\Response;
+    use Symfony\Component\HttpKernel\Attribute\MapDateTime;
+    use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+
+    // ...
+
+    // https://example.com/dashboard?to=31/01/2026
+    public function dashboard(
+        #[MapQueryParameter] #[MapDateTime('d/m/Y')] \DateTimeImmutable $to,
+    ): Response
+    {
+        // ...
+    }
 
 A targeted resolver can also be disabled by setting ``ValueResolver``'s ``$disabled``
 argument to ``true``; this is how :ref:`MapEntity allows you to disable the
@@ -375,27 +431,6 @@ but you can set it yourself to change its ``priority`` or ``name`` attributes.
                         name: booking_id
                         priority: 150
 
-    .. code-block:: xml
-
-        <!-- config/services.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-Instance"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd">
-
-            <services>
-                <!-- ... be sure autowiring is enabled -->
-                <defaults autowire="true"/>
-                <!-- ... -->
-
-                <service id="App\ValueResolver\BookingIdValueResolver">
-                    <tag name="booking_id" priority="150">controller.argument_value_resolver</tag>
-                </service>
-            </services>
-
-        </container>
-
     .. code-block:: php
 
         // config/services.php
@@ -403,13 +438,16 @@ but you can set it yourself to change its ``priority`` or ``name`` attributes.
 
         use App\ValueResolver\BookingIdValueResolver;
 
-        return static function (ContainerConfigurator $containerConfigurator): void {
-            $services = $containerConfigurator->services();
-
-            $services->set(BookingIdValueResolver::class)
-                ->tag('controller.argument_value_resolver', ['name' => 'booking_id', 'priority' => 150])
-            ;
-        };
+        return App::config([
+            'services' => [
+                // ...
+                BookingIdValueResolver::class => [
+                    'tags' => [
+                        ['controller.argument_value_resolver' => ['name' => 'booking_id', 'priority' => 150]],
+                    ],
+                ],
+            ],
+        ]);
 
 While adding a priority is optional, it's recommended to add one to make sure
 the expected value is injected. The built-in ``RequestAttributeValueResolver``,

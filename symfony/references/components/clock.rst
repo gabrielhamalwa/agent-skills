@@ -107,6 +107,8 @@ determine the current time::
         }
     }
 
+.. _clock-mockclock:
+
 MockClock
 ~~~~~~~~~
 
@@ -241,10 +243,6 @@ timestamps::
     // (for high precision sub-second datetimes) are also supported
     $dateOfFirstMoonLanding = DatePoint::createFromTimestamp(-14182940);
 
-.. versionadded:: 7.1
-
-    The ``createFromTimestamp()`` method was introduced in Symfony 7.1.
-
 .. note::
 
     In addition, ``DatePoint`` offers stricter return types and provides consistent
@@ -261,12 +259,6 @@ timestamps::
 
     This feature polyfills PHP 8.4's behavior on the topic, as microsecond manipulation
     is not available in previous versions of PHP.
-
-.. versionadded:: 7.1
-
-    The :method:`Symfony\\Component\\Clock\\DatePoint::setMicrosecond` and
-    :method:`Symfony\\Component\\Clock\\DatePoint::getMicrosecond` methods were
-    introduced in Symfony 7.1.
 
 Storing DatePoints in the Database
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -293,14 +285,15 @@ They convert to/from ``DatePoint`` objects automatically::
     #[ORM\Entity]
     class Product
     {
-        // if you don't define the Doctrine type explicitly, Symfony will autodetect 'date_point':
+        // Doctrine maps DatePoint properties to the 'date_point' type by default
         #[ORM\Column]
         private DatePoint $createdAt;
 
-        // if you prefer to define the Doctrine type explicitly:
+        // set the type explicitly if you prefer to:
         #[ORM\Column(type: 'date_point')]
         private DatePoint $updatedAt;
 
+        // the 'day_point' and 'time_point' types always need the explicit type
         #[ORM\Column(type: 'day_point')]
         public DatePoint $birthday;
 
@@ -310,13 +303,10 @@ They convert to/from ``DatePoint`` objects automatically::
         // ...
     }
 
-.. versionadded:: 7.3
+.. versionadded:: 8.2
 
-    The ``DatePointType`` was introduced in Symfony 7.3.
-
-.. versionadded:: 7.4
-
-    The ``DayPointType`` and ``TimePointType`` were introduced in Symfony 7.4.
+    Mapping ``DatePoint`` properties to the ``date_point`` type by default was
+    introduced in Symfony 8.2.
 
 .. _clock_writing-tests:
 
@@ -377,6 +367,17 @@ control over your time-sensitive code's behavior.
 If your code calls PHP functions such as ``time()`` or ``sleep()`` directly
 instead of using the clock, use the
 :ref:`ClockMock class of the PHPUnit Bridge <phpunit-bridge-time-sensitive-tests>`.
+
+.. tip::
+
+    In the :ref:`time-sensitive tests <phpunit-bridge-clock-mock-clock-component>`
+    of the PHPUnit Bridge, the mocked ``time()``, ``sleep()`` and other PHP
+    time functions follow the clock set by ``mockTime()``.
+
+    .. versionadded:: 8.2
+
+        The integration of ``ClockMock`` with the Clock component was
+        introduced in Symfony 8.2.
 
 Exceptions Management
 ---------------------

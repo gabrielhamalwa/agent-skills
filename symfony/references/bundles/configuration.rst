@@ -20,31 +20,16 @@ as the integration of other related components:
         framework:
             form: true
 
-    .. code-block:: xml
-
-        <!-- config/packages/framework.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:framework="http://symfony.com/schema/dic/symfony"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd
-                http://symfony.com/schema/dic/symfony
-                https://symfony.com/schema/dic/symfony/symfony-1.0.xsd"
-        >
-            <framework:config>
-                <framework:form/>
-            </framework:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/framework.php
-        use Symfony\Config\FrameworkConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (FrameworkConfig $framework): void {
-            $framework->form()->enabled(true);
-        };
+        return App::config([
+            'framework' => [
+                'form' => true,
+            ],
+        ]);
 
 There are two different ways of creating friendly configuration for a bundle:
 
@@ -166,33 +151,19 @@ can add some configuration that looks like this:
                 client_id: 123
                 client_secret: your_secret
 
-    .. code-block:: xml
-
-        <!-- config/packages/acme_social.xml -->
-        <?xml version="1.0" encoding="UTF-8" ?>
-        <container xmlns="http://symfony.com/schema/dic/services"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xmlns:acme-social="http://example.org/schema/dic/acme_social"
-            xsi:schemaLocation="http://symfony.com/schema/dic/services
-                https://symfony.com/schema/dic/services/services-1.0.xsd"
-        >
-            <acme-social:config>
-                <acme-social:twitter client-id="123"
-                    client-secret="your_secret"
-                />
-            </acme-social:config>
-        </container>
-
     .. code-block:: php
 
         // config/packages/acme_social.php
-        use Symfony\Config\AcmeSocialConfig;
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-        return static function (AcmeSocialConfig $acmeSocial): void {
-            $acmeSocial->twitter()
-                ->clientId(123)
-                ->clientSecret('your_secret');
-        };
+        return App::config([
+            'acme_social' => [
+                'twitter' => [
+                    'client_id' => 123,
+                    'client_secret' => 'your_secret',
+                ],
+            ],
+        ]);
 
 The basic idea is that instead of having the user override individual
 parameters, you let the user configure only a few, specifically created,
@@ -232,7 +203,7 @@ First, you have to create an extension class as explained in
 Whenever a user includes the ``acme_social`` key (which is the DI alias) in a
 configuration file, the configuration under it is added to an array of
 configurations and passed to the ``load()`` method of your extension (Symfony
-automatically converts XML and YAML to an array).
+automatically converts the configuration to an array).
 
 For the configuration example in the previous section, the array passed to your
 ``load()`` method will look like this::
@@ -318,7 +289,7 @@ The ``Configuration`` class to handle the sample configuration looks like this::
 .. seealso::
 
     The ``Configuration`` class can be much more complicated than shown here,
-    supporting "prototype" nodes, advanced validation, XML-specific normalization
+    supporting "prototype" nodes, advanced validation, plural/singular normalization
     and advanced merging. You can read more about this in
     :doc:`the Config component documentation </components/config/definition>`. You
     can also see it in action by checking out some core Configuration
@@ -345,24 +316,18 @@ in the ``Configuration`` class to validate, normalize and merge all the
 configuration arrays together.
 
 Now, you can use the ``$config`` variable to modify a service provided by your bundle.
-For example, imagine your bundle has the following example config:
+For example, imagine your bundle has the following example config::
 
-.. code-block:: xml
+    // src/Resources/config/services.php
+    namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-    <!-- src/config/services.xml -->
-    <?xml version="1.0" encoding="UTF-8" ?>
-    <container xmlns="http://symfony.com/schema/dic/services"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://symfony.com/schema/dic/services
-            https://symfony.com/schema/dic/services/services-1.0.xsd"
-    >
-        <services>
-            <service id="acme_social.twitter_client" class="Acme\SocialBundle\TwitterClient">
-                <argument></argument> <!-- will be filled in with client_id dynamically -->
-                <argument></argument> <!-- will be filled in with client_secret dynamically -->
-            </service>
-        </services>
-    </container>
+    use Acme\SocialBundle\TwitterClient;
+
+    return function (ContainerConfigurator $container) {
+        $container->services()
+            ->set('acme_social.twitter_client', TwitterClient::class)
+                ->args([abstract_arg('client_id'), abstract_arg('client_secret')]);
+    };
 
 In your extension, you can load this and dynamically set its arguments::
 
@@ -370,12 +335,12 @@ In your extension, you can load this and dynamically set its arguments::
     namespace Acme\SocialBundle\DependencyInjection;
 
     use Symfony\Component\Config\FileLocator;
-    use Symfony\Component\DependencyInjection\Loader\XmlFileLoader;
+    use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
     public function load(array $configs, ContainerBuilder $container): void
     {
-        $loader = new XmlFileLoader($container, new FileLocator(dirname(__DIR__).'/Resources/config'));
-        $loader->load('services.xml');
+        $loader = new PhpFileLoader($container, new FileLocator(dirname(__DIR__).'/Resources/config'));
+        $loader->load('services.php');
 
         $configuration = new Configuration();
         $config = $this->processConfiguration($configuration, $configs);
@@ -415,7 +380,7 @@ In your extension, you can load this and dynamically set its arguments::
     Using the Config component is fully optional. The ``load()`` method gets an
     array of configuration values. You can instead parse these arrays yourself
     (e.g. by overriding configurations and using :phpfunction:`isset` to check
-    for the existence of a value). Be aware that it'll be very hard to support XML::
+    for the existence of a value)::
 
         public function load(array $configs, ContainerBuilder $container): void
         {
@@ -436,6 +401,101 @@ allow one ``Extension`` class to modify the configuration passed to another
 bundle's ``Extension`` class. This can be achieved using a prepend extension.
 For more details, see :doc:`/bundles/prepend_extension`.
 
+.. _bundle-config-alias-of:
+
+Forwarding a Configuration Section to Another Bundle
+----------------------------------------------------
+
+.. versionadded:: 8.2
+
+    The ``aliasOf()`` method was introduced in Symfony 8.2.
+
+When a section of your bundle configuration moves to another bundle, you can
+keep supporting the old key so existing applications don't break. Use the
+:method:`Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition::aliasOf`
+method to declare that the section belongs to the configuration of the other
+bundle, passing the root key of that configuration::
+
+    // src/AcmeSocialBundle.php
+    namespace Acme\SocialBundle;
+
+    use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+    use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+
+    class AcmeSocialBundle extends AbstractBundle
+    {
+        public function configure(DefinitionConfigurator $definition): void
+        {
+            $definition->rootNode()
+                ->children()
+                    // this section is now handled by AcmeBlueskyBundle
+                    ->variableNode('bluesky')->aliasOf('acme_bluesky')
+                        // optionally, ask users to move to the new key (the
+                        // deprecation is only triggered if the old key is used)
+                        ->setDeprecated('acme/social-bundle', '2.1')
+                    ->end()
+                ->end()
+            ;
+        }
+    }
+
+Symfony moves the contents of the old key to the configuration of the other
+bundle, so the following configuration is processed as if it were written under
+the ``acme_bluesky`` key:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/acme_social.yaml
+        acme_social:
+            bluesky:
+                handle: acme.example.com
+
+    .. code-block:: php
+
+        // config/packages/acme_social.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'acme_social' => [
+                'bluesky' => [
+                    'handle' => 'acme.example.com',
+                ],
+            ],
+        ]);
+
+This happens after all bundles have
+:doc:`prepended </bundles/prepend_extension>` their configuration and before
+any of them is loaded, so the configuration that other bundles prepend under
+the old key is forwarded too.
+
+The alias node normalizes the value before forwarding it, so it can keep
+accepting a shorthand of the old section. For example, to accept a string as
+the value of the ``handle`` option::
+
+    $definition->rootNode()
+        ->children()
+            ->variableNode('bluesky')->aliasOf('acme_bluesky')
+                // "bluesky: acme.example.com" becomes "bluesky: { handle: ... }"
+                ->beforeNormalization()
+                    ->ifString()
+                    ->then(static fn (string $handle) => ['handle' => $handle])
+                ->end()
+            ->end()
+        ->end()
+    ;
+
+Keep in mind the following restrictions:
+
+* only the direct children of the root node can be aliases and they must accept
+  arrays (use a ``variableNode()``, because the other bundle already validates
+  the contents of the section);
+* after normalization, the value must be an array or ``null`` (which is
+  forwarded as an empty array);
+* aliases can't be chained, so the alias must point to the bundle that actually
+  handles the section.
+
 .. _bundle-config-dump-reference:
 
 Dump the Configuration
@@ -451,121 +511,32 @@ have something different, your ``Extension`` class must override the
 :method:`Extension::getConfiguration() <Symfony\\Component\\DependencyInjection\\Extension\\Extension::getConfiguration>`
 method and return an instance of your ``Configuration``.
 
-Supporting XML
---------------
+.. _bundle-friendly-config-reference:
 
-Symfony allows people to provide the configuration in three different formats:
-Yaml, XML and PHP. Both Yaml and PHP use the same syntax and are supported by
-default when using the Config component. Supporting XML requires you to do some
-more things. But when sharing your bundle with others, it is recommended that
-you follow these steps.
+Exporting the Configuration for IDEs
+------------------------------------
 
-Make your Config Tree ready for XML
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+When the container is compiled in debug mode, FrameworkBundle exports the
+configuration tree of every registered bundle into the ``config/reference.php``
+and ``config/schema.json`` files of the application. IDEs and static analyzers
+use them to autocomplete and validate the application configuration (see
+:ref:`configuration-ide-autocompletion`).
 
-The Config component provides some methods by default to allow it to correctly
-process XML configuration. See ":ref:`component-config-normalization`" of the
-component documentation. However, you can do some optional things as well, which
-will improve the experience of using XML configuration:
+.. versionadded:: 8.2
 
-Choosing an XML Namespace
-~~~~~~~~~~~~~~~~~~~~~~~~~
+    The ``config/schema.json`` file was introduced in Symfony 8.2.
 
-In XML, the `XML namespace`_ is used to determine which elements belong to the
-configuration of a specific bundle. The namespace is returned from the
-:method:`Extension::getNamespace() <Symfony\\Component\\DependencyInjection\\Extension\\Extension::getNamespace>`
-method. By convention, the namespace is a URL (it doesn't have to be a valid
-URL nor does it need to exist). By default, the namespace for a bundle is
-``http://example.org/schema/dic/DI_ALIAS``, where ``DI_ALIAS`` is the DI alias of
-the extension. You might want to change this to a more professional URL::
+These files are meant for applications only, so your bundle must not rely on
+their contents.
 
-    // src/DependencyInjection/AcmeHelloExtension.php
-    namespace Acme\HelloBundle\DependencyInjection;
-
-    // ...
-    class AcmeHelloExtension extends Extension
-    {
-        // ...
-
-        public function getNamespace(): string
-        {
-            return 'http://acme_company.com/schema/dic/hello';
-        }
-    }
-
-.. deprecated:: 7.4
-
-    The ``getNamespace()`` method, together with XML support, is deprecated
-    since Symfony 7.4 and will be removed in Symfony 8.0.
-
-    If your bundle needs to remain compatible with older Symfony versions that
-    still support XML, keep this method and add the ``@deprecated`` annotation to it.
-
-Providing an XML Schema
-~~~~~~~~~~~~~~~~~~~~~~~
-
-XML has a very useful feature called `XML schema`_. This allows you to
-describe all possible elements and attributes and their values in an XML Schema
-Definition (an XSD file). This XSD file is used by IDEs for autocompletion and
-it is used by the Config component to validate the elements.
-
-In order to use the schema, the XML configuration file must provide an
-``xsi:schemaLocation`` attribute pointing to the XSD file for a certain XML
-namespace. This location always starts with the XML namespace. This XML
-namespace is then replaced with the XSD validation base path returned from the
-:method:`Extension::getXsdValidationBasePath() <Symfony\\Component\\DependencyInjection\\Extension\\ExtensionInterface::getXsdValidationBasePath>`
-method. This namespace is then followed by the rest of the path from the base
-path to the file itself.
-
-By convention, the XSD file lives in the ``config/schema/`` directory, but you
-can place it anywhere you like. You should return this path as the base path::
-
-    // src/DependencyInjection/AcmeHelloExtension.php
-    namespace Acme\HelloBundle\DependencyInjection;
-
-    // ...
-    class AcmeHelloExtension extends Extension
-    {
-        // ...
-
-        public function getXsdValidationBasePath(): string
-        {
-            return __DIR__.'/../config/schema';
-        }
-    }
-
-.. deprecated:: 7.4
-
-    The ``getXsdValidationBasePath()`` method, together with XML support, is
-    deprecated since Symfony 7.4 and will be removed in Symfony 8.0.
-
-    If your bundle needs to remain compatible with older Symfony versions that
-    still support XML, keep this method and add the ``@deprecated`` annotation to it.
-
-Assuming the XSD file is called ``hello-1.0.xsd``, the schema location will be
-``https://acme_company.com/schema/dic/hello/hello-1.0.xsd``:
-
-.. code-block:: xml
-
-    <!-- config/packages/acme_hello.xml -->
-    <?xml version="1.0" encoding="UTF-8" ?>
-    <container xmlns="http://symfony.com/schema/dic/services"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xmlns:acme-hello="http://acme_company.com/schema/dic/hello"
-        xsi:schemaLocation="http://symfony.com/schema/dic/services
-            https://symfony.com/schema/dic/services/services-1.0.xsd
-            http://acme_company.com/schema/dic/hello
-            https://acme_company.com/schema/dic/hello/hello-1.0.xsd"
-    >
-        <acme-hello:config>
-            <!-- ... -->
-        </acme-hello:config>
-
-        <!-- ... -->
-    </container>
+Both files are built from the configuration tree, so avoid changing the shape
+of the configuration in ``beforeNormalization()`` closures. The exports only
+include the input type checked by methods like ``ifString()`` or ``ifArray()``,
+while closures added with methods like ``always()`` or ``ifTrue()`` are ignored.
+In both cases, the alternative shapes that your closures accept are not
+described, so tools can't autocomplete or validate those options. Prefer
+defining explicit nodes so that the accepted structure appears in both files.
 
 .. _`FrameworkBundle Configuration`: https://github.com/symfony/symfony/blob/master/src/Symfony/Bundle/FrameworkBundle/DependencyInjection/Configuration.php
 .. _`TwigBundle Configuration`: https://github.com/symfony/symfony/blob/master/src/Symfony/Bundle/TwigBundle/DependencyInjection/Configuration.php
-.. _`XML namespace`: https://en.wikipedia.org/wiki/XML_namespace
-.. _`XML schema`: https://en.wikipedia.org/wiki/XML_schema
 .. _`snake case`: https://en.wikipedia.org/wiki/Snake_case

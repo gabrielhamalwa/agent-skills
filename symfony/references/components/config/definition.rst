@@ -98,10 +98,6 @@ reflect the real structure of the configuration values::
         ->end()
     ;
 
-.. versionadded:: 7.2
-
-    The ``stringNode()`` method was introduced in Symfony 7.2.
-
 The root node itself is an array node, and has children, like the boolean
 node ``auto_connect`` and the scalar node ``default_connection``. In general:
 after defining a node, a call to ``end()`` takes you one step up in the
@@ -125,10 +121,6 @@ node definition. Node types are available for:
 
 and are created with ``node($name, $type)`` or their associated shortcut
 ``xxxxNode($name)`` method.
-
-.. versionadded:: 7.2
-
-    Support for the ``string`` type was introduced in Symfony 7.2.
 
 Numeric Node Constraints
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -206,10 +198,6 @@ the cases of the enum::
 
 When using a backed enum, the values provided to the node will be cast
 to one of the enum cases if possible.
-
-.. versionadded:: 7.3
-
-    The ``enumFqcn()`` method was introduced in Symfony 7.3.
 
 Array Nodes
 ~~~~~~~~~~~
@@ -308,9 +296,71 @@ Before defining the children of an array node, you can provide options like:
         connections: ['mysql', 'sqlite']
         connections: 'mysql'  # automatically wrapped as ['mysql']
 
-    .. versionadded:: 7.4
+``acceptElementsAtParentLevel()``
+    Declares that the elements of a prototyped array node can also be defined
+    in its parent node. This is a common shortcut when a map usually contains a
+    single element. For example, the options of a connection can be set under
+    ``database`` instead of under ``database.connections.default``::
 
-        The ``acceptAndWrap()`` method was introduced in Symfony 7.4.
+        // the keys of 'database' that aren't options of a connection;
+        // they stay in 'database' and the other keys are moved to the connection
+        $excludedKeys = ['default_connection' => true];
+
+        $rootNode
+            ->children()
+                ->arrayNode('database')
+                    ->beforeNormalization()
+                        ->ifTrue(static fn ($v): bool => \is_array($v)
+                            && !isset($v['connections']))
+                        ->then(static function (array $v) use ($excludedKeys) {
+                            $connection = array_diff_key($v, $excludedKeys);
+                            $v = array_intersect_key($v, $excludedKeys);
+                            $name = $v['default_connection'] ?? 'default';
+                            $v['connections'] = [$name => $connection];
+
+                            return $v;
+                        })
+                    ->end()
+                    ->children()
+                        ->scalarNode('default_connection')->end()
+                        ->arrayNode('connections')
+                            ->useAttributeAsKey('name')
+                            // accepts "host" and "user" in the parent "database" node
+                            ->acceptElementsAtParentLevel()
+                            ->arrayPrototype()
+                                ->children()
+                                    ->scalarNode('host')->end()
+                                    ->scalarNode('user')->end()
+                                ->end()
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end()
+        ;
+
+    With this configuration, the following shortcut is equivalent to defining
+    ``host`` and ``user`` under ``database.connections.default``:
+
+    .. code-block:: yaml
+
+        database:
+            host: 'localhost'
+            user: 'root'
+
+    This method doesn't change how the configuration is processed. The
+    ``beforeNormalization()`` closure of the parent node must move the shortcut
+    keys into an element of the child node, as in the previous example. The
+    declaration lets the
+    :class:`Symfony\\Component\\Config\\Definition\\Dumper\\JsonSchemaDumper`
+    and :class:`Symfony\\Component\\Config\\Definition\\ArrayShapeGenerator`
+    classes describe those keys in the parent node instead of accepting any
+    value. The key defined with ``useAttributeAsKey()`` (``name`` in this
+    example) isn't accepted in the parent node.
+
+    .. versionadded:: 8.2
+
+        The ``acceptElementsAtParentLevel()`` method was introduced in Symfony 8.2.
 
 A basic prototyped array configuration can be defined as follows::
 
@@ -597,10 +647,6 @@ A few placeholders are available to customize the URL:
 The placeholders will be replaced when printing the configuration tree with the
 ``config:dump-reference`` command.
 
-.. versionadded:: 7.3
-
-    The ``docUrl()`` method was introduced in Symfony 7.3.
-
 Optional Sections
 -----------------
 
@@ -745,6 +791,45 @@ The example results in the following:
             </connection>
         </database>
 
+The ``append()`` method takes a single node definition. To append a flat block
+of several sibling nodes without breaking the fluent chain, use
+``appendFromCallback()`` instead. The callback receives the current
+:class:`Symfony\\Component\\Config\\Definition\\Builder\\NodeBuilder` and
+declares the nodes on it; they are appended in the order the callback defines
+them::
+
+    use Symfony\Component\Config\Definition\Builder\NodeBuilder;
+
+    public function getConfigTreeBuilder(): TreeBuilder
+    {
+        $treeBuilder = new TreeBuilder('database');
+
+        $treeBuilder->getRootNode()
+            ->children()
+                ->arrayNode('connection')
+                    ->children()
+                        ->scalarNode('driver')->end()
+                        ->appendFromCallback($this->addCommonOptions(...))
+                    ->end()
+                ->end()
+            ->end()
+        ;
+
+        return $treeBuilder;
+    }
+
+    public function addCommonOptions(NodeBuilder $builder): void
+    {
+        $builder
+            ->integerNode('max_redirects')->end()
+            ->scalarNode('http_version')->end()
+        ;
+    }
+
+.. versionadded:: 8.2
+
+    The ``appendFromCallback()`` method was introduced in Symfony 8.2.
+
 .. _component-config-normalization:
 
 Normalization
@@ -791,12 +876,6 @@ of the option name using the second argument of the ``arrayNode()`` method::
             ->end()
         ->end()
     ;
-
-.. versionadded:: 7.4
-
-    The second argument of ``arrayNode()`` was introduced in Symfony 7.4. In prior
-    Symfony versions, you had to define the singular variant using the ``fixXmlConfig()``
-    method on the root node (``$rootNode->fixXmlConfig('extension')``).
 
 This ensures that single XML elements are still turned into an array. So you may have:
 
@@ -899,10 +978,6 @@ A validation rule also requires a "then" part:
 Usually, "then" is a closure. Its return value will be used as a new value
 for the node, instead of the node's original value.
 
-.. versionadded:: 7.3
-
-    The ``ifFalse()`` method was introduced in Symfony 7.3.
-
 Configuring the Node Path Separator
 -----------------------------------
 
@@ -982,3 +1057,126 @@ Otherwise the result is a clean array of configuration values::
 In bundles that extend ``AbstractBundle``, Symfony merges and processes the
 configuration for you, as explained in
 :ref:`Using the AbstractBundle Class <bundle-friendly-config-bundle-class>`.
+
+Exporting the Configuration Tree
+--------------------------------
+
+Besides the human-readable formats printed by the ``config:dump-reference``
+command, the Config component can export a configuration tree into
+machine-readable formats that IDEs and static analyzers use to autocomplete and
+validate configuration.
+
+The following examples use this configuration tree::
+
+    use Symfony\Component\Config\Definition\Builder\TreeBuilder;
+
+    $treeBuilder = new TreeBuilder('acme_social');
+    $treeBuilder->getRootNode()
+        ->children()
+            ->stringNode('client_id')
+                ->isRequired()
+            ->end()
+            ->booleanNode('enabled')
+                ->defaultTrue()
+            ->end()
+        ->end()
+    ;
+
+    $tree = $treeBuilder->buildTree();
+
+Both exports are built from the node definitions, so avoid changing the shape of
+the configuration in ``beforeNormalization()`` closures. The exports only
+include the input type checked by methods like ``ifString()`` or ``ifArray()``,
+while closures added with methods like ``always()`` or ``ifTrue()`` are ignored.
+In both cases, the alternative shapes that your closures accept are not
+described, so tools can't autocomplete or validate those options.
+
+Exporting PHP Array Shapes
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The :class:`Symfony\\Component\\Config\\Definition\\ArrayShapeGenerator` class
+turns the configuration tree into a PHPDoc ``array{...}`` shape, which tools
+like PhpStorm, PHPStan or Psalm understand::
+
+    use Symfony\Component\Config\Definition\ArrayShapeGenerator;
+
+    echo ArrayShapeGenerator::generate($tree);
+
+The code above outputs the following:
+
+.. code-block:: text
+
+    array{
+     *     client_id?: string|\Symfony\Component\Config\Loader\ParamConfigurator,
+     *     enabled?: bool|\Symfony\Component\Config\Loader\ParamConfigurator, // Default: true
+     * }
+
+The generated shape is meant to be inserted into a PHPDoc block, so every line
+except the first one starts with `` * ``. Required options such as ``client_id``
+are also marked as optional when their parent array performs deep merging (the
+default behavior), because their values can be defined in different
+configuration files. In addition, scalar values accept a ``ParamConfigurator``
+object, so you can use the ``param()`` and ``env()`` functions to define them.
+
+FrameworkBundle uses this generator to build the ``config/reference.php`` file
+of Symfony applications (see :ref:`configuration-ide-autocompletion`).
+
+Exporting a JSON Schema
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.2
+
+    The ``JsonSchemaDumper`` class was introduced in Symfony 8.2.
+
+The :class:`Symfony\\Component\\Config\\Definition\\Dumper\\JsonSchemaDumper`
+class turns the configuration tree into a `JSON Schema`_ (draft 2020-12). The
+schema is returned as a PHP array, so you can add other data to it before
+encoding it as JSON. Use the second argument of the ``dump()`` method to add
+extra keys to the root of the schema::
+
+    use Symfony\Component\Config\Definition\Dumper\JsonSchemaDumper;
+
+    $dumper = new JsonSchemaDumper();
+    $schema = $dumper->dump($tree, ['title' => 'Acme Social Configuration']);
+
+    echo json_encode($schema, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES);
+
+The code above outputs the following JSON Schema (the shared types defined in
+``$defs`` are shortened here for readability):
+
+.. code-block:: json
+
+    {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Acme Social Configuration",
+        "$defs": {
+            "types": {
+                "object_null": {
+                    "type": ["object", "null"]
+                },
+                "string_null": {
+                    "type": ["string", "null"]
+                },
+                "boolean": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "$ref": "#/$defs/types/object_null",
+        "properties": {
+            "client_id": {
+                "$ref": "#/$defs/types/string_null"
+            },
+            "enabled": {
+                "$ref": "#/$defs/types/boolean",
+                "default": true
+            }
+        },
+        "required": ["client_id"],
+        "additionalProperties": false
+    }
+
+FrameworkBundle uses this dumper to build the ``config/schema.json`` file of
+Symfony applications (see :ref:`configuration-ide-autocompletion`).
+
+.. _`JSON Schema`: https://json-schema.org/

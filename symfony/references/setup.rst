@@ -14,7 +14,7 @@ Technical Requirements
 
 Before creating your first Symfony application you must:
 
-* Install PHP 8.2 or higher and these PHP extensions (which are installed and
+* Install PHP 8.4 or higher and these PHP extensions (which are installed and
   enabled by default in most PHP 8 installations): `Ctype`_, `iconv`_,
   `PCRE`_, `Session`_, `SimpleXML`_ and `Tokenizer`_;
 * `Install Composer`_, which is used to install PHP packages.
@@ -48,10 +48,10 @@ application:
 .. code-block:: terminal
 
     # run this if you are building a traditional web application
-    $ symfony new my_project_directory --version="7.4.*" --webapp
+    $ symfony new my_project_directory --version="8.2.x-dev" --webapp
 
     # run this if you are building a microservice, console application or API
-    $ symfony new my_project_directory --version="7.4.*"
+    $ symfony new my_project_directory --version="8.2.x-dev"
 
 The only difference between these two commands is the number of packages
 installed by default. The ``--webapp`` option installs extra packages to give
@@ -63,12 +63,12 @@ Symfony application using Composer:
 .. code-block:: terminal
 
     # run this if you are building a traditional web application
-    $ composer create-project symfony/skeleton:"7.4.*" my_project_directory
+    $ composer create-project symfony/skeleton:"8.2.x-dev" my_project_directory
     $ cd my_project_directory
     $ composer require webapp
 
     # run this if you are building a microservice, console application or API
-    $ composer create-project symfony/skeleton:"7.4.*" my_project_directory
+    $ composer create-project symfony/skeleton:"8.2.x-dev" my_project_directory
 
 No matter which command you run to create the Symfony application, all of them
 will create a new ``my_project_directory/`` directory, download some dependencies
@@ -161,10 +161,62 @@ automatically:
     The web server works with any PHP application, not only Symfony projects,
     so it's a very useful generic development tool.
 
+.. _setup-docker:
+
 Symfony Docker Integration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-If you'd like to use Docker with Symfony, see :doc:`/setup/docker`.
+If you'd like a complete Docker environment (where PHP, the web server, the
+database, etc. all run in Docker), use the `Symfony Docker`_ project.
+
+Alternatively, install PHP on your local machine and use the Symfony CLI local
+web server, which detects your Docker services and exposes them as environment
+variables (read about the
+:ref:`Docker integration of the Symfony CLI <symfony-server-docker>`).
+
+.. note::
+
+    On macOS, you must allow the default Docker socket to be used for the
+    Symfony CLI Docker integration to work,
+    `as explained in the Docker documentation`_.
+
+Flex Recipes & Docker Configuration
+...................................
+
+In both cases, the :ref:`Flex recipes <symfony-flex>` of some packages also
+include Docker configuration. For example, when you run
+``composer require doctrine`` (which installs ``symfony/orm-pack``), Flex
+adds a ``database`` service to your ``compose.yaml`` file.
+
+The first time you install a recipe containing Docker configuration, Flex asks
+whether you want to include it. You can also store your choice in the
+``extra.symfony.docker`` option of your ``composer.json`` file (``true`` or
+``false``). If this option isn't defined but the ``SYMFONY_DOCKER`` environment
+variable is, Flex doesn't ask and stores the value of that variable in this
+option.
+
+When updating recipes (e.g. with ``composer recipes:update``), Flex only
+updates the Docker configuration if the ``extra.symfony.docker`` option is
+``true``.
+
+Some recipes also add contents to your ``Dockerfile``. To get those changes,
+your application must already have a ``Dockerfile`` in its root directory
+that includes the following section anywhere inside it:
+
+.. code-block:: text
+
+    ###> recipes ###
+    ###< recipes ###
+
+Flex adds the recipe changes inside this section. The ``Dockerfile`` of the
+`Symfony Docker`_ project already includes it.
+
+When a recipe changes your Docker Compose files, rebuild your containers by
+running:
+
+.. code-block:: terminal
+
+    $ docker compose up --build
 
 .. _symfony-flex:
 .. _flex-quick-intro:
@@ -266,10 +318,10 @@ workflows to make them fail when there are vulnerabilities.
 
 .. tip::
 
-    In continuous integration services you can check security vulnerabilities
-    by running the ``composer audit`` command. This uses the same data internally
-    as ``check:security`` but does not require installing the entire Symfony CLI
-    during CI or on CI workers.
+    In continuous integration services, run the ``composer audit`` command
+    instead. It doesn't require installing the Symfony CLI and it reports more
+    vulnerabilities, because Packagist combines the `PHP security advisories database`_
+    used by ``check:security`` with the `GitHub Advisory Database`_.
 
 Symfony LTS Versions
 --------------------
@@ -300,8 +352,15 @@ version:
 
     $ composer create-project symfony/skeleton:"7.4.*" my_project_directory
 
-To work with Symfony versions that are still in development, read
-:doc:`how to install unreleased Symfony versions </setup/unstable_versions>`.
+To create a project based on the Symfony version that is still in development
+using Composer, set the minimum stability to ``dev``:
+
+.. code-block:: terminal
+
+    $ composer create-project symfony/skeleton my_project_directory --stability=dev
+
+To test an existing application with a Symfony version that isn't released yet,
+read :ref:`how to upgrade to an unstable Symfony version <upgrade-major-unstable-versions>`.
 
 The Symfony Demo application
 ----------------------------
@@ -328,7 +387,6 @@ Learn More
     :maxdepth: 1
     :glob:
 
-    setup/docker
     setup/web_server_configuration
     setup/*
 
@@ -338,7 +396,10 @@ Learn More
 .. _`symfony-cli/symfony-cli GitHub repository`: https://github.com/symfony-cli/symfony-cli
 .. _`The Symfony Demo Application`: https://github.com/symfony/demo
 .. _`Symfony Flex`: https://github.com/symfony/flex
+.. _`Symfony Docker`: https://github.com/dunglas/symfony-docker
+.. _`as explained in the Docker documentation`: https://docs.docker.com/desktop/mac/permission-requirements/
 .. _`PHP security advisories database`: https://github.com/FriendsOfPHP/security-advisories
+.. _`GitHub Advisory Database`: https://github.com/advisories
 .. _`Symfony releases`: https://symfony.com/releases
 .. _`Main recipe repository`: https://github.com/symfony/recipes
 .. _`Contrib recipe repository`: https://github.com/symfony/recipes-contrib

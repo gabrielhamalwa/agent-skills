@@ -121,6 +121,9 @@ Variable                Description
 ``errors``              Validation errors for this field. Note: ``form.errors`` only contains
                         global errors, not all field errors. Use ``valid`` to check form validity
 ``form``                The ``FormView`` instance itself
+``form_id``             The ``id`` HTML attribute rendered on the ``<form>`` element when some
+                        field uses the :ref:`form_attr <reference-form-option-form-attr>` option
+                        (``null`` otherwise). Only set on the root form
 ``full_name``           The ``name`` HTML attribute value (e.g., ``user[email]``)
 ``help``                Help text displayed with the field
 ``id``                  The ``id`` HTML attribute value (e.g., ``user_email``)
@@ -205,9 +208,9 @@ Renders validation errors. When called on the form itself, renders global errors
 
 .. note::
 
-    In the Bootstrap 4 and 5 themes, ``form_errors()`` is already included in
-    ``form_label()``. See :doc:`Bootstrap 5 theme documentation </form/bootstrap5>`
-    for details.
+    In the Bootstrap 4 theme, ``form_errors()`` is already included in
+    ``form_label()``. See the :ref:`Bootstrap 4 error messages
+    <reference-forms-bootstrap4-error-messages>` for details.
 
 .. _reference-forms-twig-help:
 
@@ -246,11 +249,6 @@ form_parent(form_view)
 
 Returns the parent form view, or ``null`` for the root form. Prefer this over
 ``form.parent``, which fails if the form has a field named ``parent``.
-
-.. versionadded:: 7.4
-
-    The automatic ``aria-invalid`` and ``aria-describedby`` attributes were
-    introduced in Symfony 7.4.
 
 When a form field has validation errors, all built-in form themes automatically
 add the ``aria-invalid="true"`` attribute to the ``<input>`` element and link
@@ -293,6 +291,53 @@ Renders the ``<form>`` opening tag with the configured method, action, and
 .. code-block:: twig
 
     {{ form_start(form, {method: 'GET'}) }}
+
+By default, the ``name`` attribute of the ``<form>`` element is rendered with
+the form name. It goes through the ``attr`` variable, so you can override it
+or remove it like any other attribute:
+
+.. code-block:: twig
+
+    {# override the name attribute #}
+    {{ form_start(form, {attr: {name: 'other-name'}}) }}
+
+    {# remove the name attribute entirely #}
+    {{ form_start(form, {attr: {name: false}}) }}
+
+.. versionadded:: 8.2
+
+    Rendering the ``name`` attribute through ``attr`` was introduced in
+    Symfony 8.2. Previously, the attribute was always rendered with the form
+    name and could not be overridden or removed.
+
+The ``<form>`` element also gets an ``id`` attribute, but only when some field
+uses the :ref:`form_attr <reference-form-option-form-attr>` option. This way,
+the ``form`` attribute of those fields points to this ``<form>`` element. The
+value of the ``id`` comes from the ``form_id`` variable, which Symfony computes
+when creating the form view. To choose that value, define the ``id`` in the
+``attr`` option of the root form::
+
+    $form = $this->createForm(RegistrationFormType::class, $registration, [
+        'attr' => ['id' => 'registration-form'],
+    ]);
+
+.. warning::
+
+    Don't override this ``id`` when rendering the form (e.g.
+    ``form_start(form, {attr: {id: 'other-id'}})``) and don't remove it (e.g.
+    ``form_start(form, {attr: {id: false}})``). Otherwise, the fields that use
+    ``form_attr`` point to an element that doesn't exist and browsers don't
+    submit them with the form.
+
+.. versionadded:: 8.2
+
+    The ``form_id`` variable and the ``id`` attribute of the ``<form>`` element
+    were introduced in Symfony 8.2.
+
+If your form theme overrides the ``form_start`` block, update it to render the
+``form_id`` variable as the ``id`` attribute of the ``<form>`` element.
+Otherwise, the fields that use ``form_attr`` point to an element that doesn't
+exist.
 
 .. _reference-forms-twig-widget:
 
@@ -419,10 +464,6 @@ Returns the ``id`` HTML attribute value for the field (e.g., ``user_email``).
     <label for="{{ field_id(form.email) }}">Your Email</label>
     <input type="email" id="{{ field_id(form.email) }}" name="{{ field_name(form.email) }}">
 
-.. versionadded:: 7.3
-
-    The ``field_id()`` helper was introduced in Symfony 7.3.
-
 .. _reference-forms-twig-field-label:
 
 field_label(form_view)
@@ -456,5 +497,27 @@ Returns the current value of the field.
 
     {# pre-fill a custom input with the form field's value #}
     <input type="range" name="{{ field_name(form.rating) }}" value="{{ field_value(form.rating) }}">
+
+Form Flow Functions
+-------------------
+
+When using :doc:`multi-step forms </form/form_flow>`, the following functions
+give access to the state of the form flow (current step, total steps, etc.):
+
+* ``form_flow_current_step()``
+* ``form_flow_steps()``
+* ``form_flow_step_index()``
+* ``form_flow_total_steps()``
+* ``form_flow_first_step()``
+* ``form_flow_last_step()``
+* ``form_flow_next_step()``
+* ``form_flow_previous_step()``
+* ``form_flow_is_first_step()``
+* ``form_flow_is_last_step()``
+* ``form_flow_can_move_back()``
+* ``form_flow_can_move_next()``
+
+They are explained in detail in the article about
+:ref:`multi-step forms <reference-forms-twig-form-flow>`.
 
 .. _`is Twig operator`: https://twig.symfony.com/doc/3.x/templates.html#test-operator
