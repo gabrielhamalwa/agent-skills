@@ -203,9 +203,9 @@ third-party provider:
 |                        | - HTTP ``mandrill+https://KEY@default``                                                   |
 |                        | - API ``mandrill+api://KEY@default``                                                      |
 +------------------------+-------------------------------------------------------------------------------------------+
-| `MailerSend`_          | - SMTP ``mailersend+smtp://KEY@default``                                                  |
+| `MailerSend`_          | - SMTP ``mailersend+smtp://USERNAME:PASSWORD@default``                                    |
 |                        | - HTTP n/a                                                                                |
-|                        | - API ``mailersend+api://KEY@BASE_URL``                                                   |
+|                        | - API ``mailersend+api://KEY@default``                                                    |
 +------------------------+-------------------------------------------------------------------------------------------+
 | `Mailgun`_             | - SMTP ``mailgun+smtp://USERNAME:PASSWORD@default``                                       |
 |                        | - HTTP ``mailgun+https://KEY:DOMAIN@default``                                             |
@@ -223,7 +223,7 @@ third-party provider:
 |                        | - HTTP n/a                                                                                |
 |                        | - API ``mailomat+api://KEY@default``                                                      |
 +------------------------+-------------------------------------------------------------------------------------------+
-| `MailPace`_            | - SMTP ``mailpace+api://API_TOKEN@default``                                               |
+| `MailPace`_            | - SMTP ``mailpace+smtp://API_TOKEN@default``                                              |
 |                        | - HTTP n/a                                                                                |
 |                        | - API ``mailpace+api://API_TOKEN@default``                                                |
 +------------------------+-------------------------------------------------------------------------------------------+
@@ -400,7 +400,7 @@ third-party provider:
     .. code-block:: env
 
         # .env
-        MAILER_DSN=smtp://KEY:DOMAIN@smtp.eu.mailgun.org.com:25
+        MAILER_DSN=smtp://USERNAME:PASSWORD@smtp.eu.mailgun.org:25
 
 .. tip::
 
@@ -464,7 +464,8 @@ the retry period by setting the ``retry_period`` option in the DSN:
 TLS Peer Verification
 ~~~~~~~~~~~~~~~~~~~~~
 
-By default, SMTP transports perform TLS peer verification. This behavior is
+By default, SMTP transports perform TLS peer verification, even when the SMTP
+server runs on the same machine (e.g. ``localhost``). This behavior is
 configurable with the ``verify_peer`` option. Although it's not recommended to
 disable this verification for security reasons, it can be useful while developing
 the application or when using a self-signed certificate::

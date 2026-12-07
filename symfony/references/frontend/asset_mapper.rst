@@ -391,6 +391,35 @@ if some are missing:
 
     $ php bin/console importmap:install
 
+The licenses of many packages require you to distribute the license text along
+with their code. Enable the ``importmap_download_licenses`` option to also
+download the license file found at the root of each npm package:
+
+.. code-block:: yaml
+
+    # config/packages/asset_mapper.yaml
+    framework:
+        asset_mapper:
+            importmap_download_licenses: true
+
+The ``importmap:install`` command skips the packages that are already
+downloaded. To get the license files of those packages, remove the vendor
+directory (``assets/vendor/`` by default) and run the command again. It
+downloads the same versions pinned in ``importmap.php``:
+
+.. code-block:: terminal
+
+    $ rm -rf assets/vendor/
+    $ php bin/console importmap:install
+
+The ``asset-map:compile`` command copies these license files to
+``public/assets/`` and adds a content hash to their filenames, like any other
+asset.
+
+.. versionadded:: 8.3
+
+    The ``importmap_download_licenses`` option was introduced in Symfony 8.3.
+
 .. _importmaps-specific-files:
 
 Importing Specific Files From a 3rd Party Package
@@ -522,6 +551,8 @@ The ``importmap:outdated`` command shows the versions kept out of reach in a
     metadata includes the publication date of each version. This response is
     much larger for popular packages.
 
+.. _asset-mapper-audit:
+
 Run Security Audits on Your Dependencies
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -555,6 +586,36 @@ command as part of your CI to be warned anytime a new vulnerability is found.
     The command takes a ``--format`` option to choose the output format between
     ``txt`` and ``json``.
 
+.. versionadded:: 8.3
+
+    The ``github_token`` option was introduced in Symfony 8.3.
+
+The command gets the vulnerabilities from the GitHub advisory API, which limits
+anonymous requests to 60 per hour per IP address. CI servers often share their
+IP addresses, so the command may fail there when this limit is exceeded. Set
+the ``github_token`` option to authenticate the requests and raise the limit
+to 5,000 requests per hour:
+
+.. code-block:: yaml
+
+    # config/packages/asset_mapper.yaml
+    framework:
+        asset_mapper:
+            # when the GITHUB_TOKEN env var is not defined (e.g. on your local
+            # machine), the 'default::' prefix sets this option to null and
+            # the requests remain anonymous
+            github_token: '%env(default::GITHUB_TOKEN)%'
+
+The token doesn't need any scope, so the token that GitHub Actions creates for
+each job is enough (its limit is 1,000 requests per hour per repository):
+
+.. code-block:: yaml
+
+    # .github/workflows/ci.yaml
+    - run: php bin/console importmap:audit
+      env:
+          GITHUB_TOKEN: ${{ github.token }}
+
 Removing JavaScript Packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -586,6 +647,64 @@ still need.
     Removing a package from the import map does not automatically remove any
     references to it in your JavaScript files. Make sure to update your code and
     remove any ``import`` statements that reference the removed package.
+
+.. _asset-mapper-export-remote:
+
+Exporting Remote Packages as HTML
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 8.3
+
+    The ``importmap:export-remote`` command was introduced in Symfony 8.3.
+
+Sometimes you need a standalone HTML page that loads the same third-party
+packages as your application, without running the application (e.g. to reproduce
+a bug of some library in an online code editor or to share a page with a web
+designer). The ``importmap:export-remote`` command prints an import map with the
+CDN URLs of the remote packages listed in your ``importmap.php`` file and a
+``<link>`` tag for each remote CSS file:
+
+.. code-block:: terminal
+
+    $ php bin/console importmap:export-remote
+
+.. code-block:: html
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "@hotwired/stimulus": "https://cdn.jsdelivr.net/npm/@hotwired/stimulus@3.2.2/+esm",
+            "@popperjs/core": "https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/+esm",
+            "bootstrap": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/+esm",
+            "bootstrap/dist/css/bootstrap.min.css": "data:application/javascript,"
+        }
+    }
+    </script>
+
+Paste this output into the ``<head>`` of the standalone page, before the scripts
+that import these packages. The page can then import them by their name:
+
+.. code-block:: html
+
+    <script type="module">
+        import { Application } from '@hotwired/stimulus';
+        // this import does nothing (the <link> tag loads the styles), but it's
+        // mapped to an empty module so you can reuse your code without changes
+        import 'bootstrap/dist/css/bootstrap.min.css';
+
+        // ...
+    </script>
+
+The output doesn't include your local files (e.g. ``assets/app.js``). Copy their
+code into the page or add them to the import map yourself, using URLs that the
+page can load.
+
+.. note::
+
+    The page loads the packages from the CDN instead of ``assets/vendor/``.
+    Their dependencies may be resolved differently, so the page might not run
+    exactly the same code as your application.
 
 Global Variables like jQuery
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1425,6 +1544,31 @@ When you install a UX package with Composer, Symfony Flex runs the
 fails, the installation continues and Flex lists the packages that it couldn't
 add. After fixing the connection issue, run ``composer update --lock`` to add
 them.
+
+If some of your machines can't connect reliably to the CDN (e.g. because of
+network restrictions in some countries), download the packages on a machine that
+can. When deploying your application, also compile the assets on that machine:
+
+.. code-block:: terminal
+
+    $ php bin/console importmap:install
+    # this creates the files in public/assets/
+    $ php bin/console asset-map:compile --env=prod
+
+Then, deploy both the ``public/assets/`` and ``assets/vendor/`` directories. The
+server needs ``assets/vendor/`` because the Flex recipe configures Composer to
+run ``importmap:install`` after installing dependencies. This command doesn't
+connect to the CDN if all packages are already downloaded.
+
+When developing your application, copy the entire ``assets/vendor/`` directory
+from a machine that uses the same ``importmap.php`` file. Include its
+``installed.php`` file, which stores the versions of the downloaded packages. If
+you can connect to an npm registry, you can also
+:ref:`use local npm packages <asset-mapper-local-npm>`.
+
+By default, browsers without importmap support download the ES module shim from
+a CDN. If your users can't connect to it reliably,
+:ref:`load the shim locally <config-importmap-polyfill>`.
 
 Package Not Servable by the CDN
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

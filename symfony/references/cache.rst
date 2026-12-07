@@ -308,7 +308,7 @@ you can use them when defining your cache pools:
     (either PHP files or APCu).
 
 The component provides some other adapters that are not pre-configured as
-services in Symfony applications (e.g. ``ChainAdapter`` and
+services in Symfony applications (e.g. ``PhpArrayAdapter`` and
 ``PhpFilesAdapter``). Read the dedicated article of each adapter to learn how
 to configure and use them:
 
@@ -756,7 +756,9 @@ in order from fastest to slowest.
 
 If an error happens when storing an item in a pool, Symfony stores it in the
 other pools and no exception is thrown. Later, when the item is retrieved,
-Symfony stores the item automatically in all the missing pools.
+Symfony stores the item automatically in all the missing pools. If the item
+doesn't define its own expiration and the chain defines a default lifetime,
+the copies stored in those pools expire after that lifetime.
 
 .. configuration-block::
 
@@ -809,6 +811,9 @@ Symfony stores the item automatically in all the missing pools.
                 RedisAdapter::createConnection('redis://user:password@example.com')
             ),
         ], 31536000); // one year
+
+Cache chains can also :ref:`prune expired items <component-cache-cache-pool-prune>`
+in the pools that support it.
 
 Creating Sub-Namespaces
 -----------------------
@@ -1411,7 +1416,7 @@ your front-end servers and have very fast invalidation checks::
         // Adapter for cached items
         new FilesystemAdapter(),
         // Adapter for tags
-        new RedisAdapter('redis://localhost')
+        new RedisAdapter(RedisAdapter::createConnection('redis://localhost'))
     );
 
 In Symfony applications, this is what the ``tags: tag_pool`` option shown in the
@@ -1446,7 +1451,7 @@ To solve this, the component provides the
 all the expired items from the storage. The adapters that need this feature
 implement it:
 
-* :doc:`ChainAdapter </cache/adapters/chain_adapter>`
+* :ref:`ChainAdapter <cache-chain>`
 * :doc:`FilesystemAdapter </cache/adapters/filesystem_adapter>` and
   :doc:`PhpFilesAdapter </cache/adapters/php_files_adapter>`
 * :doc:`DoctrineDbalAdapter </cache/adapters/doctrine_dbal_adapter>`,
@@ -1483,7 +1488,7 @@ adapter::
 
     Support for pruning ``RedisTagAwareAdapter`` was introduced in Symfony 8.2.
 
-The :doc:`ChainAdapter </cache/adapters/chain_adapter>` implementation does not directly
+The :ref:`ChainAdapter <cache-chain>` implementation does not directly
 contain any pruning logic itself. Instead, when calling the chain adapter's
 :method:`Symfony\\Component\\Cache\\Adapter\\ChainAdapter::prune` method, the call is delegated to all
 its compatible cache adapters (and those that do not implement ``PruneableInterface`` are
@@ -1642,7 +1647,7 @@ To compress values, decorate the ``cache.default_marshaller`` service with the
 :class:`Symfony\\Component\\Cache\\Marshaller\\DeflateMarshaller` (it requires
 the ``zlib`` PHP extension). This applies to all the pools that use that
 marshaller (e.g. pools based on the Redis, Memcached, filesystem or database
-adapters):
+adapters). The optional second argument sets the compression level:
 
 .. configuration-block::
 
@@ -1652,7 +1657,9 @@ adapters):
         services:
             Symfony\Component\Cache\Marshaller\DeflateMarshaller:
                 decorates: cache.default_marshaller
-                arguments: ['@.inner']
+                # the second argument is the compression level: from 1 (fastest)
+                # to 9 (smallest result), 0 (no compression) or -1 (zlib default)
+                arguments: ['@.inner', 1]
 
     .. code-block:: php
 
@@ -1665,10 +1672,28 @@ adapters):
             'services' => [
                 DeflateMarshaller::class => [
                     'decorates' => 'cache.default_marshaller',
-                    'arguments' => [service('.inner')],
+                    // the second argument is the compression level: from 1 (fastest)
+                    // to 9 (smallest result), 0 (no compression) or -1 (zlib default)
+                    'arguments' => [service('.inner'), 1],
                 ],
             ],
         ]);
+
+If you omit the compression level, the marshaller uses the zlib default
+(``-1``). The marshaller may store small values, and values that don't get
+smaller after compression, without compressing them.
+
+.. versionadded:: 8.3
+
+    The ``compressionLevel`` argument was introduced in Symfony 8.3.
+
+Don't wrap a ``DeflateMarshaller`` in another ``DeflateMarshaller``. If your
+application does that, use a single decorator and clear the affected cache
+pools.
+
+.. deprecated:: 8.3
+
+    Nesting ``DeflateMarshaller`` decorators was deprecated in Symfony 8.3.
 
 Encrypting the Cache
 --------------------

@@ -412,6 +412,10 @@ In Twig, pass translatable objects to the ``trans`` filter like regular strings:
         // ...or as a parameter passed directly to the translator
         $translator->trans('order.status', ['%status%' => $orderStatus]);
 
+    To display an amount in a specific currency, use a
+    :ref:`TranslatableMoney object <reference-message-format-translatable-money>`
+    as the parameter.
+
 Translatable Objects In Practice
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -766,6 +770,23 @@ The ``translation:extract`` command looks for missing translations in:
   the ``t()`` method or calls the ``trans()`` method;
 * Any PHP file/class stored in the ``src/`` directory that uses
   :ref:`Constraints Attributes <validation-constraints>` with ``*message`` named argument(s).
+
+To extract only the messages of a specific bundle, pass its name after the
+locale:
+
+.. code-block:: terminal
+
+    $ php bin/console translation:extract --dump-messages fr AcmeBlogBundle
+
+Instead of a bundle name, you can also pass the path to a directory that
+contains a ``translations/`` subdirectory. In both cases, the command looks for
+messages in the templates of that bundle or directory and in the PHP files
+stored inside it that use translations (as described in the list above).
+
+.. versionadded:: 8.3
+
+    The extraction of messages from PHP files of a specific bundle or directory
+    was introduced in Symfony 8.3.
 
 .. tip::
 
@@ -1838,6 +1859,20 @@ unused or only the missing messages, by using the ``--only-unused`` or
 
     $ php bin/console debug:translation en --only-unused
     $ php bin/console debug:translation en --only-missing
+
+To inspect only the messages of a specific bundle, pass its name (or the path
+to a directory) after the locale. The command looks for messages in the same
+templates and PHP files as the
+:ref:`translation:extract command <extracting-translation-contents>`:
+
+.. code-block:: terminal
+
+    $ php bin/console debug:translation fr AcmeBlogBundle
+
+.. versionadded:: 8.3
+
+    The inspection of messages in PHP files of a specific bundle or directory
+    was introduced in Symfony 8.3.
 
 Debug Command Exit Codes
 ~~~~~~~~~~~~~~~~~~~~~~~~

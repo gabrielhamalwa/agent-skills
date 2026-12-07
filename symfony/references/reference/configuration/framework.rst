@@ -635,6 +635,19 @@ this feature.
 
     The ``importmap_integrity_algorithms`` option was introduced in Symfony 8.2.
 
+importmap_download_licenses
+...........................
+
+**type**: ``boolean`` **default**: ``false``
+
+Whether the ``importmap:require`` and ``importmap:install`` commands also
+download the license file found at the root of each npm package. See
+:ref:`Importing 3rd Party JavaScript Packages <importmaps-thirdparty>`.
+
+.. versionadded:: 8.3
+
+    The ``importmap_download_licenses`` option was introduced in Symfony 8.3.
+
 vendor_dir
 ..........
 
@@ -656,6 +669,20 @@ which is much larger than the abbreviated one.
 .. versionadded:: 8.2
 
     The ``minimum_release_age`` option was introduced in Symfony 8.2.
+
+github_token
+............
+
+**type**: ``string`` **default**: ``null``
+
+The GitHub token used by the ``importmap:audit`` command to authenticate its
+requests to the GitHub advisory API and raise their rate limit. The token
+doesn't need any scope. When ``null``, the requests are anonymous. See
+:ref:`Run Security Audits on Your Dependencies <asset-mapper-audit>`.
+
+.. versionadded:: 8.3
+
+    The ``github_token`` option was introduced in Symfony 8.3.
 
 precompress
 ...........
@@ -1366,12 +1393,16 @@ field_name
 
 This is the field name that you should give to the CSRF token field of your forms.
 
+.. _reference-framework-form-csrf-field-attr:
+
 field_attr
 ''''''''''
 
 **type**: ``array`` **default**: ``['data-controller' => 'csrf-protection']``
 
-HTML attributes to add to the CSRF token field of your forms.
+HTML attributes to add to the CSRF token field of your forms. These attributes
+are also added to the field rendered by the
+:ref:`csrf_input_field() Twig function <reference-twig-function-csrf-input-field>`.
 
 token_id
 ''''''''
@@ -3849,6 +3880,26 @@ throw
 
 Throw PHP errors as ``\ErrorException`` instances. The parameter
 ``debug.error_handler.throw_at`` controls the threshold.
+
+.. note::
+
+    Set the ``debug.error_handler.throw_at`` parameter only to bit fields
+    that throw all PHP errors (e.g. ``E_ALL & ~E_DEPRECATED``) or none of
+    them (e.g. a bit field of fatal errors). To turn the conversion of PHP
+    errors into exceptions on or off, use this ``throw`` option instead.
+
+    .. deprecated:: 8.3
+
+        Setting the ``debug.error_handler.throw_at`` parameter to a bit
+        field that throws only some PHP errors was deprecated in Symfony 8.3.
+
+.. deprecated:: 8.3
+
+    The ``setDefaultLogger()``, ``setLoggers()``, ``throwAt()``, ``scopeAt()``,
+    ``traceAt()`` and ``screamAt()`` methods of the
+    :class:`Symfony\\Component\\ErrorHandler\\ErrorHandler` class were deprecated
+    in Symfony 8.3 in favor of the
+    :method:`Symfony\\Component\\ErrorHandler\\ErrorHandler::configure` method.
 
 profiler
 ~~~~~~~~
