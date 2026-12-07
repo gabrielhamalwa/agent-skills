@@ -17,7 +17,21 @@ Composition happens automatically if the package [supports](#for-authors) it. Wh
 If you want to configure how the composed Storybook behaves, you can disable the `ref` element in your [`.storybook/main.js`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering)
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  refs: {
+    'package-name': { disable: true },
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -29,19 +43,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  refs: {
-    'package-name': { disable: true },
-  },
-});
 ```
 
 ### Switching versions

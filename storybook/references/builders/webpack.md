@@ -12,7 +12,27 @@ By default, Storybook provides zero-config support for Webpack and automatically
 | `fsCache`         | Configures Webpack's filesystem [caching](https://webpack.js.org/configuration/cache/#cachetype) feature<br /> `core: { builder: { options: { fsCache: true } } }`                                 |
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  core: {
+    builder: {
+      name: '@storybook/builder-webpack5',
+      options: {
+        fsCache: true,
+        lazyCompilation: true,
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
 
 const config: StorybookConfig = {
@@ -30,25 +50,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  core: {
-    builder: {
-      name: '@storybook/builder-webpack5',
-      options: {
-        fsCache: true,
-        lazyCompilation: true,
-      },
-    },
-  },
-});
 ```
 
 ### Override the default configuration
@@ -56,7 +57,27 @@ export default defineMain({
 Storybook's Webpack configuration is based on [Webpack 5](https://webpack.js.org/), allowing it to be extended to fit your project's needs. If you need to add a loader or a plugin, you can provide the `webpackFinal` configuration element in your [`.storybook/main.js|ts`](https://storybook.js.org/docs/configure/index.md#configure-your-storybook-project) file. The configuration element should export a function that receives the baseline configuration as the first argument and Storybook's options object as the second argument. For example:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  webpackFinal: async (config, { configType }) => {
+    if (configType === 'DEVELOPMENT') {
+      // Modify config for development
+    }
+    if (configType === 'PRODUCTION') {
+      // Modify config for production
+    }
+    return config;
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
 
 const config: StorybookConfig = {
@@ -74,25 +95,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  webpackFinal: async (config, { configType }) => {
-    if (configType === 'DEVELOPMENT') {
-      // Modify config for development
-    }
-    if (configType === 'PRODUCTION') {
-      // Modify config for production
-    }
-    return config;
-  },
-});
 ```
 
 When Storybook starts, it automatically merges the configuration into its own. However, when providing the `webpackFinal` configuration element, you're responsible for merging the configuration yourself. We recommend that you handle the changes to the `config` object responsibly, preserving both the `entry` and `output` properties.
@@ -102,23 +104,7 @@ When Storybook starts, it automatically merges the configuration into its own. H
 Another way to customize your Storybook configuration is to add a custom plugin or loader to help with code optimization, asset management, or other tasks. Nevertheless, since Storybook relies on the `HtmlWebpackPlugin` to generate the preview page, we recommend that you append the changes to the `config.plugins` array rather than overwriting it. For example:
 
 ```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
-
-const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  webpackFinal: async (config) => {
-    config.plugins.push(/* ... */);
-    return config;
-  },
-};
-
-export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
+// .storybook/main.ts — CSF 4
 // Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, etc.
 
 export default defineMain({
@@ -131,6 +117,23 @@ export default defineMain({
 });
 ```
 
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
+
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  webpackFinal: async (config) => {
+    config.plugins.push(/* ... */);
+    return config;
+  },
+};
+
+export default config;
+```
+
 Additionally, when working with Webpack loaders that don't explicitly include specific file extensions (i.e., via the `test` property), you should `exclude` the `.ejs` file extension for that loader.
 
 ### Import a custom Webpack configuration
@@ -138,7 +141,24 @@ Additionally, when working with Webpack loaders that don't explicitly include sp
 If you already have an existing Webpack configuration file that you need to reuse with Storybook, you can import it and merge it into the default configuration. For example:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  webpackFinal: async (config) => {
+    return {
+      ...config,
+      module: { ...config.module, rules: [...config.module.rules, ...custom.module.rules] },
+    };
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
 
 const config: StorybookConfig = {
@@ -153,22 +173,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  webpackFinal: async (config) => {
-    return {
-      ...config,
-      module: { ...config.module, rules: [...config.module.rules, ...custom.module.rules] },
-    };
-  },
-});
 ```
 
 Projects scaffolded based on generators may require that you import their specific Webpack configuration files. We suggest reading your generator's documentation for more information.
@@ -208,7 +212,7 @@ npx storybook@latest add @storybook/addon-webpack5-compiler-swc
 ```
 
 ```sh
-pnpm dlx storybook@latest add @storybook/addon-webpack5-compiler-swc
+pnpm --allow-build=esbuild dlx storybook@latest add @storybook/addon-webpack5-compiler-swc
 ```
 
 ```sh
@@ -228,7 +232,7 @@ npx storybook@latest add @storybook/addon-webpack5-compiler-babel
 ```
 
 ```sh
-pnpm dlx storybook@latest add @storybook/addon-webpack5-compiler-babel
+pnpm --allow-build=esbuild dlx storybook@latest add @storybook/addon-webpack5-compiler-babel
 ```
 
 ```sh
@@ -246,30 +250,7 @@ When enabled, the addon will adjust the Webpack configuration to use the [`babel
 Storybook's default Webpack configuration provides support for most project setups without the need for any additional configuration. Nevertheless, depending on your project configuration, or the framework of choice, you may run into issues with TypeScript modules not being resolved within Storybook when aliased from your [`tsconfig` file](https://www.typescriptlang.org/tsconfig). If you encounter this issue, you can use [`tsconfig-paths-webpack-plugin`](https://github.com/dividab/tsconfig-paths-webpack-plugin#tsconfig-paths-webpack-plugin) while [extending Storybook's Webpack config](#override-the-default-configuration) as follows:
 
 ```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
-
-const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  webpackFinal: async (config) => {
-    if (config.resolve) {
-      config.resolve.plugins = [
-        ...(config.resolve.plugins || []),
-        new TsconfigPathsPlugin({
-          extensions: config.resolve.extensions,
-        }),
-      ];
-    }
-    return config;
-  },
-};
-
-export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
+// .storybook/main.ts — CSF 4
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
 export default defineMain({
@@ -289,10 +270,54 @@ export default defineMain({
 });
 ```
 
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
+
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  webpackFinal: async (config) => {
+    if (config.resolve) {
+      config.resolve.plugins = [
+        ...(config.resolve.plugins || []),
+        new TsconfigPathsPlugin({
+          extensions: config.resolve.extensions,
+        }),
+      ];
+    }
+    return config;
+  },
+};
+
+export default config;
+```
+
 However, if you're working with a framework that provides a default aliasing configuration (e.g., Next.js, Nuxt) and you want to configure Storybook to use the same aliases, you may not need to install any additional packages. Instead, you can extend the default configuration of Storybook to use the same aliases provided by the framework. For example, to set up an alias for the `@` import path, you can add the following to your `.storybook/main.js|ts` file:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, etc.
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|ts|tsx)'],
+  webpackFinal: async (config) => {
+    if (config.resolve) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        '@': path.resolve(process.cwd(), 'src'),
+      };
+    }
+    return config;
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
 
@@ -311,25 +336,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, etc.
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|ts|tsx)'],
-  webpackFinal: async (config) => {
-    if (config.resolve) {
-      config.resolve.alias = {
-        ...config.resolve.alias,
-        '@': path.resolve(process.cwd(), 'src'),
-      };
-    }
-    return config;
-  },
-});
 ```
 
 ### Pre-bundled assets do not show in the Storybook UI
@@ -350,6 +356,7 @@ Storybook attempts to detect when you use Babel 8 and to automatically remove th
 
 ```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-webpack5, nextjs, angular, etc.
 

@@ -7,7 +7,20 @@ The `layout` [parameter](https://storybook.js.org/docs/writing-stories/parameter
 You can add the parameter to your [`./storybook/preview.js`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering), like so:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  parameters: {
+    layout: 'centered',
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -17,17 +30,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  parameters: {
-    layout: 'centered',
-  },
-});
 ```
 
 ![Layout params centered story](../_assets/configure/layout-params-story-centered.png)
@@ -43,7 +45,20 @@ In the example above, Storybook will center all stories in the UI. `layout` acce
 You can also set it at a component level like so:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  // Sets the layout parameter component wide.
+  parameters: {
+    layout: 'centered',
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -57,24 +72,27 @@ const meta = {
 export default meta;
 ```
 
+## Story layout
+
+Or even apply it to specific stories like so:
+
 ```ts
-// Button.stories.ts|tsx — CSF Next 🧪
+// Button.stories.ts|tsx — CSF 4
 
 const meta = preview.meta({
   component: Button,
-  // Sets the layout parameter component wide.
+});
+
+export const WithLayout = meta.story({
   parameters: {
     layout: 'centered',
   },
 });
 ```
 
-## Story layout
-
-Or even apply it to specific stories like so:
-
 ```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -89,18 +107,4 @@ export const WithLayout: Story = {
     layout: 'centered',
   },
 };
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
-
-export const WithLayout = meta.story({
-  parameters: {
-    layout: 'centered',
-  },
-});
 ```

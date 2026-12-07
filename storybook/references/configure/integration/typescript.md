@@ -2,12 +2,56 @@
 
 Storybook provides an integrated [TypeScript](https://www.typescriptlang.org/) experience, including zero-configuration setup and built-in types for APIs, addons, and stories.
 
+Storybook requires TypeScript 5.9 or newer.
+
+## TypeScript 7
+
+TypeScript 7.0 does not include an API that Storybook can use to read your component types for Controls and the Docs args table. TypeScript 7.1 and newer include one.
+
+React projects can use TypeScript 7.1 or newer as their `typescript` package.
+
+`storybook init` and `storybook upgrade` add `react-docgen` to React projects on TypeScript 7.0, so that they keep their docs. Once your project is on TypeScript 7.1, Storybook no longer uses it, and you can remove it from your devDependencies.
+
+If your project stays on TypeScript 7.0, or another tool in it needs the compiler API of TypeScript 6, such as typescript-eslint, install TypeScript 7 and TypeScript 6 side by side as described below. When the TypeScript 7 package is 7.1 or newer, set [`typescript.docgenSpecifier`](https://storybook.js.org/docs/api/main-config/main-config-typescript.md#docgenspecifier) to `'@typescript/native'`, so Storybook reads your component types with it.
+
+Storybook's docgen for your framework needs the compiler API of TypeScript 6. Other tools that import `typescript`, such as typescript-eslint, need it too.
+
+To keep `tsc` on TypeScript 7, install TypeScript 7 and TypeScript 6 side by side, using the [setup from the TypeScript team](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0). The package named `typescript` is then TypeScript 6. npm, Yarn, and pnpm all accept this alias:
+
+```json
+{
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@^7",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  }
+}
+```
+
+`npx tsc` then runs TypeScript 7. If you replace `typescript` and leave out `@typescript/native`, the TypeScript 7 `tsc` binary is gone and only `tsc6` remains.
+
+Your editor uses the package named `typescript` by default, so its language service stays on TypeScript 6 until you select `@typescript/native`.
+
 ## Configure Storybook with TypeScript
 
 Storybook's configuration file (i.e., `main.ts`) is defined as an ESM module written in TypeScript, providing you with the baseline configuration to support your existing framework while enabling you stricter type-checking and autocompletion in your editor. Below is an abridged configuration file.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  // Required
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  // Optional
+  addons: ['@storybook/addon-docs'],
+  staticDirs: ['../public'],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -20,20 +64,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  // Required
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  // Optional
-  addons: ['@storybook/addon-docs'],
-  staticDirs: ['../public'],
-});
 ```
 
 See the [main configuration API reference](https://storybook.js.org/docs/api/main-config/main-config.md) for more details and additional properties.
@@ -50,18 +80,34 @@ Out of the box, Storybook is built to work with a wide range of third-party libr
 | `checkOptions` | Requires the `check` option to be enabled.<br />Configures the [`fork-ts-checker-webpack-plugin`](https://github.com/TypeStrong/fork-ts-checker-webpack-plugin) plugin<br />`typescript: { checkOptions:{},},` |
 | `skipCompiler` | Disables parsing Typescript files through the compiler<br />`typescript: { skipCompiler:false,},`                                                                                                              |
 
-Out of the box, Storybook is built to work with a wide range of third-party libraries, enabling you to safely access and document metadata (e.g., props) for your components without any additional configuration. It relies on [`react-docgen`](https://github.com/reactjs/react-docgen), a fast and highly customizable parser to process TypeScript files to infer the component's metadata and generate types automatically for improved performance and type safety. If you need to customize the default configuration for a specific use case scenario, you can adjust your Storybook configuration file and provide the required options. Listed below are the available options and examples of how to use them.
+Out of the box, Storybook uses server-side docgen to infer component metadata. If you turn [`docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) off, you can use the legacy builder-based [`react-docgen`](https://github.com/reactjs/react-docgen) or `react-docgen-typescript` parser. The options below configure that legacy path.
 
-| Option                         | Description                                                                                                                                                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check`                        | Available for Webpack-based projects.<br />Enables type checking within Storybook<br />`typescript: { check: true },`                                                                                                                       |
-| `checkOptions`                 | Requires the `check` option to be enabled.<br />Configures the [`fork-ts-checker-webpack-plugin`](https://github.com/TypeStrong/fork-ts-checker-webpack-plugin) plugin<br />`typescript: { checkOptions: {},},`                             |
-| `reactDocgen`                  | Configures the TypeScript parser used by Storybook.<br />Available options: `react-docgen` (default), `react-docgen-typescript`,` false`<br /> `typescript: { reactDocgen: 'react-docgen'},`                                                |
-| `reactDocgenTypescriptOptions` | Requires the `reactDocgen`option to be `react-docgen-typescript`.<br /> Configures the `react-docgen-typescript-plugin` plugin per builder<br />`typescript: { reactDocgen: 'react-docgen-typescript', reactDocgenTypescriptOptions: {},},` |
-| `skipCompiler`                 | Disables parsing Typescript files through the compiler<br />`typescript: { skipCompiler:false,},`                                                                                                                                           |
+| Option                         | Description                                                                                                                                                                                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check`                        | Available for Webpack-based projects.<br />Enables type checking within Storybook<br />`typescript: { check: true },`                                                                                                                               |
+| `checkOptions`                 | Requires the `check` option to be enabled.<br />Configures the [`fork-ts-checker-webpack-plugin`](https://github.com/TypeStrong/fork-ts-checker-webpack-plugin) plugin<br />`typescript: { checkOptions: {},},`                                     |
+| `reactDocgen`                  | Configures the legacy TypeScript parser when `docgenServer` is off.<br />Available options: `react-docgen` (builder default), `react-docgen-typescript`, `false`<br />`typescript: { reactDocgen: 'react-docgen' },`                                |
+| `reactDocgenTypescriptOptions` | Requires `reactDocgen: 'react-docgen-typescript'` and `docgenServer: false`.<br />Configures the `react-docgen-typescript-plugin` for the builder.<br />`typescript: { reactDocgen: 'react-docgen-typescript', reactDocgenTypescriptOptions: {} },` |
+| `skipCompiler`                 | Disables parsing Typescript files through the compiler<br />`typescript: { skipCompiler:false,},`                                                                                                                                                   |
+
+```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  typescript: {
+    check: false,
+    checkOptions: {},
+    skipCompiler: false,
+  },
+});
+```
 
 ```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -77,21 +123,6 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  typescript: {
-    check: false,
-    checkOptions: {},
-    skipCompiler: false,
-  },
-});
-```
-
 Additional options are available for the `typescript` configuration option. See the [`config.typescript` API reference](https://storybook.js.org/docs/api/main-config/main-config-typescript.md) for more information.
 
 ## Write stories with TypeScript
@@ -99,7 +130,23 @@ Additional options are available for the `typescript` configuration option. See 
 Storybook provides zero-config TypeScript support, allowing you to write stories using this language without additional configuration. You can use this format for improved type safety and code completion. For example, if you're testing a `Button` component, you could do the following in your story file:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+
+//👇 Throws a type error if the args don't match the component props
+export const Primary = meta.story({
+  args: {
+    primary: true,
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -117,26 +164,11 @@ export const Primary: Story = {
 };
 ```
 
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
-
-//👇 Throws a type error if the args don't match the component props
-export const Primary = meta.story({
-  args: {
-    primary: true,
-  },
-});
-```
-
 The example above uses the power of TypeScript in combination with the exported generic types (`Meta` and `StoryObj`) to tell Storybook how to infer the component's metadata and the type of the component's inputs (e.g., props). This can greatly improve the developer experience by letting your IDE show you what properties are injected by Storybook.
 
-### TypeScript 4.9 support
+### Stricter checking with `satisfies`
 
-Assuming that you're working on a project that uses TypeScript 4.9+, you can update your component stories to use the new [`satisfies`](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html) operator to ensure stricter type checking for your component stories. For example:
+You can use the [`satisfies`](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html) operator to apply stricter type checking to your component stories. For example:
 
 ```ts
 // Button.stories.ts|tsx
@@ -174,7 +206,7 @@ export const Example = {
 
 ### The `satisfies` operator is not working as expected
 
-Out of the box, Storybook supports the `satisfies` operator for almost every framework already using TypeScript version 4.9 or higher. However, due to the constraints of the Angular and Web Components framework, you might run into issues when applying this operator for additional type safety. This is primarily due to how both frameworks are currently implemented, making it almost impossible for Storybook to determine if the component property is required. If you encounter this issue, please open up a support request on [GitHub Discussions](https://github.com/storybookjs/storybook/discussions/new?category=help).
+Storybook supports the `satisfies` operator for almost every supported framework. However, Angular and Web Components users might run into issues when applying this operator for additional type safety. Their renderer types cannot always determine whether a component property is required. If you encounter this issue, please open a support request on [GitHub Discussions](https://github.com/storybookjs/storybook/discussions/new?category=help).
 
 ### The TypeScript auto-completion is not working on my editor
 
@@ -182,15 +214,44 @@ If you're using Vue single file components and TypeScript, you can add the offic
 
 ### Storybook doesn't create the required types for external packages
 
-If your project relies on a third-party library and the expected types are not being generated, preventing you from accurately documenting your components, you can adjust the `reactDocgen` configuration option in your Storybook configuration file to use `react-docgen-typescript` instead and include the required options. For example:
+If your project relies on a third-party library and the server does not generate the expected types, you can opt out of server-side docgen and use `react-docgen-typescript` with the required options. Install its packages first: `@joshwooding/vite-plugin-react-docgen-typescript@^0.7.0` and `react-docgen-typescript` with Vite, or `@storybook/react-docgen-typescript-plugin@1.0.6--canary.9.0c3f3b7.0` (this exact version; the `latest` tag is older) and `react-docgen-typescript` with Webpack. For example:
+
+```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
+  typescript: {
+    reactDocgen: 'react-docgen-typescript',
+    reactDocgenTypescriptOptions: {
+      compilerOptions: {
+        allowSyntheticDefaultImports: false,
+        esModuleInterop: false,
+      },
+      // Filter out third-party props from node_modules except @mui packages.
+      propFilter: (prop) =>
+        prop.parent ? !/node_modules\/(?!@mui)/.test(prop.parent.fileName) : true,
+    },
+  },
+});
+```
 
 ```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
   framework: '@storybook/your-framework',
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
   typescript: {
     reactDocgen: 'react-docgen-typescript',
     reactDocgenTypescriptOptions: {
@@ -208,43 +269,45 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  typescript: {
-    reactDocgen: 'react-docgen-typescript',
-    reactDocgenTypescriptOptions: {
-      compilerOptions: {
-        allowSyntheticDefaultImports: false,
-        esModuleInterop: false,
-      },
-      // Filter out third-party props from node_modules except @mui packages.
-      propFilter: (prop) =>
-        prop.parent ? !/node_modules\/(?!@mui)/.test(prop.parent.fileName) : true,
-    },
-  },
-});
-```
-
 ### Inherited args are missing for components from workspace packages
 
-If you're using `react-docgen-typescript` in a monorepo with npm/yarn/pnpm workspaces, you may find that components imported from a workspace package are missing inherited args (e.g., MUI's `ButtonProps`), while the same component imported locally works fine.
+If you've opted out of server-side docgen and use `react-docgen-typescript` in a monorepo with npm/yarn/pnpm workspaces, you may find that components imported from a workspace package are missing inherited args (e.g., MUI's `ButtonProps`), while the same component imported locally works fine.
 
 This happens because the underlying Vite plugin creates a TypeScript program from files matching its `include` glob (default: `**/**.tsx`), resolved from the Storybook project's directory. Workspace package files are outside that directory and aren't included in the program, so inherited types can't be resolved.
 
 To fix this, add your workspace package source files to the `include` option:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
+  typescript: {
+    reactDocgen: 'react-docgen-typescript',
+    reactDocgenTypescriptOptions: {
+      // 👇 Add your workspace package source files so they're included in the TS program
+      include: ['**/*.tsx', '../../packages/ui/src/**/*.tsx'],
+    },
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const config: StorybookConfig = {
   framework: '@storybook/your-framework',
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
   typescript: {
     reactDocgen: 'react-docgen-typescript',
     reactDocgenTypescriptOptions: {
@@ -255,38 +318,44 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  typescript: {
-    reactDocgen: 'react-docgen-typescript',
-    reactDocgenTypescriptOptions: {
-      // 👇 Add your workspace package source files so they're included in the TS program
-      include: ['**/*.tsx', '../../packages/ui/src/**/*.tsx'],
-    },
-  },
-});
 ```
 
 Adjust the path (`../../packages/ui/src/**/*.tsx`) to match your monorepo layout. You might expect that pointing `tsconfigPath` to a tsconfig that includes your workspace packages would solve this, but `tsconfigPath` only affects which compiler options are used. It does not change which files are included in the TypeScript program.
 
 ### The types are not being generated for my component
 
-If you're working with a React project, type inference is automatically enabled for your components using the `react-docgen` library for improved build times and type safety. However, you may run into a situation where some options may not work as expected (e.g., [`Enums`](https://www.typescriptlang.org/docs/handbook/enums.html), React's [`forwardRef`](https://react.dev/reference/react/forwardRef)). This is primarily due to how the `react-docgen` package is implemented, making it difficult for Storybook to infer the component's metadata and generate types automatically. To solve this, you can update the `typescript` configuration option in your Storybook configuration file to use `react-docgen-typescript` instead. For example:
+If server-side docgen does not generate the expected types, you can use the legacy `react-docgen-typescript` path instead. This requires `features.docgenServer: false` and the packages listed above; the example includes the opt-out:
+
+```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
+  typescript: {
+    reactDocgen: 'react-docgen-typescript',
+    // Provide your own options if necessary.
+    // See https://storybook.js.org/docs/configure/typescript for more information.
+    reactDocgenTypescriptOptions: {},
+  },
+});
+```
 
 ```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
   framework: '@storybook/your-framework',
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
   typescript: {
     reactDocgen: 'react-docgen-typescript',
     // Provide your own options if necessary.
@@ -296,22 +365,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  typescript: {
-    reactDocgen: 'react-docgen-typescript',
-    // Provide your own options if necessary.
-    // See https://storybook.js.org/docs/configure/typescript for more information.
-    reactDocgenTypescriptOptions: {},
-  },
-});
 ```
 
 If you're still encountering issues, we recommend reaching out to the community using the default communication channels (e.g., [GitHub discussions](https://github.com/storybookjs/storybook/discussions/new?category=help)).

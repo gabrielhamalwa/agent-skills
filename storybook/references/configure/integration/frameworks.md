@@ -10,29 +10,72 @@ You start by [installing](https://storybook.js.org/docs/get-started/install.md) 
 
 Storybook provides support for the leading industry builders and frameworks. However, that doesn't mean you can't use Storybook with other frameworks. Below is a list of currently supported frameworks divided by their builders.
 
-| Builder | Framework                                                                  |
-| ------- | -------------------------------------------------------------------------- |
-| Webpack | React, Angular, Vue 3, Web Components, NextJS, HTML, Ember, Preact, Svelte |
-| Vite    | React, Vue 3, Web Components, HTML, Svelte, SvelteKit, Qwik, Solid         |
+| Builder | Framework                                                                         |
+| ------- | --------------------------------------------------------------------------------- |
+| Webpack | React, Angular, Vue 3, Web Components, NextJS, HTML, Ember, Svelte                |
+| Vite    | React, Preact, Vue 3, Web Components, HTML, Svelte, SvelteKit, Qwik, Solid, Astro |
 
 ### What about feature support?
 
 In addition to supporting the most popular frameworks in the industry, Storybook also tries to retain the same level of feature support for each framework, including the addon ecosystem. For more information, see [Framework support](https://storybook.js.org/docs/configure/integration/frameworks-feature-support.md) for a comprehensive list of which features and addons are currently maintained with the community's help.
+
+### Remix 3
+
+There is no `@storybook/remix` package, and `storybook init` does not detect Remix 3 yet. In a Remix 3 project, initialize the HTML renderer with the Vite builder:
+
+```bash
+storybook init --type html --builder vite
+```
+
+A story renders a Remix component by creating a DOM node, mounting into it with `createRoot` from `remix/component`, and returning that node:
+
+```tsx title="Counter.stories.ts"
+
+const meta = {
+  component: Counter,
+} satisfies Meta<typeof Counter>;
+
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  render: (args) => {
+    const div = document.createElement('div');
+    createRoot(div).render();
+    return div;
+  },
+};
+```
+
+Vite picks up `jsxImportSource` from `tsconfig.json`. When that option is already `"remix/component"`, the JSX in the story compiles against Remix.
+
+This was tried with Storybook 11.0.0-alpha.6, `@storybook/html-vite`, Vite 7, and `remix@3.0.0`. `storybook build` completed. Controls, play functions, and the Vitest addon were not part of that run.
 
 ## Configure
 
 Every modern web application has unique requirements and relies on various tools and frameworks. By default, with Storybook, you get an out-of-the-box configuration generated to work with most frameworks. However, you can extend your existing configuration file (i.e., `./storybook/main.js|ts|cjs`) and provide additional options. Below is an abridged table with available options and examples of configuring Storybook for your framework.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: {
+    name: '@storybook/your-framework',
+    options: {},
+  },
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const config: StorybookConfig = {
   framework: {
     name: '@storybook/your-framework',
-    options: {
-      legacyRootApi: true,
-    },
+    options: {},
   },
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
 };
@@ -40,29 +83,13 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: {
-    name: '@storybook/your-framework',
-    options: {
-      legacyRootApi: true,
-    },
-  },
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-});
-```
-
-| Option           | Description                                                                                                                                                                                                                                                  | Framework |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| `nextConfigPath` | Sets the default path for the NextJS configuration file<br />`framework: { name: '@storybook/nextjs', options: { nextConfigPath: '../next.config.js'} }`                                                                                                     | NextJS    |
-| `builder`        | Configures [Webpack 5](https://storybook.js.org/docs/builders/webpack.md) builder options for NextJS<br /> `core: { builder: { name:'webpack5', options: { lazyCompilation: true} }}`                                                                                               | NextJS    |
-| `strictMode`     | Enables React's [strict mode](https://reactjs.org/docs/strict-mode.html)<br />`framework: { name: '@storybook/react-webpack5', options: { strictMode: false } }`                                                                                             | React     |
-| `legacyRootApi`  | Requires React 18. Toggles support for React's [legacy root API](https://reactjs.org/blog/2022/03/08/react-18-upgrade-guide.html#updates-to-client-rendering-apis)<br />`framework: { name: '@storybook/react-webpack5', options: { legacyRootApi: true } }` | React     |
-| `enableIvy`      | Enabled by default with Angular 9+. Replaces the default compiler with the [Ivy compiler](https://docs.angular.lat/guide/ivy)<br />`framework: { name: '@storybook/angular', options: { enableIvy: true } }`                                                 | Angular   |
-| `enableNgcc`     | Enabled by default with Angular 9+. Adds support for ngcc for backwards compatibility<br />`framework: { name: '@storybook/angular', options: { enableNgcc: false } }`                                                                                       | Angular   |
+| Option           | Description                                                                                                                                                                                                  | Framework |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| `nextConfigPath` | Sets the default path for the NextJS configuration file<br />`framework: { name: '@storybook/nextjs', options: { nextConfigPath: '../next.config.js'} }`                                                     | NextJS    |
+| `builder`        | Configures [Webpack 5](https://storybook.js.org/docs/builders/webpack.md) builder options for NextJS<br /> `core: { builder: { name:'webpack5', options: { lazyCompilation: true} }}`                                               | NextJS    |
+| `strictMode`     | Enables React's [strict mode](https://reactjs.org/docs/strict-mode.html)<br />`framework: { name: '@storybook/react-webpack5', options: { strictMode: false } }`                                             | React     |
+| `enableIvy`      | Enabled by default with Angular 9+. Replaces the default compiler with the [Ivy compiler](https://docs.angular.lat/guide/ivy)<br />`framework: { name: '@storybook/angular', options: { enableIvy: true } }` | Angular   |
+| `enableNgcc`     | Enabled by default with Angular 9+. Adds support for ngcc for backwards compatibility<br />`framework: { name: '@storybook/angular', options: { enableNgcc: false } }`                                       | Angular   |
 
 ---
 
@@ -79,10 +106,6 @@ Out of the box, most frameworks work seamlessly with Storybook. However, some fr
 ### How do I build a Storybook framework?
 
 Storybook is a framework-agnostic tool. It can be used with any framework. However, to make it easier for you to get started, we provide instructions that you can use to build your framework. To learn more, read our [frameworks guide](https://storybook.js.org/docs/contribute/framework.md).
-
-### Legacy framework support
-
-We're deprecating support for several frameworks, including [Aurelia](https://github.com/aurelia/framework), [Marionette](https://github.com/marionettejs/backbone.marionette), [Mithril](https://github.com/MithrilJS/mithril.js), [Rax](https://github.com/alibaba/rax), and [Riot](https://github.com/riot/riot). Nevertheless, we're always looking for help maintaining these frameworks. If you're working with one of them and you want to continue supporting them, visit the dedicated [Storybook End-of-Life repository](https://github.com/storybook-eol). To learn more about the sunsetting process and view instructions on how to contribute, read our [documentation](https://storybook.js.org/docs/contribute.md).
 
 ### Learn about configuring Storybook
 

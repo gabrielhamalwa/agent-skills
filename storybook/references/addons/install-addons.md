@@ -13,7 +13,7 @@ npx storybook@latest add @storybook/addon-a11y
 ```
 
 ```shell
-pnpm dlx storybook@latest add @storybook/addon-a11y
+pnpm --allow-build=esbuild dlx storybook@latest add @storybook/addon-a11y
 ```
 
 ```shell
@@ -43,7 +43,22 @@ yarn add --dev @storybook/addon-a11y
 Next, update `.storybook/main.js|ts` to the following:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: [
+    // Other Storybook addons
+    '@storybook/addon-a11y', //👈 The a11y addon goes here
+  ],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, etc.)
 
 const config: StorybookConfig = {
@@ -56,20 +71,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: [
-    // Other Storybook addons
-    '@storybook/addon-a11y', //👈 The a11y addon goes here
-  ],
-});
 ```
 
 When you run Storybook, the accessibility testing addon will be enabled.

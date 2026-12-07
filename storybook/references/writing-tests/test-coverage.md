@@ -13,7 +13,7 @@ When you run component tests with the [Vitest addon](https://storybook.js.org/do
 
 ![Test widget with coverage summary](../_assets/writing-tests/test-widget-coverage-summary.png)
 
-If you cannot use the Vitest addon in your project, you can still generate code coverage using the test-runner. Follow the instructions in the [test-runner documentation](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md#generate-code-coverage) to set up the test-runner with code coverage in your project.
+The Vitest addon requires a Vite-based framework. If your project uses Webpack, [migrate to Vite](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/migration-guide.md#what-if-i-am-using-storybook-with-webpack-or-rspack) first.
 
 ## Set up
 
@@ -21,29 +21,31 @@ Coverage is included in the [Vitest addon](https://storybook.js.org/docs/writing
 
 ![Screenshot of testing widget, expanded, showing coverage toggle](../_assets/writing-tests/test-widget-coverage-enabled.png)
 
-Before coverage can be calculated, you may need to install a support package corresponding to your [coverage provider](#coverage-provider):
+Before coverage can be calculated, you may need to install the support package for your [coverage provider](#coverage-provider). For v8 (the default), install `@vitest/coverage-v8`:
 
 ```shell
-# For v8
 npm install --save-dev @vitest/coverage-v8
+```
 
-# For istanbul
+```shell
+pnpm add --save-dev @vitest/coverage-v8
+```
+
+```shell
+yarn add --dev @vitest/coverage-v8
+```
+
+For Istanbul, install `@vitest/coverage-istanbul`:
+
+```shell
 npm install --save-dev @vitest/coverage-istanbul
 ```
 
 ```shell
-# For v8
-pnpm add --save-dev @vitest/coverage-v8
-
-# For istanbul
 pnpm add --save-dev @vitest/coverage-istanbul
 ```
 
 ```shell
-# For v8
-yarn add --dev @vitest/coverage-v8
-
-# For istanbul
 yarn add --dev @vitest/coverage-istanbul
 ```
 
@@ -132,7 +134,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20.x'
+          node-version: '22.12'
       - name: Install dependencies
         run: yarn
         # 👇 This will run all Vitest tests, including Storybook tests
@@ -217,4 +219,3 @@ When calculating coverage in the Storybook UI, the following options are always 
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution

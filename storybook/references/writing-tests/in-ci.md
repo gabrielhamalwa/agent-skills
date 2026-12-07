@@ -4,7 +4,7 @@ The [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vite
 
 Thankfully, that’s quite easy!
 
-If you cannot use the Vitest addon in your project, you can still run your stories as tests in CI using the test-runner. Follow the instructions in the [test-runner documentation](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md#set-up-ci-to-run-tests) to set up the test-runner to run in CI in your project.
+The Vitest addon requires a Vite-based framework. If your project uses Webpack, [migrate to Vite](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/migration-guide.md#what-if-i-am-using-storybook-with-webpack-or-rspack) first.
 
 ## Set up Storybook tests in CI
 
@@ -345,25 +345,6 @@ export default defineConfig({
 });
 ```
 
-```ts
-// vitest.workspace.ts — Vitest 3
-export default defineWorkspace([
-  // ...
-  {
-    // ...
-    {
-      plugins: [
-        storybookTest({
-        // ...
-         // 👇 Use the environment variable you passed
-         storybookUrl: process.env.SB_URL
-        }),
-      ],
-    },
-  },
-]);
-```
-
 Now, when a test fails in CI, the printed story URL will point to the published Storybook, making debugging that failure a breeze!
 
 #### 2.2 Calculate code coverage
@@ -479,4 +460,3 @@ The workflow would then look like:
 - [Test coverage](https://storybook.js.org/docs/writing-tests/test-coverage.md) for measuring code coverage
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution

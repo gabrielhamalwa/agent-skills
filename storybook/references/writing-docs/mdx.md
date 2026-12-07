@@ -1,6 +1,6 @@
 # MDX
 
-[MDX](https://mdxjs.com/) files mix Markdown and Javascript/JSX to create rich interactive documentation. You can use Markdown’s readable syntax (such as `# heading`) for your documentation, include stories defined in [Component Story Format (CSF)](https://storybook.js.org/docs/api/csf.md), and freely embed JSX component blocks at any point in the file. All at once.
+[MDX](https://mdxjs.com/) files mix Markdown and Javascript/JSX to create rich interactive documentation. You can use Markdown’s readable syntax (such as `# heading`) for your documentation, include stories defined in [Component Story Format (CSF)](https://storybook.js.org/docs/writing-stories/csf.md), and freely embed JSX component blocks at any point in the file. All at once.
 
 In addition, you can write pure documentation pages in MDX and add them to Storybook alongside your stories.
 
@@ -21,10 +21,25 @@ Use checkboxes to select one or more options from a list of choices.
 
 ```
 
-This MDX file references a story file, `Checkbox.stories.js|ts`, that is written in [Component Story Format (CSF)](https://storybook.js.org/docs/api/csf.md):
+This MDX file references a story file, `Checkbox.stories.js|ts`, that is written in [Component Story Format (CSF)](https://storybook.js.org/docs/writing-stories/csf.md):
+
+```ts
+// Checkbox.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Checkbox,
+});
+
+export const Unchecked = meta.story({
+  args: {
+    label: 'Unchecked',
+  },
+});
+```
 
 ```ts
 // Checkbox.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -39,20 +54,6 @@ export const Unchecked: Story = {
     label: 'Unchecked',
   },
 };
-```
-
-```ts
-// Checkbox.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Checkbox,
-});
-
-export const Unchecked = meta.story({
-  args: {
-    label: 'Unchecked',
-  },
-});
 ```
 
 And here's how that's rendered in Storybook:
@@ -144,7 +145,24 @@ While MDX supports a variety of runtimes ([React](https://mdxjs.com/packages/rea
 In addition, to document your components with MDX, you can also extend it to write other types of content, such as guidelines or best practices on how to use them. To enable custom documentation for your stories with this format, start by updating your Storybook configuration file (i.e., `.storybook/main.js|ts|cjs`).
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+  framework: '@storybook/your-framework',
+  stories: [
+    //👇 Your documentation written in MDX along with your stories goes here
+    '../src/**/*.mdx',
+    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+  ],
+  addons: ['@storybook/addon-docs'],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -159,22 +177,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-  framework: '@storybook/your-framework',
-  stories: [
-    //👇 Your documentation written in MDX along with your stories goes here
-    '../src/**/*.mdx',
-    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
-  ],
-  addons: ['@storybook/addon-docs'],
-});
 ```
 
 Create an MDX file to add your custom documentation. Depending on how you want your documentation to render in the UI, you'll need to consider the following use cases.
@@ -432,7 +434,31 @@ Applying this pattern with the [Controls](https://storybook.js.org/docs/essentia
 If you're extending your documentation to include specific features (e.g., tables, footnotes), you may run into some issues rendering them correctly using the current MDX version supported by Storybook. We recommend enabling the [`remark-gfm`](https://github.com/remarkjs/remark-gfm) plugin in your configuration file (i.e., [`.storybook/main.js|ts`](https://storybook.js.org/docs/configure.md)) to render them correctly.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: [
+    // Other addons go here
+    {
+      name: '@storybook/addon-docs',
+      options: {
+        mdxPluginOptions: {
+          mdxCompileOptions: {
+            remarkPlugins: [remarkGfm],
+          },
+        },
+      },
+    },
+  ],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
@@ -455,29 +481,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: [
-    // Other addons go here
-    {
-      name: '@storybook/addon-docs',
-      options: {
-        mdxPluginOptions: {
-          mdxCompileOptions: {
-            remarkPlugins: [remarkGfm],
-          },
-        },
-      },
-    },
-  ],
-});
 ```
 
 The [`remark-gfm`](https://github.com/remarkjs/remark-gfm) package is not included by default with Storybook and must be installed separately as a development dependency. To learn more about how to use it and the other breaking changes introduced by MDX, refer to the [GFM guide](https://mdxjs.com/guides/gfm/) and the [migration guide](https://mdxjs.com/migrating/v2/) provided by the MDX team for more information.

@@ -52,7 +52,26 @@ export function DocumentScreen({ user, document, subdocuments }: DocumentScreenP
 In such cases, it is natural to use [args composition](https://storybook.js.org/docs/writing-stories/args.md#args-composition) to build the stories for the page based on the stories of the sub-components:
 
 ```ts
+// YourPage.stories.ts|tsx — CSF 4
+
+// 👇 Imports the required stories
+
+const meta = preview.meta({
+  component: DocumentScreen,
+});
+
+export const Simple = meta.story({
+  args: {
+    user: PageLayout.Simple.input.args.user,
+    document: DocumentHeader.Simple.input.args.document,
+    subdocuments: DocumentList.Simple.input.args.documents,
+  },
+});
+```
+
+```ts
 // YourPage.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 // 👇 Imports the required stories
@@ -71,24 +90,6 @@ export const Simple: Story = {
     subdocuments: DocumentList.Simple.args.documents,
   },
 };
-```
-
-```ts
-// YourPage.stories.ts|tsx — CSF Next 🧪
-
-// 👇 Imports the required stories
-
-const meta = preview.meta({
-  component: DocumentScreen,
-});
-
-export const Simple = meta.story({
-  args: {
-    user: PageLayout.Simple.input.args.user,
-    document: DocumentHeader.Simple.input.args.document,
-    subdocuments: DocumentList.Simple.input.args.documents,
-  },
-});
 ```
 
 This approach is beneficial when the various subcomponents export a complex list of different stories. You can pick and choose to build realistic scenarios for your screen-level stories without repeating yourself. Your story maintenance burden is minimal by reusing the data and taking a Don't-Repeat-Yourself(DRY) philosophy.
@@ -224,10 +225,36 @@ export const AppProfilePage = () => {
 
 #### Mocking global containers in Storybook
 
-If you’ve set up `GlobalContainerContext`, you’ll need to set up a decorator within Storybook’s `preview.js` to provide context to all stories. For example:
+If you’ve set up `GlobalContainerContext`, you’ll need to set up a decorator within Storybook’s `preview.js` to provide context to all stories.
+
+With CSF 4, story files import your preview file, so the preview can't borrow a mock from a story: that would be a circular import. Export the mock from its own module instead. For example:
+
+```tsx
+// .storybook/preview.tsx — CSF 4
+
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+// 👇 Import a mock component, not a story: stories import this preview file, so importing one here is a circular import
+
+const context = {
+  NavigationContainer: NavigationMock,
+};
+
+const AppDecorator = (storyFn) => {
+  return (
+    <GlobalContainerContext.Provider value={context}>{storyFn()}</GlobalContainerContext.Provider>
+  );
+};
+
+export default definePreview({
+  addons: [/* ... */],
+  decorators: [AppDecorator],
+});
+```
 
 ```tsx
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
@@ -246,24 +273,4 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```tsx
-// .storybook/preview.tsx — CSF Next 🧪
-
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-const context = {
-  NavigationContainer: NavigationNormal,
-};
-
-const AppDecorator = (storyFn) => {
-  return (
-    <GlobalContainerContext.Provider value={context}>{storyFn()}</GlobalContainerContext.Provider>
-  );
-};
-
-export default definePreview({
-  decorators: [AppDecorator],
-});
 ```

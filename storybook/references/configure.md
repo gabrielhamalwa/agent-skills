@@ -9,7 +9,22 @@ Note that you can change the folder that Storybook uses by setting the `-c` flag
 Storybook's main configuration (i.e., the `main.js|ts`) defines your Storybook project's behavior, including the location of your stories, the addons you use, feature flags and other project-specific settings. This file should be in the `.storybook` folder in your project's root directory. You can author this file in either JavaScript or [TypeScript](https://storybook.js.org/docs/configure/integration/typescript.md). Listed below are the available options and examples of how to use them.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  // Required
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  // Optional
+  addons: ['@storybook/addon-docs'],
+  staticDirs: ['../public'],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -22,20 +37,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  // Required
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  // Optional
-  addons: ['@storybook/addon-docs'],
-  staticDirs: ['../public'],
-});
 ```
 
 This configuration file is a [preset](https://storybook.js.org/docs/addons/addon-types.md) and, as such, has a powerful interface, which can be further customized. Read our documentation on writing [presets](https://storybook.js.org/docs/addons/writing-presets.md) to learn more.
@@ -73,7 +74,18 @@ If you want to use a different naming convention, you can alter the glob using t
 For example, if you wanted to pull both `.md` and `.js` files from the `my-project/src/components` directory, you could write:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../my-project/src/components/*.@(js|md)'],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -82,16 +94,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../my-project/src/components/*.@(js|md)'],
-});
 ```
 
 ### With a configuration object
@@ -99,7 +101,27 @@ export default defineMain({
 Additionally, you can customize your Storybook configuration to load your stories based on a configuration object. For example, if you wanted to load your stories from a `packages/components` directory, you could adjust your `stories` configuration field into the following:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: [
+    {
+      // 👇 Sets the directory containing your stories
+      directory: '../packages/components',
+      // 👇 Storybook will load all files that match this glob
+      files: '*.stories.*',
+      // 👇 Used when generating automatic titles for your stories
+      titlePrefix: 'MyComponents',
+    },
+  ],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -117,25 +139,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: [
-    {
-      // 👇 Sets the directory containing your stories
-      directory: '../packages/components',
-      // 👇 Storybook will load all files that match this glob
-      files: '*.stories.*',
-      // 👇 Used when generating automatic titles for your stories
-      titlePrefix: 'MyComponents',
-    },
-  ],
-});
 ```
 
 When Storybook starts, it will look for any file containing the `stories` extension inside the `packages/components` directory and generate the titles for your stories.
@@ -145,7 +148,19 @@ When Storybook starts, it will look for any file containing the `stories` extens
 You can also simplify your Storybook configuration and load the stories using a directory. For example, if you want to load all the stories inside a `packages/MyStories`, you can adjust the configuration as such:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  // 👇 Storybook will load all existing stories within the MyStories folder
+  stories: ['../packages/MyStories'],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -155,17 +170,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  // 👇 Storybook will load all existing stories within the MyStories folder
-  stories: ['../packages/MyStories'],
-});
 ```
 
 ### With a custom implementation
@@ -173,27 +177,7 @@ export default defineMain({
 You can also adjust your Storybook configuration and implement custom logic to load your stories. For example, suppose you were working on a project that includes a particular pattern that the conventional ways of loading stories could not solve. In that case, you could adjust your configuration as follows:
 
 ```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-async function findStories(): Promise<StoriesEntry[]> {
-  // your custom logic returns a list of files
-}
-
-const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
-  stories: async (list: StoriesEntry[]) => [
-    ...list,
-    // 👇 Add your found stories to the existing list of story files
-    ...(await findStories()),
-  ],
-};
-
-export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
+// .storybook/main.ts — CSF 4
 
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
@@ -211,12 +195,26 @@ export default defineMain({
 });
 ```
 
-#### Known limitations
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
-Because of the way stories are currently indexed in Storybook, loading stories on demand has a couple of minor limitations at the moment:
+async function findStories(): Promise<StoriesEntry[]> {
+  // your custom logic returns a list of files
+}
 
-- [CSF formats](https://storybook.js.org/docs/api/csf.md) from version 1 to version 3 are supported.
-- Custom `storySort` functions are allowed based on a restricted API.
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: async (list: StoriesEntry[]) => [
+    ...list,
+    // 👇 Add your found stories to the existing list of story files
+    ...(await findStories()),
+  ],
+};
+
+export default config;
+```
 
 ## Configure story rendering
 

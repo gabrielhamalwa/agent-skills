@@ -115,20 +115,7 @@ export const managerEntries = (entry = []) => {
 If you need additional settings to render stories for a preset, like [decorators](https://storybook.js.org/docs/writing-stories/decorators.md) or [parameters](https://storybook.js.org/docs/writing-stories/parameters.md), you can use the `previewAnnotations` API. For example, to apply a decorator to all stories, create a preview file that includes the decorator and make it available to the preset as follows:
 
 ```ts
-// example-addon/src/preview.ts|tsx — CSF 3
-
-const preview: ProjectAnnotations<Renderer> = {
-  decorators: [CustomDecorator],
-  globals: {
-    [PARAM_KEY]: false,
-  },
-};
-
-export default preview;
-```
-
-```ts
-// example-addon/src/preview.tsx — CSF Next 🧪
+// example-addon/src/preview.tsx — CSF 4
 
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
@@ -140,12 +127,46 @@ export default definePreview({
 });
 ```
 
+```ts
+// example-addon/src/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+
+const preview: ProjectAnnotations<Renderer> = {
+  decorators: [CustomDecorator],
+  globals: {
+    [PARAM_KEY]: false,
+  },
+};
+
+export default preview;
+```
+
 ## Advanced configuration
 
 The presets API is designed to be flexible and allow you to customize Storybook to your specific needs, including using presets for more advanced use cases without publishing them. In such cases, you can rely on a private preset. These private presets contain configuration options meant for development purposes and not for end-users. The `.storybook/main.js|ts` file is an example of such a private preset that empowers you to modify the behavior and functionality of Storybook.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  viteFinal: async (config, options) => {
+    // Update config here
+    return config;
+  },
+  webpackFinal: async (config, options) => {
+    // Change webpack config
+    return config;
+  },
+  babel: async (config, options) => {
+    return config;
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, angular, etc.
 
 const config: StorybookConfig = {
@@ -165,31 +186,25 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  viteFinal: async (config, options) => {
-    // Update config here
-    return config;
-  },
-  webpackFinal: async (config, options) => {
-    // Change webpack config
-    return config;
-  },
-  babel: async (config, options) => {
-    return config;
-  },
-});
-```
-
 ### Addons
 
 For addon consumers, the [`managerEntries`](#managerentries) API can be too technical, making it difficult to use. To make it easier to add addons to Storybook, the preset API provides the [`addons`](https://storybook.js.org/docs/api/main-config/main-config-addons.md) API, which accepts an array of addon names and will automatically load them for you. For example:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  addons: [
+    // Other Storybook addons
+    '@storybook/addon-a11y',
+  ],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -200,18 +215,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  addons: [
-    // Other Storybook addons
-    '@storybook/addon-a11y',
-  ],
-});
 ```
 
 The array of values supports references to additional presets and addons that should be included in the manager. Storybook will automatically detect whether the provided value is a preset or an addon and load it accordingly.
@@ -225,7 +228,38 @@ Entries are the place to register entry points for the preview. This feature can
 The Storybook preset API also provides access to the UI configuration, including the `head` and `body` HTML elements of the preview, configured by the [`previewHead`](https://storybook.js.org/docs/api/main-config/main-config-preview-head.md) and [`previewBody`](https://storybook.js.org/docs/api/main-config/main-config-preview-body.md) APIs. Both allow you to set up Storybook in a way that is similar to using the [`preview-head.html`](https://storybook.js.org/docs/configure/story-rendering.md#adding-to-head) and [`preview-body.html`](https://storybook.js.org/docs/configure/story-rendering.md#adding-to-body) files. These methods accept a string and return a modified version, injecting the provided content into the HTML element.
 
 ```ts
+// .storybook/main.ts — Body (CSF 4)
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  previewBody: (body) => `
+    ${body}
+    ${
+      process.env.ANALYTICS_ID ? '<script src="https://cdn.example.com/analytics.js"></script>' : ''
+    }
+  `,
+});
+```
+
+```ts
+// .storybook/main.ts — Head (CSF 4)
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  previewHead: (head) => `
+    ${head}
+    <style>
+      html, body {
+        background: #827979;
+      }
+    </style>
+ `,
+});
+```
+
+```ts
 // .storybook/main.ts — Body (CSF 3)
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -242,6 +276,7 @@ export default config;
 
 ```ts
 // .storybook/main.ts — Head (CSF 3)
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -256,42 +291,25 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — Body (CSF Next 🧪)
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  previewBody: (body) => `
-    ${body}
-    ${
-      process.env.ANALYTICS_ID ? '<script src="https://cdn.example.com/analytics.js"></script>' : ''
-    }
-  `,
-});
-```
-
-```ts
-// .storybook/main.ts — Head (CSF Next 🧪)
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  previewHead: (head) => `
-    ${head}
-    <style>
-      html, body {
-        background: #827979;
-      }
-    </style>
- `,
-});
 ```
 
 Additionally, if you need to customize the manager (i.e., where Storybook’s search, navigation, toolbars, and addons render), you can use the [`managerHead`](https://storybook.js.org/docs/api/main-config/main-config-manager-head.md) to modify the UI, similar to how you would do it with the `manager-head.html` file. For example:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  managerHead: (head) => `
+    ${head}
+    <link rel="icon" type="image/png" href="/logo192.png" sizes="192x192" />
+  `,
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -302,18 +320,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  managerHead: (head) => `
-    ${head}
-    <link rel="icon" type="image/png" href="/logo192.png" sizes="192x192" />
-  `,
-});
 ```
 
 However, if you need, you can also customize the template used by Storybook to render the UI. To do so, you can use the `previewMainTemplate` API and provide a reference for a custom template created as a `ejs` file. For an example of how to do this, see the [template](https://github.com/storybookjs/storybook/blob/next/code/builders/builder-webpack5/templates/preview.ejs) used by the Webpack 5 builder.

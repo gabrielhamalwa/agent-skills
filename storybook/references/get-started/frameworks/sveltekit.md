@@ -11,11 +11,11 @@ npm create storybook@latest
 ```
 
 ```shell
-pnpm create storybook@latest
+pnpm --allow-build=esbuild create storybook@latest
 ```
 
 ```shell
-yarn create storybook
+yarn create storybook@latest
 ```
 
 You can then get started [writing stories](https://storybook.js.org/docs/get-started/whats-a-story.md), [running tests](https://storybook.js.org/docs/writing-tests.md) and [documenting your components](https://storybook.js.org/docs/writing-docs.md). For more control over the installation process, refer to the [installation guide](https://storybook.js.org/docs/get-started/install.md).
@@ -63,100 +63,164 @@ This section covers SvelteKit support and configuration options.
 All Svelte language features are supported out of the box, as the Storybook framework uses the Svelte compiler directly.
 However, SvelteKit has some [Kit-specific modules](https://kit.svelte.dev/docs/modules) that aren't supported. Here's a breakdown of what will and will not work within Storybook:
 
-| Module                                                                     | Status                 | Note                                                                                                                                    |
-| -------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| [`$app/environment`](https://svelte.dev/docs/kit/$app-environment)         | ✅ Supported           | `version` is always empty in Storybook.                                                                                                 |
-| [`$app/forms`](https://svelte.dev/docs/kit/$app-forms)                     | ⚠️ **Experimental**    | See [How to mock](#how-to-mock).                                                                                                        |
-| [`$app/navigation`](https://svelte.dev/docs/kit/$app-navigation)           | ⚠️ **Experimental**    | See [How to mock](#how-to-mock).                                                                                                        |
-| [`$app/paths`](https://svelte.dev/docs/kit/$app-paths)                     | ✅ Supported           | Requires SvelteKit 1.4.0 or newer.                                                                                                      |
-| [`$app/state`](https://svelte.dev/docs/kit/$app-state)                     | ⚠️ **Experimental**    | Requires SvelteKit `v2.12` or newer. See [How to mock](#how-to-mock).                                                                   |
-| [`$app/stores`](https://svelte.dev/docs/kit/$app-stores)                   | ⚠️ **Experimental**    | See [How to mock](#how-to-mock).                                                                                                        |
-| [`$env/dynamic/public`](https://svelte.dev/docs/kit/$env-dynamic-public)   | 🚧 Partially supported | Only supported in development mode. Storybook is built as a static app with no server-side API, so it cannot dynamically serve content. |
-| [`$env/static/public`](https://svelte.dev/docs/kit/$env-static-public)     | ✅ Supported           |                                                                                                                                         |
-| [`$lib`](https://svelte.dev/docs/kit/$lib)                                 | ✅ Supported           |                                                                                                                                         |
-| [`@sveltejs/kit/*`](https://svelte.dev/docs/kit/@sveltejs-kit)             | ✅ Supported           |                                                                                                                                         |
-| [`$env/dynamic/private`](https://svelte.dev/docs/kit/$env-dynamic-private) | ⛔ Not supported       | This is a server-side feature, and Storybook renders all components on the client.                                                      |
-| [`$env/static/private`](https://svelte.dev/docs/kit/$env-static-private)   | ⛔ Not supported       | This is a server-side feature, and Storybook renders all components on the client.                                                      |
-| [`$service-worker`](https://svelte.dev/docs/kit/$service-worker)           | ⛔ Not supported       | This is a service worker feature, which does not apply to Storybook.                                                                    |
+| Module                                                                   | Status                 | Note                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$app/env`](https://svelte.dev/docs/kit/$app-env)                       | ✅ Supported           | `version` is always empty in Storybook. The deprecated `$app/environment` works the same way.                                                                                                                                                                         |
+| [`$app/env/public`](https://svelte.dev/docs/kit/$app-env-public)         | 🚧 Partially supported | Static variables are supported. Dynamic variables are always `undefined`, because Storybook has no server to provide them.                                                                                                                                            |
+| [`$app/forms`](https://svelte.dev/docs/kit/$app-forms)                   | ✅ Supported (mocked)  | Storybook mocks it. See [Mocking modules](#mocking-modules).                                                                                                                                                                                                          |
+| [`$app/manifest`](https://svelte.dev/docs/kit/$app-manifest)             | 🚧 Partially supported | Only has values in development mode. In a built Storybook, every list is empty.                                                                                                                                                                                       |
+| [`$app/navigation`](https://svelte.dev/docs/kit/$app-navigation)         | ✅ Supported (mocked)  | Storybook mocks it. See [Mocking modules](#mocking-modules).                                                                                                                                                                                                          |
+| [`$app/paths`](https://svelte.dev/docs/kit/$app-paths)                   | ✅ Supported           |                                                                                                                                                                                                                                                                       |
+| [`$app/state`](https://svelte.dev/docs/kit/$app-state)                   | ✅ Supported (mocked)  | Storybook mocks it. See [Mocking modules](#mocking-modules).                                                                                                                                                                                                          |
+| [`$env/*/public`](https://svelte.dev/docs/kit/$env-static-public)        | 🚧 Partially supported | Deprecated by SvelteKit. Works the same way as `$app/env/public`.                                                                                                                                                                                                     |
+| `#lib`                                                                   | ✅ Supported           |                                                                                                                                                                                                                                                                       |
+| [`@sveltejs/kit/*`](https://svelte.dev/docs/kit/@sveltejs-kit)           | ✅ Supported           |                                                                                                                                                                                                                                                                       |
+| [`$app/env/private`](https://svelte.dev/docs/kit/$app-env-private)       | ⛔ Not supported       | This is a server-side feature, and Storybook renders all components on the client. Storybook fails to load stories that import it. Mock the module that imports it with a [mock file](https://storybook.js.org/docs/writing-stories/mocking-data-and-modules/mocking-modules.md#mock-files). |
+| [`$app/server`](https://svelte.dev/docs/kit/$app-server)                 | ⛔ Not supported       | This is a server-side feature, and Storybook renders all components on the client. Storybook fails to load stories that import it. Mock the module that imports it with a [mock file](https://storybook.js.org/docs/writing-stories/mocking-data-and-modules/mocking-modules.md#mock-files). |
+| [`$env/*/private`](https://svelte.dev/docs/kit/$env-static-private)      | ⛔ Not supported       | Deprecated by SvelteKit. Works the same way as `$app/env/private`.                                                                                                                                                                                                    |
+| [Remote functions](https://svelte.dev/docs/kit/remote-functions)         | ⛔ Not supported       | Storybook has no server to run them on, and building Storybook fails when a story imports one.                                                                                                                                                                        |
+| [`$app/service-worker`](https://svelte.dev/docs/kit/$app-service-worker) | ⛔ Not supported       | This is a service worker feature, which does not apply to Storybook.                                                                                                                                                                                                  |
 
-### How to mock
+### Static assets
 
-To mock a SvelteKit import you can define it within `parameters.sveltekit_experimental`:
+Storybook serves the files in your SvelteKit `static` directory at the root, like SvelteKit does. If you set `files.assets` to another directory in your SvelteKit config, add that directory to [`staticDirs`](https://storybook.js.org/docs/configure/integration/images-and-assets.md#serving-static-files-via-storybook-configuration) so that `storybook build` includes it.
 
-The [available parameters](#parameters) are documented in the API section, below.
+### Mocking modules
 
-#### Mocking links
+SvelteKit's `$app/forms`, `$app/navigation` and `$app/state` modules need SvelteKit's router, which doesn't run in Storybook. So Storybook replaces them with mocks. Your components import these modules as usual, and your stories import the same modules to set up the mocks and to assert on them.
 
-The default link-handling behavior (e.g., when clicking an `<a href="..." />` element) is to log an action to the [Actions panel](https://storybook.js.org/docs/essentials/actions.md).
+Storybook 10 used `parameters.sveltekit_experimental` for these mocks. Storybook 11 removes it, and a story that still sets it fails with an error. Run `npx storybook automigrate sveltekit-mocking-before-each` to rewrite it into `beforeEach`, and see the [migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#sveltekit-sveltekit_experimental-parameters-removed) for the files that it can't migrate.
 
-You can override this by assigning an object to `parameters.sveltekit_experimental.hrefs`, where the keys are strings representing an href, and the values define your mock. For example:
+#### Built-in mocked modules
 
-See the [API reference](#hrefs) for more information.
+This framework mocks these SvelteKit modules:
+
+1. [`$app/forms`](#forms)
+2. [`$app/navigation`](#appnavigation)
+3. [`$app/state`](#appstate)
+
+It also provides two modules with mocks for things that SvelteKit does without a function call, such as following a link or sending a form to the server:
+
+1. [`@storybook/sveltekit/forms.mock`](#storybooksveltekitformsmock)
+2. [`@storybook/sveltekit/navigation.mock`](#storybooksveltekitnavigationmock)
+
+Every function in these modules is a [mock function](https://storybook.js.org/docs/writing-stories/mocking-data-and-modules/mocking-modules.md#using-automocked-modules-in-stories). Calls such as `goto()` show up in the [Actions panel](https://storybook.js.org/docs/essentials/actions.md), and you can assert on them in a [play function](https://storybook.js.org/docs/writing-stories/play-function.md). To change what they do, set them up in [`beforeEach`](https://storybook.js.org/docs/writing-tests/interaction-testing.md#run-code-before-the-component-gets-rendered), in a story, in the meta, or in `.storybook/preview`. Storybook resets every mock before each story.
+
+#### `$app/state`
+
+`page`, `navigating` and `updated` are reactive, and you can write to them. Set them in `beforeEach` to render a component in a given state. When you set them in a play function, the component re-renders:
+
+The default values are as follows:
+
+```ts
+// Default values of $app/state
+{
+  page: {
+    url: new URL(window.location.origin), // The origin of the Storybook preview
+    params: {},
+    route: { id: null },
+    status: -1,
+    error: null,
+    data: {},
+    form: null,
+    state: {},
+  },
+  navigating: {
+    from: null,
+    to: null,
+    type: null,
+    willUnload: null,
+    delta: null,
+    complete: null,
+  },
+  updated: {
+    current: false,
+    check: fn(() => Promise.resolve(updated.current)),
+  },
+}
+```
+
+SvelteKit types `updated.current` as read-only, so `updated.current = true` doesn't type-check in TypeScript. Use `Object.assign(updated, { current: true })` instead.
+
+#### `$app/navigation`
+
+Every function of `$app/navigation` is a mock function that does nothing by default. To give one an implementation, use `mocked()` from `storybook/test`:
+
+Storybook never navigates, so `beforeNavigate()`, `onNavigate()` and `snapshot()` never call their callbacks. `afterNavigate()` calls its callback once, when the component mounts. See [`afterNavigate`](#afternavigate).
+
+#### Links
+
+When you click a link in a story, SvelteKit would load another page. Instead, Storybook calls the [`link`](#link) mock function from `@storybook/sveltekit/navigation.mock`, with the `href` and the click event:
+
+Like SvelteKit, Storybook leaves some clicks to the browser:
+
+- Links that open another window, with `target="_blank"` or a window name
+- Links with a `download` attribute
+- Clicks with a modifier key, or with another mouse button than the main one
+- Clicks that a component already handled with `event.preventDefault()`
+
+Storybook intercepts all other links, including links to other sites and links with `data-sveltekit-reload`, `target="_top"` or `target="_parent"`, so the story stays in the preview. On a docs page, Storybook intercepts only the links inside each story, so the links of the docs page itself keep working.
+
+#### `afterNavigate`
+
+`afterNavigate()` calls its callback once, after the component mounts, like SvelteKit does on the first page load. By default, the callback receives a navigation from nowhere:
+
+```ts
+// Default navigation of afterNavigate
+{
+  type: 'enter',
+  from: null,
+  to: null,
+  shallow: false,
+  willUnload: false,
+  complete: Promise.resolve(),
+}
+```
+
+To render a component as if the user came from another page, call [`setAfterNavigate()`](#setafternavigate) in `beforeEach`. It merges the properties you pass into the default:
+
+#### Forms
+
+A form with [`use:enhance`](https://svelte.dev/docs/kit/form-actions#Progressive-enhancement-use:enhance) runs SvelteKit's submit flow in Storybook. Instead of sending the form to the server, it calls the [`formAction`](#formaction) mock function from `@storybook/sveltekit/forms.mock`. The result of `formAction` drives the rest of the flow, as the result of a server action would:
+
+| Result                                        | What happens                                                                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'success', status, data }` (default) | The form resets, `refreshAll()` is called, and `page.form` and `page.status` are set to `data` and `status`.           |
+| `{ type: 'failure', status, data }`           | `page.form` and `page.status` are set to `data` and `status`.                                                          |
+| `{ type: 'redirect', status, location }`      | `goto(location)` is called.                                                                                            |
+| `{ type: 'error', status, error }`            | `page.error` and `page.status` are set. A `formAction` that throws or rejects gives an error result with status `500`. |
+
+To test how a component handles a result, set it with `formAction.mockResolvedValue()` in `beforeEach`:
+
+The `submit` function you pass to `use:enhance` runs as it does in SvelteKit. It can call `cancel()`, and it can return a callback that receives the `result` and the `update()` function. `applyAction()` applies a result as the table above shows.
+
+Like SvelteKit, `use:enhance` handles only forms with `method="post"`. If a route component reads the `form` prop instead of `page.form`, set `form` in the story's [args](https://storybook.js.org/docs/writing-stories/args.md) to show a result.
+
+#### Docs pages
+
+On a docs page, stories render inline by default, all in one document. The SvelteKit mocks are one instance per document, like SvelteKit's own modules, so inline stories would share them. Each story would show the setup of the story that ran last. Rather than render the wrong state, Storybook shows a `SvelteKitMocksSharedOnDocsPageError` for the stories on that docs page.
+
+To fix it, render the stories of that file in iframes, where each story has its own mocks:
+
+This only matters for stories that set up the mocks, by setting `page`, `navigating` or `updated`, calling `setAfterNavigate()`, or configuring a mock function such as `goto` or `formAction` in `beforeEach`. Docs pages of other stories, and stories viewed on their own or run as tests, aren't affected.
+
+#### Mocking other modules
+
+To mock other modules, such as your `#lib/*` imports, use [automocking](https://storybook.js.org/docs/writing-stories/mocking-data-and-modules/mocking-modules.md#automocking) or one of the [alternative methods](https://storybook.js.org/docs/writing-stories/mocking-data-and-modules/mocking-modules.md#alternative-methods) documented in the mocking modules guide.
 
 ## Writing native Svelte stories
 
-Storybook provides a Svelte [addon](https://storybook.js.org/addons/@storybook/addon-svelte-csf) maintained by the community, enabling you to write stories for your Svelte components using the template syntax.
+The Svelte frameworks ship with built-in support for writing stories for your Svelte components using the template syntax, via Svelte CSF.
 
-The community actively maintains the Svelte CSF addon but still lacks some features currently available in the official Storybook Svelte framework support. For more information, see the [addon's documentation](https://github.com/storybookjs/addon-svelte-csf).
+## Component documentation
 
-### Setup
+Storybook 11 reads Svelte component props on the server by default, with [`svelte2tsx`](https://github.com/sveltejs/language-tools/tree/master/packages/svelte2tsx) and [`typescript`](https://storybook.js.org/docs/configure/integration/typescript.md) 5.9 or 6 (including in JavaScript projects, where it reads JSDoc comments). New projects need no docgen configuration.
 
-If you initialized your project with the Sveltekit framework, the addon has already been installed and configured for you. However, if you're [migrating](#automatic-migration) from a previous version, you'll need to take additional steps to enable this feature.
+The docgen engine generates [controls](https://storybook.js.org/docs/essentials/controls.md) and [documentation](https://storybook.js.org/docs/writing-docs/autodocs.md). When it runs on the server, docgen also improves [skill output](https://storybook.js.org/docs/ai/skills/component-docs.md).
 
-Run the following command to install the addon.
+The Storybook 10 builder-based docgen is still available, but it is deprecated. It will be removed in Storybook 12. To use it, set [`features.docgenServer: false`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) in your main config. See the [`docgen`](#docgen) option.
 
-The CLI's [`add`](https://storybook.js.org/docs/api/cli-options.md#add) command automates the addon's installation and setup. To install it manually, see our [documentation](https://storybook.js.org/docs/addons/install-addons.md#manual-installation) on how to install addons.
-
-Update your Storybook configuration file (i.e., `.storybook/main.js|ts`) to enable support for this format.
-
-### Configure
-
-By default, the Svelte [addon](https://storybook.js.org/addons/@storybook/addon-svelte-csf) addon offers zero-config support for Storybook's SvelteKit framework. However, you can extend your Storybook configuration file (i.e., `.storybook/main.js|ts`) and provide additional addon options. Listed below are the available options and examples of how to use them.
-
-| Options          | Description                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `legacyTemplate` | Enables support for the `Template` component for backward compatibility. <br/> `options: { legacyTemplate: true }` |
-
-Enabling the `legacyTemplate` option can introduce a performance overhead and should be used cautiously. For more information, refer to the [addon's documentation](https://github.com/storybookjs/addon-svelte-csf/blob/next/README.md#legacy-api).
-
-### Upgrade to Svelte CSF addon v5
-
-With the Svelte 5 release, Storybook's Svelte CSF addon has been updated to support the new features. This guide will help you migrate to the latest version of the addon. Below is an overview of the major changes in version 5.0 and the steps needed to upgrade your project.
-
-#### Simplified story API
-
-If you are using the `Meta` component or the `meta` named export to define the story's metadata (e.g., [parameters](https://storybook.js.org/docs/writing-stories/parameters.md)), you'll need to update your stories to use the new `defineMeta` function. This function returns an object with the required information, including a `Story` component that you must use to define your component stories.
-
-#### Story templates
-
-If you used the `Template` component to control how the component renders in the Storybook, this feature was replaced with built-in children support in the `Story` component, enabling you to compose components and define the UI structure directly in the story.
-
-If you need support for the `Template` component, the addon provides a feature flag for backward compatibility. For more information, see the [configuration options](#configure).
-
-#### Story slots to snippets
-
-With Svelte's slot deprecation and the introduction of reusable [`snippets`](https://svelte.dev/docs/svelte/v5-migration-guide#Snippets-instead-of-slots), the addon also introduced support for this feature allowing you to extend the `Story` component and provide a custom snippet to provide dynamic content to your stories. `Story` accepts a `template` snippet, allowing you to create dynamic stories without losing reactivity.
-
-```svelte title="MyComponent.stories.svelte"
-<script>
-  import { defineMeta } from '@storybook/addon-svelte-csf';
-
-  import MyComponent from './MyComponent.svelte';
-
-  const { Story } = defineMeta({
-    component: MyComponent,
-  });
-</script>
-
-  {#snippet template(args)}
-    Reactive component
-  {/snippet}
-
-```
-
-#### Tags support
-
-If you enabled automatic documentation generation with the `autodocs` story property, you must replace it with [`tags`](https://storybook.js.org/docs/writing-stories/tags.md). This property allows you to categorize and filter stories based on specific criteria and generate documentation based on the tags applied to the stories.
+Projects on TypeScript 7 get no docgen, because both server-side and builder-based docgen need TypeScript 5.9 or 6. See [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7) to install TypeScript 6 and 7 side by side.
 
 ## FAQ
 
@@ -164,127 +228,54 @@ If you enabled automatic documentation generation with the `autodocs` story prop
 
 First, install the framework:
 
-Then, update your `.storybook/main.js|ts` to change the framework property:
+Then, update your `.storybook/main.js|ts` to change the framework property and remove `@storybook/addon-svelte-csf` from `addons`:
+
+Next, if you used `@storybook/addon-svelte-csf`, import `defineMeta` from `@storybook/sveltekit` in your `.stories.svelte` files:
 
 Finally, these packages are now either obsolete or part of `@storybook/sveltekit`, so you no longer need to depend on them directly. You can remove them (`npm uninstall`, `yarn remove`, `pnpm remove`) from your project:
 
 - `@storybook/svelte-vite`
 - `storybook-builder-vite`
 - `@storybook/builder-vite`
+- `@storybook/addon-svelte-csf`, because Svelte CSF is [built in](#writing-native-svelte-stories)
 
 ## API
 
-### Parameters
+### Modules
 
-This framework contributes the following [parameters](https://storybook.js.org/docs/writing-stories/parameters.md) to Storybook, under the `sveltekit_experimental` namespace:
+The `@storybook/sveltekit` package exports two modules that enable you to [mock](#mocking-modules) what SvelteKit does without a function call.
 
-#### `forms`
+#### `@storybook/sveltekit/forms.mock`
 
-Type: `{ enhance: () => void }`
+Type: [`typeof import('$app/forms')`](https://svelte.dev/docs/kit/$app-forms) `& { formAction }`
 
-Provides mocks for the [`$app/forms`](https://svelte.dev/docs/kit/$app-forms) module.
+This module exports the mocked implementations of the `$app/forms` module's exports, and `formAction`. Storybook uses it in place of `$app/forms`, so `import { applyAction } from '$app/forms'` in a story gets the same mock function as the component.
 
-##### `forms.enhance`
+##### `formAction`
 
-Type: `() => void`
+Type: `Mock<(submission: { action: URL; formData: FormData; formElement: HTMLFormElement; submitter: HTMLElement | null }) => Promise<ActionResult>>`
 
-A callback that will be called when a form with [`use:enhance`](https://kit.svelte.dev/docs/form-actions#progressive-enhancement-use-enhance) is submitted.
+Default: resolves `{ type: 'success', status: 200 }`
 
-#### `hrefs`
+Called instead of the server when a form with `use:enhance` is submitted. The [`ActionResult`](https://svelte.dev/docs/kit/@sveltejs-kit#ActionResult) it resolves drives the rest of the submit flow. See [Forms](#forms) for an example.
 
-Type: `Record<[path: string], (to: string, event: MouseEvent) => void | { callback: (to: string, event: MouseEvent) => void, asRegex?: boolean }>`
+#### `@storybook/sveltekit/navigation.mock`
 
-If you have an `<a />` tag inside your code with the `href` attribute that matches one or more of the links defined (treated as regex based if the `asRegex` property is `true`) the corresponding `callback` will be called. If no matching `hrefs` are defined, an action will be logged to the [Actions panel](https://storybook.js.org/docs/essentials/actions.md). See [Mocking links](#mocking-links) for an example.
+Type: [`typeof import('$app/navigation')`](https://svelte.dev/docs/kit/$app-navigation) `& { link, setAfterNavigate }`
 
-#### `navigation`
+This module exports the mocked implementations of the `$app/navigation` module's exports, `link` and `setAfterNavigate`. Storybook uses it in place of `$app/navigation`, so `import { goto } from '$app/navigation'` in a story gets the same mock function as the component.
 
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-navigation)
+##### `link`
 
-Provides mocks for the [`$app/navigation`](https://svelte.dev/docs/kit/$app-navigation) module.
+Type: `Mock<(href: string, event: MouseEvent) => void>`
 
-##### `navigation.goto`
+Called instead of navigating when a link in a story is clicked. Logged in the Actions panel as `$app/navigation::link`. See [Links](#links) for an example and for the clicks that Storybook leaves to the browser.
 
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-navigation#goto)
+##### `setAfterNavigate`
 
-A callback that will be called whenever [`goto`](https://svelte.dev/docs/kit/$app-navigation#goto) is called. If no function is provided, an action will be logged to the [Actions panel](https://storybook.js.org/docs/essentials/actions.md).
+Type: `(navigation: Partial<AfterNavigate>) => void`
 
-##### `navigation.pushState`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-navigation#pushState)
-
-A callback that will be called whenever [`pushState`](https://svelte.dev/docs/kit/$app-navigation#pushState) is called. If no function is provided, an action will be logged to the [Actions panel](https://storybook.js.org/docs/essentials/actions.md).
-
-##### `navigation.replaceState`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-navigation#replaceState)
-
-A callback that will be called whenever [`replaceState`](https://svelte.dev/docs/kit/$app-navigation#replaceState) is called. If no function is provided, an action will be logged to the [Actions panel](https://storybook.js.org/docs/essentials/actions.md).
-
-##### `navigation.invalidate`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-navigation#invalidate)
-
-A callback that will be called whenever [`invalidate`](https://svelte.dev/docs/kit/$app-navigation#invalidate) is called. If no function is provided, an action will be logged to the [Actions panel](https://storybook.js.org/docs/essentials/actions.md).
-
-##### `navigation.invalidateAll`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-navigation#invalidateAll)
-
-A callback that will be called whenever [`invalidateAll`](https://svelte.dev/docs/kit/$app-navigation#invalidateAll) is called. If no function is provided, an action will be logged to the [Actions panel](https://storybook.js.org/docs/essentials/actions.md).
-
-##### `navigation.afterNavigate`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-navigation#afterNavigate)
-
-An object that will be passed to the [`afterNavigate`](https://svelte.dev/docs/kit/$app-navigation#afterNavigate) function, which will be invoked when the `onMount` event fires.
-
-#### `stores`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-stores)
-
-Provides mocks for the [`$app/stores`](https://svelte.dev/docs/kit/$app-stores) module.
-
-##### `stores.navigating`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-stores#navigating)
-
-A partial version of the [`navigating`](https://svelte.dev/docs/kit/$app-stores#navigating) store.
-
-##### `stores.page`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-stores#page)
-
-A partial version of the [`page`](https://svelte.dev/docs/kit/$app-stores#page) store.
-
-##### `stores.updated`
-
-Type: boolean
-
-A boolean representing the value of [`updated`](https://svelte.dev/docs/kit/$app-stores#updated) (you can also access `updated.check()` which will be a no-op).
-
-#### `state`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-state)
-
-Provides mocks for the [`$app/state`](https://svelte.dev/docs/kit/$app-state) module.
-
-##### `state.navigating`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-state#navigating)
-
-A partial version of the [`navigating`](https://svelte.dev/docs/kit/$app-state#navigating) store.
-
-##### `state.page`
-
-Type: See [SvelteKit docs](https://svelte.dev/docs/kit/$app-state#page)
-
-A partial version of the [`page`](https://svelte.dev/docs/kit/$app-state#page) store.
-
-##### `state.updated`
-
-Type: `{ current: boolean }`
-
-An object representing the current value of [`updated`](https://svelte.dev/docs/kit/$app-state#updated). You can also access `updated.check()`, which will be a no-op.
+Sets the [navigation](https://svelte.dev/docs/kit/@sveltejs-kit#AfterNavigate) that `afterNavigate()` callbacks receive when the component mounts. It merges `navigation` into the [default navigation](#afternavigate). Call it in `beforeEach`. Storybook resets it before each story.
 
 ### Options
 
@@ -304,8 +295,12 @@ Type: `boolean`
 
 Default: `true`
 
-Enables or disables automatic documentation generation for component properties. When disabled, Storybook will skip the docgen processing step during build, which can improve build performance.
+Turns builder docgen on or off. Builder docgen reads your components in the Vite build, and Storybook only uses it when [`docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) is off. Like the server, it needs a usable `typescript` package. `docgenServer` is on by default, so this option has no effect unless you turn the server off. See [Component documentation](#component-documentation).
 
-#### When to disable docgen
+Builder docgen is deprecated and will be removed in Storybook 12. Storybook warns when it runs, because your `.storybook/main.ts` sets `docgenServer: false`. Remove that setting to use server-side docgen.
 
-Disabling docgen can improve build performance for large projects, but [argTypes won't be inferred automatically](https://storybook.js.org/docs/api/arg-types.md#automatic-argtype-inference), which will prevent features like [Controls](https://storybook.js.org/docs/essentials/controls.md) and [docs](https://storybook.js.org/docs/writing-docs/autodocs.md) from working as expected. To use those features, you will need to [define `argTypes` manually](https://storybook.js.org/docs/api/arg-types.md#manually-specifying-argtypes).
+To turn docgen off completely, turn off both `docgenServer` and builder docgen:
+
+##### When to turn docgen off completely
+
+Turning docgen off can improve build performance for large projects, but [argTypes won't be inferred automatically](https://storybook.js.org/docs/api/arg-types.md#automatic-argtype-inference), which will prevent features like [Controls](https://storybook.js.org/docs/essentials/controls.md) and [docs](https://storybook.js.org/docs/writing-docs/autodocs.md) from working as expected. To use those features, you will need to [define `argTypes` manually](https://storybook.js.org/docs/api/arg-types.md#manually-specifying-argtypes).

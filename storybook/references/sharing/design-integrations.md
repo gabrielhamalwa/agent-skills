@@ -60,7 +60,7 @@ npx storybook@latest add @storybook/addon-designs
 ```
 
 ```shell
-pnpm dlx storybook@latest add @storybook/addon-designs
+pnpm --allow-build=esbuild dlx storybook@latest add @storybook/addon-designs
 ```
 
 ```shell
@@ -80,7 +80,26 @@ In Figma, open the file you want to embed in Storybook. You can embed files, pro
 In Storybook, add a new [parameter](https://storybook.js.org/docs/writing-stories/parameters.md) named `design` to your story and paste the Figma URL. For example:
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+// More on default export: https://storybook.js.org/docs/writing-stories/#default-export
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const Example = meta.story({
+  parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/file/Sample-File',
+    },
+  },
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 // More on default export: https://storybook.js.org/docs/writing-stories/#default-export
@@ -99,24 +118,6 @@ export const Example: Story = {
     },
   },
 };
-```
-
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-// More on default export: https://storybook.js.org/docs/writing-stories/#default-export
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const Example = meta.story({
-  parameters: {
-    design: {
-      type: 'figma',
-      url: 'https://www.figma.com/file/Sample-File',
-    },
-  },
-});
 ```
 
 #### View designs in Storybook

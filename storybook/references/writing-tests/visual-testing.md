@@ -13,7 +13,7 @@ npx storybook@latest add @chromatic-com/storybook
 ```
 
 ```shell
-pnpm dlx storybook@latest add @chromatic-com/storybook
+pnpm --allow-build=esbuild dlx storybook@latest add @chromatic-com/storybook
 ```
 
 ```shell
@@ -132,4 +132,3 @@ Visual tests compare the rendered pixels of every story against known baselines.
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution

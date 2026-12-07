@@ -15,7 +15,32 @@ The indexers API is an advanced feature that allows you to customize Storybook's
 They are defined as a function that returns the full list of indexers, including the existing ones. This allows you to add your own indexer to the list, or to replace an existing one:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: [
+    '../src/**/*.mdx',
+    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    // 👇 Make sure files to index are included in `stories`
+    '../src/**/*.custom-stories.@(js|jsx|ts|tsx)',
+  ],
+  experimental_indexers: async (existingIndexers) => {
+    const customIndexer = {
+      test: /\.custom-stories\.[tj]sx?$/,
+      createIndex: async (fileName) => {
+        // See API and examples below...
+      },
+    };
+    return [...existingIndexers, customIndexer];
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -38,30 +63,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: [
-    '../src/**/*.mdx',
-    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
-    // 👇 Make sure files to index are included in `stories`
-    '../src/**/*.custom-stories.@(js|jsx|ts|tsx)',
-  ],
-  experimental_indexers: async (existingIndexers) => {
-    const customIndexer = {
-      test: /\.custom-stories\.[tj]sx?$/,
-      createIndex: async (fileName) => {
-        // See API and examples below...
-      },
-    };
-    return [...existingIndexers, customIndexer];
-  },
-});
 ```
 
 Unless your indexer is doing something relatively trivial (e.g. [indexing stories with a different naming convention](https://storybook.js.org/docs/configure/user-interface/sidebar-and-urls.md#story-indexers)), in addition to indexing the file, you will likely need to [transpile it to CSF](#transpiling-to-csf) so that Storybook can read them in the browser.
@@ -133,6 +134,7 @@ Type:
   subtype?: 'story' | 'test';
   rawComponentPath?: string;
   metaId?: string;
+  metaTags?: string[];
   name?: string;
   tags?: string[];
   title?: string;
@@ -156,7 +158,7 @@ Type: `string`
 
 Default: The original [`fileName`](#filename) passed to the `createIndex` function
 
-The file to import from, e.g. the [CSF](https://storybook.js.org/docs/api/csf.md) file.
+The file to import from, e.g. the [CSF](https://storybook.js.org/docs/writing-stories/csf.md) file.
 
 It is likely that the [`fileName`](#filename) being indexed is not CSF, in which you will need to [transpile it to CSF](#transpiling-to-csf) so that Storybook can read it in the browser.
 
@@ -194,7 +196,21 @@ Default: Auto-generated from [`title`](#title)
 
 Define the custom id for meta of the entry.
 
-If specified, the export default (meta) in the CSF file _must_ have a corresponding `id` property, to be correctly matched.
+If specified, the meta (or default export) in the CSF file _must_ have a corresponding `id` property, to be correctly matched.
+
+##### `metaTags`
+
+Type: `string[]`
+
+Default: The [`tags`](#tags) of the first entry of the file
+
+The tags of the meta (or default export) alone, before any story adds or removes tags.
+
+`metaTags` is optional only for backward compatibility with existing indexers. We strongly recommend that you set it. A future major version of Storybook will require it.
+
+The docs entries of the file (the [autodocs](https://storybook.js.org/docs/writing-docs/autodocs.md) page and [MDX](https://storybook.js.org/docs/writing-docs/mdx.md) pages attached to it) take their tags from here. Set it to the same value on every entry of a file, so that these pages don't depend on the tags or the order of the stories.
+
+If your indexer changes the `tags` of the inputs it gets from `loadCsf`, change `metaTags` the same way when the change applies to the whole file. Otherwise the docs entries don't get the change.
 
 ##### `name`
 
@@ -210,6 +226,8 @@ Type: `string[]`
 
 Tags for filtering entries in Storybook and its tools.
 
+For a story entry, these are the tags of the meta, followed by the tags of the story. Storybook adds the project tags itself. Put the meta tags first, so that a story can remove a meta tag with `!`.
+
 ##### `title`
 
 Type: `string`
@@ -221,7 +239,39 @@ Determines the location of the entry in the sidebar.
 Most of the time, you should **not** specify a title, so that your indexer will use the default naming behavior. When specifying a title, you **must** use the [`makeTitle`](#maketitle) function provided in [`IndexerOptions`](#indexeroptions) to also use this behavior. For example, here's an indexer that merely appends a "Custom" prefix to the title derived from the file name:
 
 ```ts
+// .storybook/main.ts — CSF 4
+
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+const combosIndexer: Indexer = {
+  test: /\.stories\.[tj]sx?$/,
+  createIndex: async (fileName, { makeTitle }) => {
+    // 👇 Grab title from fileName
+    const title = fileName.match(/\/(.*)\.stories/)[1];
+
+    // Read file and generate entries ...
+    const entries = [];
+
+    return entries.map((entry) => ({
+      type: 'story',
+      // 👇 Use makeTitle to format the title
+      title: `${makeTitle(title)} Custom`,
+      importPath: fileName,
+      exportName: entry.name,
+    }));
+  },
+};
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|ts|tsx)'],
+  experimental_indexers: async (existingIndexers) => [...existingIndexers, combosIndexer],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const combosIndexer: Indexer = {
@@ -252,37 +302,6 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-const combosIndexer: Indexer = {
-  test: /\.stories\.[tj]sx?$/,
-  createIndex: async (fileName, { makeTitle }) => {
-    // 👇 Grab title from fileName
-    const title = fileName.match(/\/(.*)\.stories/)[1];
-
-    // Read file and generate entries ...
-    const entries = [];
-
-    return entries.map((entry) => ({
-      type: 'story',
-      // 👇 Use makeTitle to format the title
-      title: `${makeTitle(title)} Custom`,
-      importPath: fileName,
-      exportName: entry.name,
-    }));
-  },
-};
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|ts|tsx)'],
-  experimental_indexers: async (existingIndexers) => [...existingIndexers, combosIndexer],
-});
-```
-
 ##### `__id`
 
 Type: `string`
@@ -297,7 +316,7 @@ Only use this if you need to override the auto-generated id.
 
 ## Transpiling to CSF
 
-The value of [`importPath`](#importpath) in an [`IndexInput`](#indexinput) must resolve to a [CSF](https://storybook.js.org/docs/api/csf.md) file. Most custom indexers, however, are only necessary because the input is _not_ CSF. Therefore, you will likely need to transpile the input to CSF, so that Storybook can read it in the browser and render your stories.
+The value of [`importPath`](#importpath) in an [`IndexInput`](#indexinput) must resolve to a [CSF](https://storybook.js.org/docs/writing-stories/csf.md) file. Most custom indexers, however, are only necessary because the input is _not_ CSF. Therefore, you will likely need to transpile the input to CSF, so that Storybook can read it in the browser and render your stories.
 
 Transpiling the custom source format to CSF is beyond the scope of this documentation. This transpilation is often done at the builder level ([Vite](https://storybook.js.org/docs/builders/vite.md) and/or [Webpack](https://storybook.js.org/docs/builders/webpack.md)), and we recommend using [unplugin](https://github.com/unjs/unplugin) to create plugins for multiple builders.
 
@@ -348,15 +367,15 @@ That resulting CSF file would then be indexed by Storybook. It would look someth
 ```js
 // virtual:Button.variants.js|ts
 
-export default {
+const meta = preview.meta({
   component: Button,
-};
+});
 
-export const Primary = {
+export const Primary = meta.story({
   args: {
     primary: true,
   },
-};
+});
 ```
 
 ## Examples
@@ -369,7 +388,40 @@ Some example usages of custom indexers include:
 This indexer generates stories for components based on JSON fixture data. It looks for `*.stories.json` files in the project, adds them to the index and separately converts their content to CSF.
 
 ```ts
+// .storybook/main.ts — CSF 4
+
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+const jsonStoriesIndexer: Indexer = {
+  test: /stories\.json$/,
+  createIndex: async (fileName) => {
+    const content = JSON.parse(fs.readFileSync(fileName));
+
+    const stories = generateStoryIndexesFromJson(content);
+
+    return stories.map((story) => ({
+      type: 'story',
+      importPath: `virtual:jsonstories--${fileName}--${story.componentName}`,
+      exportName: story.name,
+    }));
+  },
+};
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: [
+    '../src/**/*.mdx',
+    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    // 👇 Make sure files to index are included in `stories`
+    '../src/**/*.stories.json',
+  ],
+  experimental_indexers: async (existingIndexers) => [...existingIndexers, jsonStoriesIndexer],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
@@ -400,38 +452,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-const jsonStoriesIndexer: Indexer = {
-  test: /stories\.json$/,
-  createIndex: async (fileName) => {
-    const content = JSON.parse(fs.readFileSync(fileName));
-
-    const stories = generateStoryIndexesFromJson(content);
-
-    return stories.map((story) => ({
-      type: 'story',
-      importPath: `virtual:jsonstories--${fileName}--${story.componentName}`,
-      exportName: story.name,
-    }));
-  },
-};
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: [
-    '../src/**/*.mdx',
-    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
-    // 👇 Make sure files to index are included in `stories`
-    '../src/**/*.stories.json',
-  ],
-  experimental_indexers: async (existingIndexers) => [...existingIndexers, jsonStoriesIndexer],
-});
 ```
 
 An example input JSON file could look like this:
@@ -486,11 +506,13 @@ function JsonStoriesPlugin(): PluginOption {
       const { componentPath, stories } = getComponentStoriesFromJson(content, componentName);
 
       return `
+        import preview from '../.storybook/preview';
+
         import ${componentName} from '${componentPath}';
 
-        export default { component: ${componentName} };
+        const meta = preview.meta({ component: ${componentName} });
 
-        ${stories.map((story) => `export const ${story.name} = ${story.config};\n`)}
+        ${stories.map((story) => `export const ${story.name} = meta.story(${story.config});\n`)}
       `;
     },
   };
@@ -509,7 +531,7 @@ You can use a custom indexer and builder plugin to create your API to define sto
 <details>
 <summary>Defining stories in non-JavaScript language</summary>
 
-Custom indexers can be used for an advanced purpose: defining stories in any language, including template languages, and converting the files to CSF. To see examples of this in action, you can refer to [`@storybook/addon-svelte-csf`](https://github.com/storybookjs/addon-svelte-csf) for Svelte template syntax and [`storybook-vue-addon`](https://github.com/tobiasdiez/storybook-vue-addon) for Vue template syntax.
+Custom indexers can be used for an advanced purpose: defining stories in any language, including template languages, and converting the files to CSF. To see examples of this in action, you can refer to the [Svelte CSF indexer](https://github.com/storybookjs/storybook/tree/next/code/renderers/svelte/src/svelte-csf/indexer), built into the Svelte frameworks, for Svelte template syntax and [`storybook-vue-addon`](https://github.com/tobiasdiez/storybook-vue-addon) for Vue template syntax.
 
 </details>
 

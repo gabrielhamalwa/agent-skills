@@ -115,7 +115,25 @@ In most other frameworks, the renderable object is actually a plain JavaScript o
 Consider the following hypothetical example:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+
+export const Sample = meta.story({
+  render: () => ({
+    template: '<button :label=label />',
+    data: {
+      label: 'hello button',
+    },
+  }),
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -133,23 +151,6 @@ export const Sample: Story = {
     },
   }),
 };
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
-
-export const Sample = meta.story({
-  render: () => ({
-    template: '<button :label=label />',
-    data: {
-      label: 'hello button',
-    },
-  }),
-});
 ```
 
 The design of this “renderable object” is framework-specific and should ideally match the idioms of that framework.
@@ -185,10 +186,7 @@ The globals file typically sets up a single global variable that client-side cod
 
 ```ts
 // vue/src/client/preview/globals.ts
-
-const { window: globalWindow } = global;
-
-globalWindow.STORYBOOK_ENV = 'vue';
+globalThis.STORYBOOK_ENV = 'vue';
 ```
 
 The `start` function abstracts all of Storybook’s framework-independent client-side (browser) code, and it takes the render function we defined above. For examples of render functions, see [React](https://github.com/storybookjs/storybook/blob/next/code/renderers/react/src/render.tsx), [Vue](https://github.com/storybookjs/storybook/blob/next/code/renderers/vue3/src/render.ts), [Angular](https://github.com/storybookjs/storybook/blob/next/code/frameworks/angular/src/client/render.ts), and [Web Components](https://github.com/storybookjs/storybook/blob/next/code/renderers/web-components/src/render.ts) in the Storybook monorepo.

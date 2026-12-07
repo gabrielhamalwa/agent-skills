@@ -16,22 +16,29 @@ In case you postinstall ngcc, you can disable it:
 
 Please report any issues related to Ivy in our [GitHub Issue Tracker](https://github.com/storybookjs/storybook/labels/app%3A%20angular) as the support for View Engine will be dropped in a future release of Angular.
 
-## How can I run coverage tests with Create React App and leave out stories?
-
-Create React App does not allow providing options to Jest in your `package.json`, however you can run `jest` with commandline arguments:
-
-```sh
-npm test -- --coverage --collectCoverageFrom='["src/**/*.{js,jsx}","!src/**/stories/*"]'
-```
-
-If you're using [`Yarn`](https://yarnpkg.com/) as a package manager, you'll need to adjust the command accordingly.
-
 ## How do I setup Storybook to share Webpack configuration with Next.js?
 
 Storybook's [Next.js framework](https://storybook.js.org/docs/get-started/frameworks/nextjs.md) will read from your `next.config.js` file by default. If your configuration file is named or located differently, you can specify the path in your Storybook main configuration file:
 
 ```ts
+// .storybook/main.ts — CSF 4
+
+// Replace your-framework with nextjs or nextjs-vite
+
+export default defineMain({
+  // ...
+  framework: {
+    name: '@storybook/your-framework',
+    options: {
+      nextConfigPath: path.resolve(process.cwd(), 'next.config.js'),
+    },
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with nextjs or nextjs-vite
 
@@ -48,25 +55,9 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-
-// Replace your-framework with nextjs or nextjs-vite
-
-export default defineMain({
-  // ...
-  framework: {
-    name: '@storybook/your-framework',
-    options: {
-      nextConfigPath: path.resolve(process.cwd(), 'next.config.js'),
-    },
-  },
-});
-```
-
 ## How do I fix module resolution in special environments?
 
-In case you are using [Yarn Plug-n-Play](https://yarnpkg.com/features/pnp) or your project is set up within a mono repository environment, you might run into issues with module resolution similar to this when running Storybook:
+If your project is set up within a monorepo, or uses a package manager with a non-standard `node_modules` layout (such as pnpm), you might run into issues with module resolution similar to this when running Storybook:
 
 ```shell
 WARN   Failed to load preset: "@storybook/react-webpack5/preset"
@@ -76,7 +67,30 @@ Required package: @storybook/react-webpack5 (via "@storybook/react-webpack5/pres
 To fix this, you can wrap the package name inside your Storybook configuration file (i.e., `.storybook/main.js|ts`) as follows:
 
 ```ts
+// .storybook/main.ts — CSF 4
+
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+const getAbsolutePath = (packageName: string) =>
+  dirname(fileURLToPath(import.meta.resolve(join(packageName, 'package.json'))));
+
+export default defineMain({
+  framework: {
+    // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+    name: getAbsolutePath('@storybook/your-framework'),
+    options: {},
+  },
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: [
+    //👇 Use getAbsolutePath when referencing Storybook's addons and frameworks
+    getAbsolutePath('@storybook/addon-docs'),
+  ],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const getAbsolutePath = (packageName: string) =>
@@ -96,28 +110,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-const getAbsolutePath = (packageName: string) =>
-  dirname(fileURLToPath(import.meta.resolve(join(packageName, 'package.json'))));
-
-export default defineMain({
-  framework: {
-    // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-    name: getAbsolutePath('@storybook/your-framework'),
-    options: {},
-  },
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: [
-    //👇 Use getAbsolutePath when referencing Storybook's addons and frameworks
-    getAbsolutePath('@storybook/addon-docs'),
-  ],
-});
 ```
 
 ## Extensionless imports in Storybook main config
@@ -151,54 +143,17 @@ You will also need to configure TypeScript so these imports type-check without e
 
 It is advisable to add a `.storybook/tsconfig.json` file so that you apply changes only to Storybook config files, and not your entire project.
 
-## How do I setup the new React Context Root API with Storybook?
-
-If your installed React Version equals or is higher than 18.0.0, the new React Root API is automatically used and the newest React [concurrent features](https://reactjs.org/docs/concurrent-mode-intro.html) can be used.
-
-You can opt-out from the new React Root API by setting the following property in your `.storybook/main.js|ts` file:
-
-```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using (e.g., nextjs, react-webpack5)
-
-const config: StorybookConfig = {
-  framework: {
-    name: '@storybook/your-framework',
-    options: {
-      legacyRootApi: true,
-    },
-  },
-};
-
-export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., nextjs, react-webpack5)
-
-const config = defineMain({
-  framework: {
-    name: '@storybook/your-framework',
-    options: {
-      legacyRootApi: true,
-    },
-  },
-});
-
-export default config;
-```
-
 ## Why is there no addons channel?
 
 A common error is that an addon tries to access the "channel", but the channel is not set. It can happen in a few different cases:
 
-1. You're trying to access addon channel (e.g., by calling `setOptions`) in a non-browser environment like Jest. You may need to add a channel mock:
+1. You're trying to access addon channel (e.g., by calling `setOptions`) in a non-browser environment like Jest. You may need to add a transport-less channel:
 
    ```js
-   import { addons, mockChannel } from 'storybook/preview-api';
+   import { addons } from 'storybook/preview-api';
+   import { Channel } from 'storybook/internal/channels';
 
-   addons.setChannel(mockChannel());
+   addons.setChannel(new Channel({}));
    ```
 
 2. In React Native, it's a special case documented in [#1192](https://github.com/storybookjs/storybook/issues/1192)
@@ -228,25 +183,7 @@ Some description here
 And then refer to it in your Storybook config file:
 
 ```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g., nextjs-vite, vue3-vite, angular, sveltekit, etc.
-
-const preview: Preview = {
-  // ...
-  // define at least one local story/page here
-  stories: ['../Introduction.mdx'],
-  // define composed Storybooks here
-  refs: {
-    firstProject: { title: 'First', url: 'some-url' },
-    secondProject: { title: 'Second', url: 'other-url' },
-  },
-};
-
-export default preview;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
+// .storybook/main.ts — CSF 4
 // Replace your-framework with the framework you are using, e.g., nextjs, nextjs-vite, react-vite, etc.
 
 const config = defineMain({
@@ -261,6 +198,25 @@ const config = defineMain({
 });
 
 export default config;
+```
+
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g., nextjs-vite, vue3-vite, angular, sveltekit, etc.
+
+const preview: Preview = {
+  // ...
+  // define at least one local story/page here
+  stories: ['../Introduction.mdx'],
+  // define composed Storybooks here
+  refs: {
+    firstProject: { title: 'First', url: 'some-url' },
+    secondProject: { title: 'Second', url: 'other-url' },
+  },
+};
+
+export default preview;
 ```
 
 ## Which community addons are compatible with the latest version of Storybook?
@@ -350,7 +306,7 @@ We're only covering versions 5.3 and 5.0 as they were important milestones for S
 |               | @storybook/addon-docs/blocks/Typeset            | [See current documentation](https://storybook.js.org/docs/api/doc-blocks/doc-block-typeset.md)                       | Non existing feature or undocumented                                                                                                                                                                                                                                 | Non existing feature or undocumented                                                                                                                     |
 |               | @storybook/addon-docs/blocks/Unstyled           | [See current documentation](https://storybook.js.org/docs/api/doc-blocks/doc-block-unstyled.md)                      | Non existing feature or undocumented                                                                                                                                                                                                                                 | Non existing feature or undocumented                                                                                                                     |
 |               | @storybook/addon-docs/blocks/useOf              | [See current documentation](https://storybook.js.org/docs/api/doc-blocks/doc-block-useof.md)                         | Non existing feature or undocumented                                                                                                                                                                                                                                 | Non existing feature or undocumented                                                                                                                     |
-|               | Stories/Component Story Format (see note below) | [See current documentation](https://storybook.js.org/docs/api/csf.md)                                          | [See versioned documentation](https://github.com/storybookjs/storybook/tree/release/5.3/docs/src/pages/formats/component-story-format)                                                                                                                               | Non existing feature or undocumented                                                                                                                     |
+|               | Stories/Component Story Format (see note below) | [See current documentation](https://storybook.js.org/docs/writing-stories/csf.md)                              | [See versioned documentation](https://github.com/storybookjs/storybook/tree/release/5.3/docs/src/pages/formats/component-story-format)                                                                                                                               | Non existing feature or undocumented                                                                                                                     |
 |               | ArgTypes                                        | [See current documentation](https://storybook.js.org/docs/api/arg-types.md)                                          | Non existing feature or undocumented                                                                                                                                                                                                                                 | Non existing feature or undocumented                                                                                                                     |
 |               | `main.js` configuration/Overview                | [See current documentation](https://storybook.js.org/docs/api/main-config/main-config.md)                            | Non existing feature or undocumented                                                                                                                                                                                                                                 | Non existing feature or undocumented                                                                                                                     |
 |               | `main.js` configuration/framework               | [See current documentation](https://storybook.js.org/docs/api/main-config/main-config-framework.md)                  | Non existing feature or undocumented                                                                                                                                                                                                                                 | Non existing feature or undocumented                                                                                                                     |
@@ -378,7 +334,7 @@ We're only covering versions 5.3 and 5.0 as they were important milestones for S
 |               | Frameworks                                      | [See current documentation](https://storybook.js.org/docs/api/new-frameworks.md)                                     | Non existing feature or undocumented                                                                                                                                                                                                                                 | Non existing feature or undocumented                                                                                                                     |
 |               | CLI options                                     | [See current documentation](https://storybook.js.org/docs/api/cli-options.md)                                        | [See versioned documentation](https://github.com/storybookjs/storybook/tree/release/5.3/docs/src/pages/configurations/cli-options)                                                                                                                                   | [See versioned documentation](https://github.com/storybookjs/storybook/tree/release/5.0/docs/src/pages/configurations/cli-options)                       |
 
-If you have stories written with the older `storiesOf` format, it was removed in Storybook 8.0 and is no longer maintained. We recommend that you migrate your stories to CSF. See the [migration guide](https://storybook.js.org/docs/releases/migration-guide.md#major-breaking-changes) for more information. However, if you need, you can still access the old `storiesOf` [documentation](https://github.com/storybookjs/storybook/blob/release/5.3/docs/src/pages/formats/storiesof-api/index.md) for reference.
+If you have stories written with the older `storiesOf` format, it was removed in Storybook 8.0 and is no longer maintained. We recommend that you migrate your stories to CSF. See the [migration notes](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#removal-of-storiesof-api) for more information. However, if you need, you can still access the old `storiesOf` [documentation](https://github.com/storybookjs/storybook/blob/release/5.3/docs/src/pages/formats/storiesof-api/index.md) for reference.
 
 ## What icons are available for my toolbar or my addon?
 
@@ -405,7 +361,7 @@ npx storybook@^7 init
 ```
 
 ```shell
-pnpm dlx storybook@^7 init
+pnpm --allow-build=esbuild dlx storybook@^7 init
 ```
 
 ```shell
@@ -499,10 +455,6 @@ Storybook allows you to use most characters while naming your stories. Still, sp
 ## Why is Storybook's source loader returning undefined with curried functions?
 
 This is a known issue with Storybook. If you're interested in getting it fixed, open an issue with a [working reproduction](https://storybook.js.org/docs/contribute/how-to-reproduce.md) so that it can be triaged and fixed in future releases.
-
-## Why isn't Storybook's test runner working?
-
-There's an issue with Storybook's test runner and the latest version of Jest (i.e., version 28), which prevents it from running effectively. As a workaround, you can downgrade Jest to the previous stable version (i.e., version 27), and you'll be able to run it. See the following [issue](https://github.com/storybookjs/test-runner/issues/99) for more information.
 
 ## How does Storybook handle environment variables?
 

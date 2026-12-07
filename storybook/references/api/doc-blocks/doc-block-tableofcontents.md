@@ -11,7 +11,22 @@ For a step-by-step guide on enabling and customizing the table of contents, see 
 Enable the table of contents globally in your Storybook preview configuration:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [addonDocs()],
+  parameters: {
+    docs: {
+      toc: true, // 👈 Enables the table of contents
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -25,24 +40,27 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+You can also enable or disable it for specific components in their stories file:
 
-export default definePreview({
-  addons: [addonDocs()],
+```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+  tags: ['autodocs'],
   parameters: {
     docs: {
-      toc: true, // 👈 Enables the table of contents
+      toc: {
+        disable: true, // 👈 Disables the table of contents
+      },
     },
   },
 });
 ```
 
-You can also enable or disable it for specific components in their stories file:
-
 ```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -58,22 +76,6 @@ const meta = {
 } satisfies Meta<typeof MyComponent>;
 
 export default meta;
-```
-
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-  tags: ['autodocs'],
-  parameters: {
-    docs: {
-      toc: {
-        disable: true, // 👈 Disables the table of contents
-      },
-    },
-  },
-});
 ```
 
 ## `toc` parameter options
@@ -127,7 +129,31 @@ Type: `object`
 Provides additional configuration options passed directly to the underlying [`Tocbot`](https://tscanlin.github.io/tocbot/) library. These options are not guaranteed to remain available in future versions of Storybook.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [addonDocs()],
+  parameters: {
+    docs: {
+      toc: {
+        contentsSelector: '.sbdocs-content',
+        headingSelector: 'h1, h2, h3',
+        ignoreSelector: '#primary',
+        title: 'Table of Contents',
+        disable: false,
+        unsafeTocbotOptions: {
+          orderedList: false,
+        },
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -148,27 +174,4 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  addons: [addonDocs()],
-  parameters: {
-    docs: {
-      toc: {
-        contentsSelector: '.sbdocs-content',
-        headingSelector: 'h1, h2, h3',
-        ignoreSelector: '#primary',
-        title: 'Table of Contents',
-        disable: false,
-        unsafeTocbotOptions: {
-          orderedList: false,
-        },
-      },
-    },
-  },
-});
 ```

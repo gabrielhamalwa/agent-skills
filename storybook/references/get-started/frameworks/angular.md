@@ -2,7 +2,7 @@
 
 Storybook for Angular is a [framework](https://storybook.js.org/docs/contribute/framework.md) that makes it easy to develop and test UI components in isolation for [Angular](https://angular.io/) applications. It uses Angular builders and integrates with [Compodoc](https://compodoc.app/) to provide automatic documentation generation.
 
-If you are on **Angular ≥ 21** and want faster builds and the [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md), consider using [`@storybook/angular-vite`](https://storybook.js.org/docs/get-started/frameworks/angular-vite.md) instead. It is a Vite-based framework with the same authoring surface and full Vitest integration support.
+If you are on **Angular ≥ 21**, want faster builds, better AI support and the [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md), consider using [`@storybook/angular-vite`](https://storybook.js.org/docs/get-started/frameworks/angular-vite.md) instead. It is a Vite-based framework with the same authoring surface and full Vitest integration support.
 
 ## Install
 
@@ -13,11 +13,11 @@ npm create storybook@latest
 ```
 
 ```shell
-pnpm create storybook@latest
+pnpm --allow-build=esbuild create storybook@latest
 ```
 
 ```shell
-yarn create storybook
+yarn create storybook@latest
 ```
 
 You can then get started [writing stories](https://storybook.js.org/docs/get-started/whats-a-story.md), [running tests](https://storybook.js.org/docs/writing-tests.md) and [documenting your components](https://storybook.js.org/docs/writing-docs.md). For more control over the installation process, refer to the [installation guide](https://storybook.js.org/docs/get-started/install.md).
@@ -47,6 +47,8 @@ To make the most out of Storybook in your Angular project, you can set up Compod
 ### Compodoc
 
 You can include JSDoc comments above components, directives, and other parts of your Angular code to include documentation for those elements. Compodoc uses these comments to [generate documentation](https://storybook.js.org/docs/writing-docs/autodocs.md) for your application. In Storybook, it is useful to add explanatory comments above `@Inputs` and `@Outputs`, since these are the main elements that Storybook displays in its user interface. The `@Inputs` and `@Outputs` are elements you can interact with in Storybook, such as [controls](https://storybook.js.org/docs/essentials/controls.md).
+
+Compodoc is the only docgen engine supported by the Angular Webpack framework. The server-side engine, `angular-component-meta`, provides better output for AI agents, but it requires [`@storybook/angular-vite`](https://storybook.js.org/docs/get-started/frameworks/angular-vite.md#component-documentation).
 
 #### Automatic setup
 
@@ -103,13 +105,15 @@ Go to your `.storybook/preview.ts` and add the following:
 
 If your component relies on application-wide providers, like the ones defined by [`BrowserAnimationsModule`](https://angular.dev/api/platform-browser/animations/BrowserAnimationsModule) or any other modules that use the forRoot pattern to provide a [`ModuleWithProviders`](https://angular.dev/api/core/ModuleWithProviders), you can apply the `applicationConfig` [decorator](https://storybook.js.org/docs/writing-stories/decorators.md) to all stories for that component. This will provide them with the [bootstrapApplication function](https://angular.dev/api/platform-browser/bootstrapApplication), used to bootstrap the component in Storybook.
 
+Use `applicationConfig` for providers that belong to the application bootstrap environment, such as providers passed to Angular's `bootstrapApplication`. Use `moduleMetadata` for declarations, imports, and providers needed by the story's Angular template. The decorators configure different scopes and can be used together when a story needs both.
+
 ### Angular dependencies
 
 If your component has dependencies on other Angular directives and modules, these can be supplied using the `moduleMetadata` [decorator](https://storybook.js.org/docs/writing-stories/decorators.md) either for all stories of a component or for individual stories.
 
 ```ts title="YourComponent.stories.ts"
 
-const meta: Meta<YourComponent> = {
+const meta = preview.meta({
   component: YourComponent,
   decorators: [
     // Apply metadata to all stories
@@ -122,13 +126,11 @@ const meta: Meta<YourComponent> = {
       providers: [...],
     }),
   ],
-};
-export default meta;
-type Story = StoryObj<YourComponent>;
+});
 
-export const Base: Story = {};
+export const Base = meta.story();
 
-export const WithCustomProvider: Story = {
+export const WithCustomProvider = meta.story({
   decorators: [
     // Apply metadata to a specific story
     moduleMetadata({
@@ -137,7 +139,7 @@ export const WithCustomProvider: Story = {
       providers: [...],
     }),
   ],
-};
+});
 ```
 
 ## FAQ
@@ -248,7 +250,7 @@ These are common options you may need for the Angular builder:
 | `"sslKey"`                   | Provides an SSL key to serve Storybook. <br /> `"sslKey": "your-ssl-key"`                                                                                                                   |
 | `"smokeTest"`                | Exit Storybook after successful start. <br /> `"smokeTest": true`                                                                                                                           |
 | `"ci"`                       | Starts Storybook in CI mode (skips interactive prompts and will not open browser window). <br /> `"ci": true`                                                                               |
-| `"open"`                     | Whether to open Storybook automatically in the browser. <br /> `"open": true`                                                                                                               |
+| `"open"`                     | Whether to open Storybook automatically in the browser. Defaults to `false`. <br /> `"open": true`                                                                                          |
 | `"quiet"`                    | Filters Storybook verbose build output. <br /> `"quiet": true`                                                                                                                              |
 | `"enableProdMode"`           | Disable Angular's development mode, which turns off assertions and other checks within the framework. <br /> `"enableProdMode": true`                                                       |
 | `"docs"`                     | Starts Storybook in [documentation mode](https://storybook.js.org/docs/writing-docs/build-documentation.md#preview-storybooks-documentation). <br /> `"docs": true`                                                |
@@ -259,7 +261,6 @@ These are common options you may need for the Angular builder:
 | `"assets"`                   | List of static application assets. <br /> `"assets": ["src/assets"]`                                                                                                                        |
 | `"initialPath"`              | URL path to be appended when visiting Storybook for the first time. <br /> `"initialPath": "docs/configure-your-project--docs"`                                                             |
 | `"webpackStatsJson"`         | Write Webpack Stats JSON to disk. <br /> `"webpackStatsJson": true`                                                                                                                         |
-| `"previewUrl"`               | Disables the default storybook preview and lets you use your own. <br /> `"previewUrl": "iframe.html"`                                                                                      |
 | `"loglevel"`                 | Controls level of logging during build. Can be one of: [trace, debug, info (default), warn, error, silent]. <br /> `"loglevel": "info"`                                                     |
 | `"sourceMap"`                | Configure [sourcemaps](https://angular.dev/reference/configs/workspace-config#source-map-configuration.). <br /> `"sourceMap": true`                                                        |
 | `"experimentalZoneless"`     | Configure [zoneless change detection](https://angular.dev/guide/zoneless). <br /> `"experimentalZoneless": true`                                                                            |

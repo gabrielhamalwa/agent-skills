@@ -11,11 +11,11 @@ npm create storybook@latest
 ```
 
 ```shell
-pnpm create storybook@latest
+pnpm --allow-build=esbuild create storybook@latest
 ```
 
 ```shell
-yarn create storybook
+yarn create storybook@latest
 ```
 
 You can then get started [writing stories](https://storybook.js.org/docs/get-started/whats-a-story.md), [running tests](https://storybook.js.org/docs/writing-tests.md) and [documenting your components](https://storybook.js.org/docs/writing-docs.md). For more control over the installation process, refer to the [installation guide](https://storybook.js.org/docs/get-started/install.md).
@@ -77,7 +77,7 @@ Storybook for Next.js with Vite supports many Next.js features including:
 - 🔀 [Routing and navigation](#nextjs-routing)
 - 🌐 [`next/head`](#nextjs-head)
 - ⤵️ [Absolute imports](#imports)
-- 🎨 [Styling](#styling)
+- 🎨 [Styling](#nextjs-styling)
 - 🎭 [Module mocking](#mocking-modules)
 - ☁️ [React Server Component (experimental)](#react-server-components-rsc)
 
@@ -149,7 +149,7 @@ The following features are not supported (yet). Support for these features might
 - [fallback](https://nextjs.org/docs/pages/api-reference/components/font#fallback) option
 - [adjustFontFallback](https://nextjs.org/docs/pages/api-reference/components/font#adjustfontfallback) option
 - [preload](https://nextjs.org/docs/pages/api-reference/components/font#preload) option gets ignored. Storybook handles Font loading its own way.
-- [display](https://nextjs.org/docs/pages/api-reference/components/font#display) option gets ignored. All fonts are loaded with display set to "block" to make Storybook load the font properly.
+- [display](https://nextjs.org/docs/pages/api-reference/components/font#display) is respected (defaulting to `swap`); `optional` is loaded as `block` so fonts render reliably.
 
 #### Mocking fonts during testing
 
@@ -206,7 +206,31 @@ You should only use `next/router` in the `pages` directory. In the `app` directo
 Per-story overrides can be done by adding a `nextjs.router` property onto the story [parameters](https://storybook.js.org/docs/writing-stories/parameters.md). The framework will shallowly merge whatever you put here into the router.
 
 ```ts
+// RouterBasedComponent.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: RouterBasedComponent,
+});
+
+// Interact with the links to see the route change events in the Actions panel.
+export const Example = meta.story({
+  parameters: {
+    nextjs: {
+      router: {
+        pathname: '/profile/[id]',
+        asPath: '/profile/1',
+        query: {
+          id: '1',
+        },
+      },
+    },
+  },
+});
+```
+
+```ts
 // RouterBasedComponent.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const meta = {
@@ -230,29 +254,6 @@ export const Example: Story = {
     },
   },
 };
-```
-
-```ts
-// RouterBasedComponent.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: RouterBasedComponent,
-});
-
-// Interact with the links to see the route change events in the Actions panel.
-export const Example = meta.story({
-  parameters: {
-    nextjs: {
-      router: {
-        pathname: '/profile/[id]',
-        asPath: '/profile/1',
-        query: {
-          id: '1',
-        },
-      },
-    },
-  },
-});
 ```
 
 These overrides can also be applied to [all stories for a component](https://storybook.js.org/docs/api/parameters.md#meta-parameters) or [all stories in your project](https://storybook.js.org/docs/api/parameters.md#project-parameters). Standard [parameter inheritance](https://storybook.js.org/docs/api/parameters.md#parameter-inheritance) rules apply.
@@ -283,7 +284,35 @@ Additionally, the [`router` object](https://nextjs.org/docs/pages/api-reference/
 To override these defaults, you can use [parameters](https://storybook.js.org/docs/writing-stories/parameters.md) and [`beforeEach`](https://storybook.js.org/docs/writing-stories/mocking-data-and-modules/mocking-modules.md#setting-up-and-cleaning-up):
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with nextjs or nextjs-vite
+
+// 👇 Must include the `.mock` portion of filename to have mocks typed correctly
+
+const preview = definePreview({
+  addons: [/* ... */],
+  parameters: {
+    nextjs: {
+      // 👇 Override the default router properties
+      router: {
+        basePath: '/app/',
+      },
+    },
+  },
+  async beforeEach() {
+    // 👇 Manipulate the default router method mocks
+    getRouter().push.mockImplementation(() => {
+      /* ... */
+    });
+  },
+});
+
+export default preview;
+```
+
+```ts
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 export default {
@@ -304,32 +333,6 @@ export default {
 };
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with nextjs or nextjs-vite
-
-// 👇 Must include the `.mock` portion of filename to have mocks typed correctly
-
-const preview = definePreview({
-  parameters: {
-    nextjs: {
-      // 👇 Override the default router properties
-      router: {
-        basePath: '/app/',
-      },
-    },
-  },
-  async beforeEach() {
-    // 👇 Manipulate the default router method mocks
-    getRouter().push.mockImplementation(() => {
-      /* ... */
-    });
-  },
-});
-
-export default preview;
-```
-
 ### Next.js navigation
 
 Please note that [`next/navigation`](https://nextjs.org/docs/app/building-your-application/routing) can only be used in components/pages in the `app` directory.
@@ -339,7 +342,21 @@ Please note that [`next/navigation`](https://nextjs.org/docs/app/building-your-a
 If your story imports components that use `next/navigation`, you need to set the parameter `nextjs.appDirectory` to `true` in for that component's stories:
 
 ```ts
+// NavigationBasedComponent.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: NavigationBasedComponent,
+  parameters: {
+    nextjs: {
+      appDirectory: true, // 👈 Set this
+    },
+  },
+});
+```
+
+```ts
 // NavigationBasedComponent.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const meta = {
@@ -353,23 +370,27 @@ const meta = {
 export default meta;
 ```
 
-```ts
-// NavigationBasedComponent.stories.ts — CSF Next 🧪
+If your Next.js project uses the `app` directory for every page (in other words, it does not have a `pages` directory), you can set the parameter `nextjs.appDirectory` to `true` in the [`.storybook/preview.tsx`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering) file to apply it to all stories.
 
-const meta = preview.meta({
-  component: NavigationBasedComponent,
+```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with nextjs or nextjs-vite
+
+export default definePreview({
+  addons: [/* ... */],
+  // ...
   parameters: {
+    // ...
     nextjs: {
-      appDirectory: true, // 👈 Set this
+      appDirectory: true,
     },
   },
 });
 ```
 
-If your Next.js project uses the `app` directory for every page (in other words, it does not have a `pages` directory), you can set the parameter `nextjs.appDirectory` to `true` in the [`.storybook/preview.tsx`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering) file to apply it to all stories.
-
 ```ts
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const preview: Preview = {
@@ -385,27 +406,40 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with nextjs or nextjs-vite
-
-export default definePreview({
-  // ...
-  parameters: {
-    // ...
-    nextjs: {
-      appDirectory: true,
-    },
-  },
-});
-```
-
 #### Overriding defaults
 
 Per-story overrides can be done by adding a `nextjs.navigation` property onto the story [parameters](https://storybook.js.org/docs/writing-stories/parameters.md). The framework will shallowly merge whatever you put here into the router.
 
 ```ts
+// NavigationBasedComponent.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: NavigationBasedComponent,
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+    },
+  },
+});
+
+// Interact with the links to see the route change events in the Actions panel.
+export const Example = meta.story({
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: '/profile',
+        query: {
+          user: '1',
+        },
+      },
+    },
+  },
+});
+```
+
+```ts
 // NavigationBasedComponent.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const meta = {
@@ -435,33 +469,6 @@ export const Example: Story = {
 };
 ```
 
-```ts
-// NavigationBasedComponent.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: NavigationBasedComponent,
-  parameters: {
-    nextjs: {
-      appDirectory: true,
-    },
-  },
-});
-
-// Interact with the links to see the route change events in the Actions panel.
-export const Example = meta.story({
-  parameters: {
-    nextjs: {
-      navigation: {
-        pathname: '/profile',
-        query: {
-          user: '1',
-        },
-      },
-    },
-  },
-});
-```
-
 These overrides can also be applied to [all stories for a component](https://storybook.js.org/docs/api/parameters.md#meta-parameters) or [all stories in your project](https://storybook.js.org/docs/api/parameters.md#project-parameters). Standard [parameter inheritance](https://storybook.js.org/docs/api/parameters.md#parameter-inheritance) rules apply.
 
 #### `useSelectedLayoutSegment`, `useSelectedLayoutSegments`, and `useParams` hooks
@@ -469,7 +476,24 @@ These overrides can also be applied to [all stories for a component](https://sto
 The `useSelectedLayoutSegment`, `useSelectedLayoutSegments`, and `useParams` hooks are supported in Storybook. You have to set the `nextjs.navigation.segments` parameter to return the segments or the params you want to use.
 
 ```ts
+// NavigationBasedComponent.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: NavigationBasedComponent,
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        segments: ['dashboard', 'analytics'],
+      },
+    },
+  },
+});
+```
+
+```ts
 // NavigationBasedComponent.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const meta = {
@@ -484,22 +508,6 @@ const meta = {
   },
 } satisfies Meta<typeof NavigationBasedComponent>;
 export default meta;
-```
-
-```ts
-// NavigationBasedComponent.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: NavigationBasedComponent,
-  parameters: {
-    nextjs: {
-      appDirectory: true,
-      navigation: {
-        segments: ['dashboard', 'analytics'],
-      },
-    },
-  },
-});
 ```
 
 With the above configuration, the component rendered in the stories would receive the following values from the hooks:
@@ -517,7 +525,27 @@ export default function NavigationBasedComponent() {
 To use `useParams`, you have to use a segments array where each element is an array containing two strings. The first string is the param key and the second string is the param value.
 
 ```ts
+// NavigationBasedComponent.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: NavigationBasedComponent,
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        segments: [
+          ['slug', 'hello'],
+          ['framework', 'nextjs'],
+        ],
+      },
+    },
+  },
+});
+```
+
+```ts
 // NavigationBasedComponent.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const meta = {
@@ -535,25 +563,6 @@ const meta = {
   },
 } satisfies Meta<typeof NavigationBasedComponent>;
 export default meta;
-```
-
-```ts
-// NavigationBasedComponent.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: NavigationBasedComponent,
-  parameters: {
-    nextjs: {
-      appDirectory: true,
-      navigation: {
-        segments: [
-          ['slug', 'hello'],
-          ['framework', 'nextjs'],
-        ],
-      },
-    },
-  },
-});
 ```
 
 With the above configuration, the component rendered in the stories would receive the following values from the hooks:
@@ -589,7 +598,35 @@ Additionally, the [`router` object](https://nextjs.org/docs/app/api-reference/fu
 To override these defaults, you can use [parameters](https://storybook.js.org/docs/writing-stories/parameters.md) and [`beforeEach`](https://storybook.js.org/docs/writing-stories/mocking-data-and-modules/mocking-modules.md#setting-up-and-cleaning-up):
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with nextjs or nextjs-vite
+
+// 👇 Must include the `.mock` portion of filename to have mocks typed correctly
+
+const preview = definePreview({
+  addons: [/* ... */],
+  parameters: {
+    nextjs: {
+      // 👇 Override the default navigation properties
+      navigation: {
+        pathname: '/app/',
+      },
+    },
+  },
+  async beforeEach() {
+    // 👇 Manipulate the default navigation method mocks
+    getRouter().push.mockImplementation(() => {
+      /* ... */
+    });
+  },
+});
+
+export default preview;
+```
+
+```ts
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 export default {
@@ -608,32 +645,6 @@ export default {
     });
   },
 };
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with nextjs or nextjs-vite
-
-// 👇 Must include the `.mock` portion of filename to have mocks typed correctly
-
-const preview = definePreview({
-  parameters: {
-    nextjs: {
-      // 👇 Override the default navigation properties
-      navigation: {
-        pathname: '/app/',
-      },
-    },
-  },
-  async beforeEach() {
-    // 👇 Manipulate the default navigation method mocks
-    getRouter().push.mockImplementation(() => {
-      /* ... */
-    });
-  },
-});
-
-export default preview;
 ```
 
 ### Next.js Head
@@ -897,7 +908,20 @@ If your app uses [React Server Components (RSC)](https://nextjs.org/docs/app/bui
 To enable this set the `experimentalRSC` feature flag in your `.storybook/main.js|ts` config:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with nextjs or nextjs-vite
+
+export default defineMain({
+  // ...
+  features: {
+    experimentalRSC: true,
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const config: StorybookConfig = {
@@ -910,24 +934,24 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with nextjs or nextjs-vite
-
-export default defineMain({
-  // ...
-  features: {
-    experimentalRSC: true,
-  },
-});
-```
-
 Setting this flag automatically wraps your story in a [Suspense](https://react.dev/reference/react/Suspense) wrapper, which is able to render asynchronous components in NextJS's version of React.
 
 If this wrapper causes problems in any of your existing stories, you can selectively disable it using the `react.rsc` [parameter](https://storybook.js.org/docs/writing-stories/parameters.md) at the global/component/story level:
 
 ```ts
+// MyServerComponent.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: MyServerComponent,
+  parameters: {
+    react: { rsc: false },
+  },
+});
+```
+
+```ts
 // MyServerComponent.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const meta = {
@@ -939,22 +963,38 @@ const meta = {
 export default meta;
 ```
 
-```ts
-// MyServerComponent.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyServerComponent,
-  parameters: {
-    react: { rsc: false },
-  },
-});
-```
-
 Note that wrapping your server components in Suspense does not help if your server components access server-side resources like the file system or Node-specific libraries. To work around this, you'll need to mock out your data access layer using [Vite aliases](https://vitejs.dev/config/shared-options.html#resolve-alias) or an addon like [storybook-addon-module-mock](https://storybook.js.org/addons/storybook-addon-module-mock).
 
 If your server components access data via the network, we recommend using the [MSW Storybook Addon](https://storybook.js.org/addons/msw-storybook-addon) to mock network requests.
 
 In the future we will provide better mocking support in Storybook and support for [Server Actions](https://nextjs.org/docs/app/api-reference/functions/server-actions).
+
+## Component documentation
+
+Storybook reads your components' props and JSDoc comments, a step called docgen, to generate [controls](https://storybook.js.org/docs/essentials/controls.md) and [documentation](https://storybook.js.org/docs/writing-docs/autodocs.md), and to improve [skill output](https://storybook.js.org/docs/ai/skills/component-docs.md). New projects need no docgen configuration and no extra packages.
+
+This framework supports three docgen engines:
+
+| Docgen engine             | Runs         | Status                         |
+| ------------------------- | ------------ | ------------------------------ |
+| `react-component-meta`    | Server-side  | Recommended, AI-ready, default |
+| `react-docgen`            | Builder-side | Deprecated                     |
+| `react-docgen-typescript` | Builder-side | Deprecated                     |
+
+The Storybook 10 builder-based docgen is still available, but it is deprecated. It will be removed in Storybook 12. To use it:
+
+1. Set [`features.docgenServer: false`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) in your main config.
+2. Set the package you want to use in [`typescript.reactDocgen`](https://storybook.js.org/docs/api/main-config/main-config-typescript.md#reactdocgen). The default is `'react-docgen'`.
+3. Install the packages for that mode in your devDependencies:
+
+| `typescript.reactDocgen`    | Packages to install                                                                     |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `'react-docgen'` (default)  | `react-docgen`                                                                          |
+| `'react-docgen-typescript'` | `@joshwooding/vite-plugin-react-docgen-typescript@^0.7.0` and `react-docgen-typescript` |
+
+When a docgen package is missing, Storybook stops and prints the install command. To run without docgen instead, set `typescript.reactDocgen: false`.
+
+Projects on TypeScript 7.0 cannot use server-side docgen. Projects on TypeScript 7.1 or newer can. See [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
 
 ## FAQ
 
@@ -997,7 +1037,20 @@ yarn add --dev @storybook/nextjs-vite
 Then, update your `.storybook/main.js|ts` to change the framework property:
 
 ```diff
+// .storybook/main.ts — CSF 4
+- import { defineMain } from '@storybook/your-previous-framework/node';
++ import { defineMain } from '@storybook/nextjs-vite/node';
+
+export default defineMain({
+  // ...
+-  framework: '@storybook/react-webpack5',
++  framework: '@storybook/nextjs-vite',
+});
+```
+
+```diff
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 - import type { StorybookConfig } from '@storybook/your-previous-framework';
 + import type { StorybookConfig } from '@storybook/nextjs-vite';
 
@@ -1010,18 +1063,6 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```diff
-// .storybook/main.ts — CSF Next 🧪
-- import { defineMain } from '@storybook/your-previous-framework/node';
-+ import { defineMain } from '@storybook/nextjs-vite/node';
-
-export default defineMain({
-  // ...
--  framework: '@storybook/react-webpack5',
-+  framework: '@storybook/nextjs-vite',
-});
-```
-
 If your Storybook configuration contains custom Webpack operations in [`webpackFinal`](https://storybook.js.org/docs/api/main-config/main-config-webpack-final.md), you will likely need to create equivalents in [`viteFinal`](https://storybook.js.org/docs/api/main-config/main-config-vite-final.md).
 
 Direct `.md` imports also need Vite's [`?raw` suffix](https://storybook.js.org/docs/builders/vite.md#importing-markdown-files-as-strings), which Webpack applied for you.
@@ -1031,7 +1072,23 @@ For more information, see the [Vite builder documentation](https://storybook.js.
 Finally, if you were using Storybook plugins to integrate with Next.js, those are no longer necessary when using this framework and can be removed:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with nextjs or nextjs-vite
+
+export default defineMain({
+  // ...
+  addons: [
+    // ...
+    // 👇 These can both be removed
+    // 'storybook-addon-next',
+    // 'storybook-addon-next-router',
+  ],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 const config: StorybookConfig = {
@@ -1045,21 +1102,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with nextjs or nextjs-vite
-
-export default defineMain({
-  // ...
-  addons: [
-    // ...
-    // 👇 These can both be removed
-    // 'storybook-addon-next',
-    // 'storybook-addon-next-router',
-  ],
-});
 ```
 
 ### Stories for pages/components which fetch data
@@ -1161,7 +1203,30 @@ Type: `typeof import('next/cache')`
 This module exports mocked implementations of the `next/cache` module's exports. You can use it to create your own mock implementations or assert on mock calls in a story's [play function](https://storybook.js.org/docs/writing-stories/play-function.md).
 
 ```ts
+// MyForm.stories.ts — CSF 4
+
+/*
+ * Replace your-framework with nextjs or nextjs-vite
+ * 👇 Must include the `.mock` portion of filename to have mocks typed correctly
+ */
+
+const meta = preview.meta({
+  component: MyForm,
+});
+
+export const Submitted = meta.story({
+  async play({ canvas, userEvent }) {
+    const submitButton = canvas.getByRole('button', { name: /submit/i });
+    await userEvent.click(saveButton);
+    // 👇 Use any mock assertions on the function
+    await expect(revalidatePath).toHaveBeenCalledWith('/');
+  },
+});
+```
+
+```ts
 // MyForm.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 // 👇 Must include the `.mock` portion of filename to have mocks typed correctly
@@ -1183,28 +1248,6 @@ export const Submitted: Story = {
 };
 ```
 
-```ts
-// MyForm.stories.ts — CSF Next 🧪
-
-/*
- * Replace your-framework with nextjs or nextjs-vite
- * 👇 Must include the `.mock` portion of filename to have mocks typed correctly
- */
-
-const meta = preview.meta({
-  component: MyForm,
-});
-
-export const Submitted = meta.story({
-  async play({ canvas, userEvent }) {
-    const submitButton = canvas.getByRole('button', { name: /submit/i });
-    await userEvent.click(saveButton);
-    // 👇 Use any mock assertions on the function
-    await expect(revalidatePath).toHaveBeenCalledWith('/');
-  },
-});
-```
-
 #### `@storybook/nextjs-vite/headers.mock`
 
 Type: [`cookies`](https://nextjs.org/docs/app/api-reference/functions/cookies#cookiessetname-value-options), [`headers`](https://nextjs.org/docs/app/api-reference/functions/headers) and [`draftMode`](https://nextjs.org/docs/app/api-reference/functions/draft-mode) from Next.js
@@ -1222,7 +1265,42 @@ For cookies, you can use the existing API to write them. E.g., `cookies().set('f
 Because `headers()`, `cookies()` and their sub-functions are all mocks you can use any [mock utilities](https://vitest.dev/api/mock.html) in your stories, like `headers().getAll.mock.calls`.
 
 ```ts
+// MyForm.stories.ts — CSF 4
+
+/*
+ * Replace your-framework with nextjs or nextjs-vite
+ * 👇 Must include the `.mock` portion of filename to have mocks typed correctly
+ */
+
+const meta = preview.meta({
+  component: MyForm,
+});
+
+export const LoggedInEurope = meta.story({
+  async beforeEach() {
+    // 👇 Set mock cookies, headers and draft mode ahead of rendering
+    cookies().set('username', 'Sol');
+    headers().set('timezone', 'Central European Summer Time');
+    draftMode.mockReturnValue({
+      isEnabled: true,
+      enable: fn(),
+      disable: fn(),
+    });
+  },
+  async play() {
+    // 👇 Assert that your component called the mocks
+    await expect(cookies().get).toHaveBeenCalledOnce();
+    await expect(cookies().get).toHaveBeenCalledWith('username');
+    await expect(headers().get).toHaveBeenCalledOnce();
+    await expect(headers().get).toHaveBeenCalledWith('timezone');
+    await expect(draftMode).toHaveBeenCalled();
+  },
+});
+```
+
+```ts
 // MyForm.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 // 👇 Must include the `.mock` portion of filename to have mocks typed correctly
@@ -1256,8 +1334,14 @@ export const LoggedInEurope: Story = {
 };
 ```
 
+#### `@storybook/nextjs-vite/navigation.mock`
+
+Type: `typeof import('next/navigation') & getRouter: () => ReturnType<typeof import('next/navigation')['useRouter']>`
+
+This module exports mocked implementations of the `next/navigation` module's exports. It also exports a `getRouter` function that returns a mocked version of [Next.js's `router` object from `useRouter`](https://nextjs.org/docs/app/api-reference/functions/use-router#userouter), allowing the properties to be manipulated and asserted on. You can use it mock implementations or assert on mock calls in a story's [play function](https://storybook.js.org/docs/writing-stories/play-function.md).
+
 ```ts
-// MyForm.stories.ts — CSF Next 🧪
+// MyForm.stories.ts — CSF 4
 
 /*
  * Replace your-framework with nextjs or nextjs-vite
@@ -1266,38 +1350,35 @@ export const LoggedInEurope: Story = {
 
 const meta = preview.meta({
   component: MyForm,
+  parameters: {
+    nextjs: {
+      // 👇 As in the Next.js application, next/navigation only works using App Router
+      appDirectory: true,
+    },
+  },
 });
 
-export const LoggedInEurope = meta.story({
-  async beforeEach() {
-    // 👇 Set mock cookies, headers and draft mode ahead of rendering
-    cookies().set('username', 'Sol');
-    headers().set('timezone', 'Central European Summer Time');
-    draftMode.mockReturnValue({
-      isEnabled: true,
-      enable: fn(),
-      disable: fn(),
-    });
-  },
+export const Unauthenticated = meta.story({
   async play() {
-    // 👇 Assert that your component called the mocks
-    await expect(cookies().get).toHaveBeenCalledOnce();
-    await expect(cookies().get).toHaveBeenCalledWith('username');
-    await expect(headers().get).toHaveBeenCalledOnce();
-    await expect(headers().get).toHaveBeenCalledWith('timezone');
-    await expect(draftMode).toHaveBeenCalled();
+    // 👇 Assert that your component called redirect()
+    await expect(redirect).toHaveBeenCalledWith('/login', 'replace');
+  },
+});
+
+export const GoBack = meta.story({
+  async play({ canvas, userEvent }) {
+    const backBtn = await canvas.findByText('Go back');
+
+    await userEvent.click(backBtn);
+    // 👇 Assert that your component called back()
+    await expect(getRouter().back).toHaveBeenCalled();
   },
 });
 ```
 
-#### `@storybook/nextjs-vite/navigation.mock`
-
-Type: `typeof import('next/navigation') & getRouter: () => ReturnType<typeof import('next/navigation')['useRouter']>`
-
-This module exports mocked implementations of the `next/navigation` module's exports. It also exports a `getRouter` function that returns a mocked version of [Next.js's `router` object from `useRouter`](https://nextjs.org/docs/app/api-reference/functions/use-router#userouter), allowing the properties to be manipulated and asserted on. You can use it mock implementations or assert on mock calls in a story's [play function](https://storybook.js.org/docs/writing-stories/play-function.md).
-
 ```ts
 // MyForm.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 // 👇 Must include the `.mock` portion of filename to have mocks typed correctly
@@ -1333,8 +1414,14 @@ export const GoBack: Story = {
 };
 ```
 
+#### `@storybook/nextjs-vite/router.mock`
+
+Type: `typeof import('next/router') & getRouter: () => ReturnType<typeof import('next/router')['useRouter']>`
+
+This module exports mocked implementations of the `next/router` module's exports. It also exports a `getRouter` function that returns a mocked version of [Next.js's `router` object from `useRouter`](https://nextjs.org/docs/pages/api-reference/functions/use-router#router-object), allowing the properties to be manipulated and asserted on. You can use it mock implementations or assert on mock calls in a story's [play function](https://storybook.js.org/docs/writing-stories/play-function.md).
+
 ```ts
-// MyForm.stories.ts — CSF Next 🧪
+// MyForm.stories.ts — CSF 4
 
 /*
  * Replace your-framework with nextjs or nextjs-vite
@@ -1343,19 +1430,6 @@ export const GoBack: Story = {
 
 const meta = preview.meta({
   component: MyForm,
-  parameters: {
-    nextjs: {
-      // 👇 As in the Next.js application, next/navigation only works using App Router
-      appDirectory: true,
-    },
-  },
-});
-
-export const Unauthenticated = meta.story({
-  async play() {
-    // 👇 Assert that your component called redirect()
-    await expect(redirect).toHaveBeenCalledWith('/login', 'replace');
-  },
 });
 
 export const GoBack = meta.story({
@@ -1369,14 +1443,9 @@ export const GoBack = meta.story({
 });
 ```
 
-#### `@storybook/nextjs-vite/router.mock`
-
-Type: `typeof import('next/router') & getRouter: () => ReturnType<typeof import('next/router')['useRouter']>`
-
-This module exports mocked implementations of the `next/router` module's exports. It also exports a `getRouter` function that returns a mocked version of [Next.js's `router` object from `useRouter`](https://nextjs.org/docs/pages/api-reference/functions/use-router#router-object), allowing the properties to be manipulated and asserted on. You can use it mock implementations or assert on mock calls in a story's [play function](https://storybook.js.org/docs/writing-stories/play-function.md).
-
 ```ts
 // MyForm.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with nextjs or nextjs-vite
 
 // 👇 Must include the `.mock` portion of filename to have mocks typed correctly
@@ -1399,35 +1468,29 @@ export const GoBack: Story = {
 };
 ```
 
-```ts
-// MyForm.stories.ts — CSF Next 🧪
-
-/*
- * Replace your-framework with nextjs or nextjs-vite
- * 👇 Must include the `.mock` portion of filename to have mocks typed correctly
- */
-
-const meta = preview.meta({
-  component: MyForm,
-});
-
-export const GoBack = meta.story({
-  async play({ canvas, userEvent }) {
-    const backBtn = await canvas.findByText('Go back');
-
-    await userEvent.click(backBtn);
-    // 👇 Assert that your component called back()
-    await expect(getRouter().back).toHaveBeenCalled();
-  },
-});
-```
-
 ### Options
 
 You can pass an options object for additional configuration if needed:
 
 ```ts
+// .storybook/main.ts — CSF 4
+
+// Replace your-framework with nextjs or nextjs-vite
+
+export default defineMain({
+  // ...
+  framework: {
+    name: '@storybook/your-framework',
+    options: {
+      nextConfigPath: path.resolve(process.cwd(), 'next.config.js'),
+    },
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with nextjs or nextjs-vite
 
@@ -1442,22 +1505,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-
-// Replace your-framework with nextjs or nextjs-vite
-
-export default defineMain({
-  // ...
-  framework: {
-    name: '@storybook/your-framework',
-    options: {
-      nextConfigPath: path.resolve(process.cwd(), 'next.config.js'),
-    },
-  },
-});
 ```
 
 The available options are:

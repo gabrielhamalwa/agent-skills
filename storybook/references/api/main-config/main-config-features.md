@@ -7,20 +7,17 @@ Type:
 ```ts
 {
   actions?: boolean;
-  argTypeTargetsV7?: boolean;
   babelRemoveBugfixes?: boolean; // webpack only
   backgrounds?: boolean;
-  changeDetection?: boolean;
   componentsManifest?: boolean;
   controls?: boolean;
   developmentModeForBuild?: boolean;
+  docgenServer?: boolean;
   experimentalCodeExamples?: boolean;
-  experimentalDocgenServer?: boolean;
-  experimentalReview?: boolean;
+  experimentalLiveServerSnippets?: boolean;
   experimentalTestSyntax?: boolean;
   highlight?: boolean;
   interactions?: boolean;
-  legacyDecoratorFileOrder?: boolean;
   measure?: boolean;
   outline?: boolean;
   sidebarOnboardingChecklist?: boolean;
@@ -33,15 +30,12 @@ Type:
 ```ts
 {
   actions?: boolean;
-  argTypeTargetsV7?: boolean;
   babelRemoveBugfixes?: boolean; // webpack only
   backgrounds?: boolean;
-  changeDetection?: boolean;
   controls?: boolean;
   developmentModeForBuild?: boolean;
   highlight?: boolean;
   interactions?: boolean;
-  legacyDecoratorFileOrder?: boolean;
   measure?: boolean;
   outline?: boolean;
   sidebarOnboardingChecklist?: boolean;
@@ -61,44 +55,6 @@ Default: `true`
 
 Enable the [Actions](https://storybook.js.org/docs/essentials/actions.md) feature.
 
-## `argTypeTargetsV7`
-
-(⚠️ **Experimental**)
-
-Type: `boolean`
-
-Default: `true`
-
-Filter args with a "target" on the type from the render function.
-
-```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    argTypeTargetsV7: true,
-  },
-};
-
-export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    argTypeTargetsV7: true,
-  },
-});
-```
-
 ## `babelRemoveBugfixes`
 
 (⚠️ **Webpack builder only**)
@@ -115,54 +71,32 @@ Default: `true`
 
 Enable the [Backgrounds](https://storybook.js.org/docs/essentials/backgrounds.md) feature.
 
-## `changeDetection`
+## `componentsManifest`
 
 Type: `boolean`
 
-Default: `true`
+Default: `true` for React, Angular Vite, Vue 3 Vite, Svelte, and `storybook-solidjs-vite`
 
-Enable [change detection](https://storybook.js.org/docs/configure/user-interface/change-detection.md). When enabled, Storybook monitors your git working tree and the builder's module graph to show which stories are new, modified, or related to code changes. Changed stories are displayed with status icons in the sidebar.
+Generate [manifests](https://storybook.js.org/docs/ai/reference/manifests.md), used by the [MCP server](https://storybook.js.org/docs/ai/reference/mcp-server.md).
 
-```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    changeDetection: false,
-  },
-};
-
-export default config;
-```
+With the default [`docgenServer`](#docgenserver), manifests use a ref-based format with per-component JSON snapshots for faster MCP loading.
 
 ```ts
-// .storybook/main.ts — CSF Next 🧪
+// .storybook/main.ts — CSF 4
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
 export default defineMain({
   framework: '@storybook/your-framework',
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   features: {
-    changeDetection: false,
+    componentsManifest: true,
   },
 });
 ```
 
-## `componentsManifest`
-
-Type: `boolean`
-
-Default: `false`
-
-Generate [manifests](https://storybook.js.org/docs/ai/manifests.md), used by the [MCP server](https://storybook.js.org/docs/ai/mcp/overview.md).
-
-When combined with [`experimentalDocgenServer`](#experimentaldocgenserver), manifests use a ref-based format with per-component JSON snapshots for faster MCP loading.
-
 ```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const config: StorybookConfig = {
@@ -174,19 +108,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    componentsManifest: true,
-  },
-});
 ```
 
 ## `controls`
@@ -204,7 +125,21 @@ Type: `boolean`
 Set `NODE_ENV` to `'development'` in built Storybooks for better testing and debugging capabilities.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    developmentModeForBuild: true,
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -216,19 +151,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    developmentModeForBuild: true,
-  },
-});
 ```
 
 ## `experimentalCodeExamples`
@@ -237,14 +159,28 @@ export default defineMain({
 
 Type: `boolean`
 
-Prefer [`experimentalDocgenServer`](#experimentaldocgenserver), which supersedes this flag and provides the same static snippet behavior along with faster, more accurate docgen.
+Prefer [`docgenServer`](#docgenserver), which supersedes this flag. It also reads the stories source file, gives faster and more accurate docgen, and lets snippets follow the Controls table (see [`experimentalLiveServerSnippets`](#experimentalliveserversnippets)).
 
 Enable the new code example generation method for React components (as seen in the story previews in an [autodocs](https://storybook.js.org/docs/writing-docs/autodocs.md) page).
 
 Unlike the current implementation, this method reads the actual stories source file, which is faster to generate, more readable, and more accurate. However, they are not dynamic: they won't update if you change values in the Controls table.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    experimentalCodeExamples: true,
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -258,103 +194,96 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    experimentalCodeExamples: true,
-  },
-});
-```
-
-## `experimentalDocgenServer`
-
-(⚠️ **Experimental**)
+## `docgenServer`
 
 Type: `boolean`
 
-Default: `false`, except on [`@storybook/angular-vite`](https://storybook.js.org/docs/get-started/frameworks/angular-vite.md#component-documentation), which turns it on from its own configuration.
+Default: `true` for React and Vue 3 when the `typescript` package is installed, and for Svelte with TypeScript 5.9 or 6; `true` for `@storybook/angular-vite`, `@storybook/web-components-vite`, and community frameworks that support the docgen server; `false` for other frameworks.
 
-Enable server-side docgen. Storybook extracts component metadata on the dev server using the TypeScript Language Service instead of injecting docgen into the preview bundle. This provides faster startup, more accurate [Controls](https://storybook.js.org/docs/essentials/controls.md) and ArgTypes tables in [autodocs](https://storybook.js.org/docs/writing-docs/autodocs.md), and improved static code snippets in docs and the Code panel. [Manifests](https://storybook.js.org/docs/ai/manifests.md) and the [MCP server](https://storybook.js.org/docs/ai/mcp/overview.md) use an optimized, ref-based format that loads faster for AI agents.
+When the `typescript` package is not installed, React falls back to builder docgen only when `react-docgen` is installed. Otherwise, Controls and the Docs args table show no props.
 
-Snippets are static: they won't update if you change values in the Controls table.
+Enable server-side docgen. Storybook extracts component metadata on the dev server using the TypeScript Language Service instead of injecting docgen into the preview bundle. This provides faster startup, more accurate [Controls](https://storybook.js.org/docs/essentials/controls.md) and ArgTypes tables in [autodocs](https://storybook.js.org/docs/writing-docs/autodocs.md), and improved code snippets in docs and the Code panel. [Manifests](https://storybook.js.org/docs/ai/reference/manifests.md) and the [MCP server](https://storybook.js.org/docs/ai/reference/mcp-server.md) use an optimized, ref-based format that loads faster for AI agents.
 
-Support is rolling out per framework, and we [welcome feedback on the RFC](https://github.com/storybookjs/storybook/discussions/35333).
+Snippets follow the Controls table by default. To keep them static, see [`experimentalLiveServerSnippets`](#experimentalliveserversnippets).
 
 When enabled, you do not need [`experimentalCodeExamples`](#experimentalcodeexamples) because snippet generation is handled by the server-side story-docs service.
 
-Opt in with the configuration below.
+To use the legacy builder-based docgen path, turn the server off:
+
+```ts
+// .storybook/main.ts — CSF 4
+
+export default defineMain({
+  framework: '@storybook/react-vite',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
+});
+```
 
 ```ts
 // .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
+  framework: '@storybook/react-vite',
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   features: {
-    experimentalDocgenServer: true,
+    docgenServer: false,
   },
 };
 
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+Server-side docgen replaces React's `typescript.reactDocgen`, and the `framework.options.docgen` option of Vue and Svelte.
+There is no translation for `reactDocgenTypescriptOptions`, including `propFilter`, or for a custom Vue docgen `tsconfig`.
+Set `docgenServer: false` if your project depends on those settings.
 
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    experimentalDocgenServer: true,
-  },
-});
-```
+On `@storybook/angular-vite`, `framework.options.compodoc: false` only prevents Compodoc from running on the legacy path. It does not turn off `docgenServer`; use the feature option for that.
 
-## `experimentalReview`
+## `experimentalLiveServerSnippets`
 
 (⚠️ **Experimental**)
 
 Type: `boolean`
 
-Default: `false`
+Default: `true`
 
-Enable the [experimental agentic review](https://storybook.js.org/docs/ai/agentic-review.md) feature, which allows you to review the work an AI agent has done in your Storybook.
+Make story snippets follow the Controls table. When you change a control, the snippet in the Code panel, the Canvas **Show code** view, and the MDX `<Source>` block show the new arg values. This needs [`docgenServer`](#docgenserver).
 
-Builds on [`changeDetection`](#changedetection), which must also be enabled (it is, by default).
+If a snippet cannot follow a changed arg, Storybook shows the static snippet with a warning.
+
+Manifests and the MCP server always read the static snippet, with the args written in the story file.
+
+To keep snippets static, turn the feature off:
+
+```ts
+// .storybook/main.ts — CSF 4
+
+export default defineMain({
+  framework: '@storybook/react-vite',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    experimentalLiveServerSnippets: false,
+  },
+});
+```
 
 ```ts
 // .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
+  framework: '@storybook/react-vite',
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   features: {
-    experimentalReview: true,
+    experimentalLiveServerSnippets: false,
   },
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    experimentalReview: true,
-  },
-});
 ```
 
 ## `experimentalTestSyntax`
@@ -363,10 +292,10 @@ export default defineMain({
 
 Type: `boolean`
 
-Enable the [experimental `.test` method with the CSF Next format](https://storybook.js.org/docs/api/csf/csf-next.md#storytest).
+Enable the [experimental `.test` method with the CSF 4 format](https://storybook.js.org/docs/writing-stories/csf/api.md#storytest).
 
 ```ts
-// .storybook/main.js|ts (CSF Next 🧪)
+// .storybook/main.js|ts
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
 export default defineMain({
@@ -393,40 +322,6 @@ Type: `boolean`
 Default: `true`
 
 Enable the [Interactions](https://storybook.js.org/docs/writing-tests/interaction-testing.md#debugging-interaction-tests) feature.
-
-## `legacyDecoratorFileOrder`
-
-Type: `boolean`
-
-Apply decorators from preview.js before decorators from addons or frameworks. [More information](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#changed-decorator-order-between-previewjs-and-addonsframeworks).
-
-```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    legacyDecoratorFileOrder: true,
-  },
-};
-
-export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    legacyDecoratorFileOrder: true,
-  },
-});
-```
 
 ## `measure`
 

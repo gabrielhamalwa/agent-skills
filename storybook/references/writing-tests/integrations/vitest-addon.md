@@ -1,8 +1,8 @@
 # Vitest addon
 
-The Vitest addon is supported and recommended for [React](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=react.md), [Preact](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=preact.md), [Vue](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=vue.md), [Svelte](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=svelte.md), [Web Components](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=web-components.md), and [Angular](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=angular.md) projects, which use the [Vite builder](https://storybook.js.org/docs/builders/vite.md) (or the [Next.js framework with Vite](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite.md)).
+The Vitest addon is supported and recommended for [React](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=react.md), [Preact](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=preact.md), [Vue](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=vue.md), [Svelte](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=svelte.md), [Web Components](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=web-components.md), [Angular](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=angular.md), and [SolidJS](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/?renderer=solid.md) projects, which use the [Vite builder](https://storybook.js.org/docs/builders/vite.md) (or the [Next.js framework with Vite](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite.md)).
 
-If you are using the Webpack builder, you can use the [Storybook test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to test your stories.
+If you are using the Webpack builder, [migrate to Vite](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/migration-guide.md#what-if-i-am-using-storybook-with-webpack-or-rspack) to use the Vitest addon.
 
 Storybook's Vitest addon allows you to test your components directly inside Storybook. On its own, it transforms your [stories](https://storybook.js.org/docs/writing-stories.md) into component tests, which test the rendering and behavior of your components in a real browser environment. It can also calculate project [coverage](https://storybook.js.org/docs/writing-tests/test-coverage.md) provided by your stories.
 
@@ -16,7 +16,7 @@ You can also run tests in watch mode, which will automatically re-run tests when
 
 Before installing, make sure your project meets the following requirements:
 
-- A Storybook framework that uses Vite (e.g. [`vue3-vite`](https://storybook.js.org/docs/get-started/frameworks/vue3-vite.md), [`react-vite`](https://storybook.js.org/docs/get-started/frameworks/react-vite.md), [`preact-vite`](https://storybook.js.org/docs/get-started/frameworks/preact-vite.md), [`nextjs-vite`](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite.md), [`sveltekit`](https://storybook.js.org/docs/get-started/frameworks/sveltekit.md), etc.)
+- A Storybook framework that uses Vite (e.g. [`vue3-vite`](https://storybook.js.org/docs/get-started/frameworks/vue3-vite.md), [`react-vite`](https://storybook.js.org/docs/get-started/frameworks/react-vite.md), [`preact-vite`](https://storybook.js.org/docs/get-started/frameworks/preact-vite.md), [`nextjs-vite`](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite.md), [`sveltekit`](https://storybook.js.org/docs/get-started/frameworks/sveltekit.md), [`storybook-solidjs-vite`](https://github.com/solidjs-community/storybook), etc.)
 - Vitest ≥ 3.0
   - If you're not yet using Vitest, it will be installed and configured for you automatically
 - (optional) MSW ≥ 2.0
@@ -71,7 +71,7 @@ For some project setups, the `add` command may be unable to automate the addon a
 1. Configure Vitest to use [browser mode](https://vitest.dev/guide/browser/).
 1. Install the addon, `@storybook/addon-vitest`, in your project and [register it in your Storybook configuration](https://storybook.js.org/docs/addons/install-addons.md#manual-installation).
 1. Adjust your Vitest configuration to include the plugin. You can use the [example configuration files](#example-configuration-files) as a guide.
-   - For projects with existing Vitest tests, we recommend using a separate [test project](https://vitest.dev/guide/projects) if you're using Vitest ≥ 4.0 and a [workspace file](https://v3.vitest.dev/config/#workspace) if you're using Vitest 3.x to define separate configurations for your Storybook tests and other tests. You can run them in isolation or together, depending on your needs.
+   - For projects with existing Vitest tests, we recommend using a separate [test project](https://vitest.dev/guide/projects) to define separate configurations for your Storybook tests and other tests. You can run them in isolation or together, depending on your needs.
 
 </details>
 
@@ -102,8 +102,7 @@ export default mergeConfig(
               // The location of your Storybook config, main.js|ts
               configDir: path.join(dirname, '.storybook'),
               // This should match your package.json script to run Storybook
-              // The --no-open flag will skip the automatic opening of a browser
-              storybookScript: 'yarn storybook --no-open',
+              storybookScript: 'yarn storybook',
             }),
           ],
           test: {
@@ -116,7 +115,6 @@ export default mergeConfig(
               headless: true,
               instances: [{ browser: 'chromium' }],
             },
-            setupFiles: ['./.storybook/vitest.setup.ts'],
           },
         },
       ],
@@ -143,8 +141,7 @@ export default mergeConfig(
               // The location of your Storybook config, main.js|ts
               configDir: path.join(dirname, '.storybook'),
               // This should match your package.json script to run Storybook
-              // The --no-open flag will skip the automatic opening of a browser
-              storybookScript: 'yarn storybook --no-open',
+              storybookScript: 'yarn storybook',
             }),
           ],
           test: {
@@ -157,56 +154,12 @@ export default mergeConfig(
               headless: true,
               instances: [{ browser: 'chromium' }],
             },
-            setupFiles: ['./.storybook/vitest.setup.ts'],
           },
         },
       ],
     },
   }),
 );
-```
-
-</details>
-
-<details id="example-vitest-workspace">
-  <summary>Example Vitest workspace file (Vitest < 3.2)</summary>
-
-If you're using a [Vitest workspace](https://v3.vitest.dev/config/#workspace), you can define a new workspace project:
-
-```ts
-// vitest.workspace.ts
-
-const dirname = path.dirname(fileURLToPath(import.meta.url));
-
-export default defineWorkspace([
-  // This is the path to your existing Vitest config file
-  './vitest.config.ts',
-  {
-    // This is the path to your existing Vite config file
-    extends: './vite.config.ts',
-    plugins: [
-      storybookTest({
-        // The location of your Storybook config, main.js|ts
-        configDir: path.join(dirname, '.storybook'),
-        // This should match your package.json script to run Storybook
-        // The --ci flag will skip prompts and not open a browser
-        storybookScript: 'yarn storybook --ci',
-      }),
-    ],
-    test: {
-      name: 'storybook',
-      // Enable browser mode
-      browser: {
-        enabled: true,
-        // Make sure to install Playwright
-        provider: 'playwright',
-        headless: true,
-        instances: [{ browser: 'chromium' }],
-      },
-      setupFiles: ['./.storybook/vitest.setup.ts'],
-    },
-  },
-]);
 ```
 
 </details>
@@ -323,7 +276,23 @@ By default, the plugin will run all stories with the `test` tag. You can adjust 
 In this example, we'll apply the `stable` tag to all of the Button component's stories, except for ExperimentalFeatureStory, which will have the `experimental` tag:
 
 ```ts
+// Button.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  // 👇 Applies to all stories in this file
+  tags: ['stable'],
+});
+
+export const ExperimentalFeatureStory = meta.story({
+  //👇 For this particular story, remove the inherited `stable` tag and apply the `experimental` tag
+  tags: ['!stable', 'experimental'],
+});
+```
+
+```ts
 // Button.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, etc.
 
 const meta = {
@@ -339,21 +308,6 @@ export const ExperimentalFeatureStory: Story = {
   //👇 For this particular story, remove the inherited `stable` tag and apply the `experimental` tag
   tags: ['!stable', 'experimental'],
 };
-```
-
-```ts
-// Button.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  // 👇 Applies to all stories in this file
-  tags: ['stable'],
-});
-
-export const ExperimentalFeatureStory = meta.story({
-  //👇 For this particular story, remove the inherited `stable` tag and apply the `experimental` tag
-  tags: ['!stable', 'experimental'],
-});
 ```
 
 To connect those tags to our test behavior, we can adjust the plugin configuration to exclude the `experimental` tag:
@@ -382,57 +336,7 @@ export default defineConfig({
 });
 ```
 
-```ts
-// vitest.workspace.ts — Vitest 3
-export default defineWorkspace([
-  // ...
-  {
-    // ...
-    {
-      plugins: [
-        storybookTest({
-          // ...
-          tags: {
-            include: ['test'],
-            exclude: ['experimental'],
-          },
-        }),
-      ],
-    },
-  },
-]);
-```
-
 If the same tag is in both the `include` and `exclude` arrays, the `exclude` behavior takes precedence.
-
-## Comparison to the test runner
-
-The [test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) requires a running Storybook instance to test your stories, because it visits each one, executes the play function, and listens for results. The Vitest plugin, however, transforms your stories into tests using Vite and portable stories, so it does not need to run Storybook to test your stories. Because of this reliance on Vite, the plugin can only be used with Storybook frameworks that use Vite (and [Next.js](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite.md)). The test runner, on the other hand, can be used with any Storybook framework.
-
-| Feature                                                  | Vitest addon       | test-runner              |
-| -------------------------------------------------------- | ------------------ | ------------------------ |
-| **Test types**                                           |
-| - [Interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing.md)     | ✅                 | ✅                       |
-| - [Accessibility tests](https://storybook.js.org/docs/writing-tests/accessibility-testing.md) | ✅                 | ✅                       |
-| - [Visual tests](https://storybook.js.org/docs/writing-tests/visual-testing.md)               | ✅                 | ❌                       |
-| - [Snapshot tests](https://storybook.js.org/docs/writing-tests/snapshot-testing.md)           | ❌                 | ✅                       |
-| **Testing contexts**                                     |
-| - Storybook UI                                           | ✅                 | ❌                       |
-| - Editor extensions                                      | ✅                 | ❌                       |
-| - CLI                                                    | ✅                 | ✅                       |
-| - In CI                                                  | ✅                 | ✅                       |
-| Tests run via                                            | Vitest             | Jest                     |
-| Works with all Storybook frameworks                      | ❌ (requires Vite) | ✅                       |
-| Runs tests in a real browser environment                 | ✅                 | ✅                       |
-| Calculates code coverage                                 | ✅                 | ✅ (with addon-coverage) |
-| Requires a running or published Storybook                | ❌                 | ✅                       |
-| Extensible to other addons                               | ✅                 | ❌                       |
-
-The test runner is only a CLI tool. It does not have a UI for running tests, nor does it have an editor extension. The addon, however, provides a UI in Storybook for running tests, and it enables you to run and debug tests using Vitest IDE integrations.
-
-Additionally, the test runner ran your stories as orchestrated tests in Jest, and that orchestration came with some complexity. By comparison, this plugin transforms your stories into real tests and then runs them using Vitest, which is simpler and more configurable.
-
-Finally, because of the simpler architecture and the use of Vitest, this plugin should be faster than the test runner for most projects. We'll do more benchmarking to quantify this in the future.
 
 ## FAQ
 
@@ -499,22 +403,6 @@ By default, the export name of a story is mapped to the test name. To create a m
 export const Story = {
   name: 'custom, descriptive name',
 };
-```
-
-### How do I fix the `m.createRoot is not a function` error?
-
-This error can occur when using the addon on a project that uses a React version other than 18. To work around the issue, you can provide an alias to ensure the correct React version is used. Here's an example of how to do that in the Vitest configuration file:
-
-```ts title="vitest.config.ts"
-
-export default defineConfig({
-  // ...
-  resolve: {
-    alias: {
-      '@storybook/react-dom-shim': '@storybook/react-dom-shim/dist/react-16',
-    },
-  },
-});
 ```
 
 ### How do I fix the `Error: Vitest failed to find the current suite` error?
@@ -679,7 +567,6 @@ const storybookProject = (theme: string) => ({
       headless: true,
       instances: [{ browser: 'chromium' }],
     },
-    setupFiles: ['./.storybook/vitest.setup.ts'],
   },
 });
 
@@ -705,6 +592,5 @@ This option mirrors the [`initialGlobals`](https://storybook.js.org/docs/essenti
 - [Snapshot testing](https://storybook.js.org/docs/writing-tests/snapshot-testing.md) for rendering errors and warnings
 - [Test coverage](https://storybook.js.org/docs/writing-tests/test-coverage.md) for measuring code coverage
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality

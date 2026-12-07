@@ -11,16 +11,31 @@ npm create storybook@latest
 ```
 
 ```shell
-pnpm create storybook@latest
+pnpm --allow-build=esbuild create storybook@latest
 ```
 
 ```shell
-yarn create storybook
+yarn create storybook@latest
 ```
 
 You can then get started [writing stories](https://storybook.js.org/docs/get-started/whats-a-story.md), [running tests](https://storybook.js.org/docs/writing-tests.md) and [documenting your components](https://storybook.js.org/docs/writing-docs.md). For more control over the installation process, refer to the [installation guide](https://storybook.js.org/docs/get-started/install.md).
 
 ### Requirements
+
+<GetStartedVersions
+  versions={[
+    {
+      name: 'Preact',
+      range: '^10.9.0 || >=11.0.0-0',
+      icon: '/images/logos/renderers/logo-preact.svg',
+    },
+    {
+      name: 'Vite',
+      range: '≥ 5',
+      icon: '/images/logos/builders/vite.svg',
+    },
+  ]}
+/>
 
 ## Run Storybook
 

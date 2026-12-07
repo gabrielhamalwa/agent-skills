@@ -11,7 +11,22 @@ This configuration is defined in `.storybook/main.js|ts`, which is located relat
 A typical Storybook configuration file looks like this:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  // Required
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  // Optional
+  addons: ['@storybook/addon-docs'],
+  staticDirs: ['../public'],
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -24,20 +39,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  // Required
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  // Optional
-  addons: ['@storybook/addon-docs'],
-  staticDirs: ['../public'],
-});
 ```
 
 ## config
@@ -63,6 +64,7 @@ An object to configure Storybook containing the following properties:
 - [`refs`](https://storybook.js.org/docs/api/main-config/main-config-refs.md)
 - [`security`](https://storybook.js.org/docs/api/main-config/main-config-security.md)
 - [`staticDirs`](https://storybook.js.org/docs/api/main-config/main-config-static-dirs.md)
+- [`storySorts`](https://storybook.js.org/docs/api/main-config/main-config-story-sorts.md)
 - [`swc`](https://storybook.js.org/docs/api/main-config/main-config-swc.md)
 - [`tags`](https://storybook.js.org/docs/api/main-config/main-config-tags.md)
 - [`typescript`](https://storybook.js.org/docs/api/main-config/main-config-typescript.md)

@@ -11,7 +11,18 @@ Actions work via supplying special Storybook-generated mock functions to your st
 The recommended way is to assign `fn()` to an arg, which creates a mock function that is automatically spied on by Storybook. This is very useful for writing [interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing.md).
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  // 👇 Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked
+  args: { onClick: fn() },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -21,16 +32,6 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  // 👇 Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked
-  args: { onClick: fn() },
-});
 ```
 
 When your component calls an arg (because of either the user's interaction or the `play` function) with an `fn()` assignment, the event will show up in the actions panel:
@@ -50,7 +51,20 @@ Another option is to use a global parameter to match all [argTypes](https://stor
 This is quite useful when your component has dozens (or hundreds) of methods and you do not want to manually apply the `fn` utility for each of those methods. However, **this is not the recommended** way of writing actions. That's because automatically inferred args **are not available as spies in your play function**. If you use `argTypesRegex` and your stories have play functions, you will need to also define args with the `fn` utility to test them in your play function.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  parameters: {
+    actions: { argTypesRegex: '^on.*' },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -62,21 +76,20 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  parameters: {
-    actions: { argTypesRegex: '^on.*' },
-  },
-});
-```
-
 If you need more granular control over which `argTypes` are matched, you can adjust your stories and include the `argTypesRegex` parameter. For example:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  parameters: { actions: { argTypesRegex: '^on.*' } },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -85,15 +98,6 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  parameters: { actions: { argTypesRegex: '^on.*' } },
-});
 ```
 
 This will bind a standard HTML event handler to the outermost HTML element rendered by your component and trigger an action when the event is called for a given selector. The format is `<eventname> <selector>`. The selector is optional; it defaults to all elements.
@@ -107,7 +111,20 @@ You can still use the actions panel if you need to log function calls that are u
 Mocks and spies from `storybook/test` are automatically logged as actions (when [applied as `arg` values or when given a name](#via-storybooktest-fn-spies)). The easiest way to show function calls in the actions panel is to use the `spyOn` utility function. Spies appear with a default name, which you can customize by calling the `mockName` method.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  async beforeEach() {
+    spyOn(console, 'log').mockName('console.log');
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, svelte)
 
 const preview: Preview = {
@@ -117,17 +134,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  async beforeEach() {
-    spyOn(console, 'log').mockName('console.log');
-  },
-});
 ```
 
 ### Via the `action` function
@@ -135,7 +141,34 @@ export default definePreview({
 To filter which function calls are logged, you can override the `spyOn` function's behavior by providing a custom implementation that calls the `action` function from `storybook/actions` only if it matches a specific condition to prevent it from logging all calls to the function it spies on.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+const originalConsoleLog = console.log;
+
+export default definePreview({
+  addons: [/* ... */],
+  async beforeEach() {
+    spyOn(console, 'log')
+      // Disable automatic logging in the actions panel
+      .mockName('')
+      .mockImplementation((args) => {
+        // Check if the log message matches a certain pattern
+        if (someCondition(args)) {
+          // Manually log an action
+          action('console.log')(args);
+        }
+
+        // Call the original console.log function
+        originalConsoleLog(...args);
+      });
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, svelte)
 
 const originalConsoleLog = console.log;
@@ -158,31 +191,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-const originalConsoleLog = console.log;
-
-export default definePreview({
-  async beforeEach() {
-    spyOn(console, 'log')
-      // Disable automatic logging in the actions panel
-      .mockName('')
-      .mockImplementation((args) => {
-        // Check if the log message matches a certain pattern
-        if (someCondition(args)) {
-          // Manually log an action
-          action('console.log')(args);
-        }
-
-        // Call the original console.log function
-        originalConsoleLog(...args);
-      });
-  },
-});
 ```
 
 ## API
@@ -226,7 +234,20 @@ Type: `(name?: string) => void`
 Allows you to create an action that appears in the actions panel of the Storybook UI when clicked. The action function takes an optional name parameter, which is used to identify the action in the UI.
 
 ```ts
+// Button.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  args: {
+    // 👇 Create an action that appears when the onClick event is fired
+    onClick: action('on-click'),
+  },
+});
+```
+
+```ts
 // Button.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -238,18 +259,6 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  args: {
-    // 👇 Create an action that appears when the onClick event is fired
-    onClick: action('on-click'),
-  },
-});
 ```
 
 #### `configureActions`

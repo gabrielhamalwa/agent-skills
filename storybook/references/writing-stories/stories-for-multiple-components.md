@@ -9,7 +9,27 @@ When the components you're documenting have a parent-child relationship, you can
 Here's an example with `List` and `ListItem` components:
 
 ```tsx
+// List.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: List,
+  subcomponents: { ListItem }, //👈 Adds the ListItem component as a subcomponent
+});
+
+export const Empty = meta.story();
+
+export const OneItem = meta.story({
+  render: (args) => (
+    
+      
+    
+  ),
+});
+```
+
+```tsx
 // List.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
@@ -32,25 +52,6 @@ export const OneItem: Story = {
 };
 ```
 
-```tsx
-// List.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: List,
-  subcomponents: { ListItem }, //👈 Adds the ListItem component as a subcomponent
-});
-
-export const Empty = meta.story();
-
-export const OneItem = meta.story({
-  render: (args) => (
-    
-      
-    
-  ),
-});
-```
-
 Note that by adding a `subcomponents` property to the meta (or default export), we get an extra panel on the [ArgTypes](https://storybook.js.org/docs/writing-docs/doc-blocks.md#argtypes) and [Controls](https://storybook.js.org/docs/essentials/controls.md) tables, listing the props of `ListItem`:
 
 ![Subcomponents in ArgTypes doc block](../_assets/writing-stories/doc-block-arg-types-subcomponents-for-list.png)
@@ -67,7 +68,28 @@ Let's talk about some techniques you can use to mitigate the above, which are es
 We can also reduce repetition in our stories by reusing story definitions. Here, we can reuse the `ListItem` stories' args in the story for `List`:
 
 ```tsx
+// List.stories.ts|tsx — CSF 4
+
+//👇 We're importing the necessary stories from ListItem
+
+const meta = preview.meta({
+  component: List,
+});
+
+export const ManyItems = meta.story({
+  render: (args) => (
+    
+      
+      
+      
+    
+  ),
+});
+```
+
+```tsx
 // List.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
@@ -91,26 +113,6 @@ export const ManyItems: Story = {
 };
 ```
 
-```tsx
-// List.stories.ts|tsx — CSF Next 🧪
-
-//👇 We're importing the necessary stories from ListItem
-
-const meta = preview.meta({
-  component: List,
-});
-
-export const ManyItems = meta.story({
-  render: (args) => (
-    
-      
-      
-      
-    
-  ),
-});
-```
-
 By rendering the `Unchecked` story with its args, we are able to reuse the input data from the `ListItem` stories in the `List`.
 
 However, we still aren’t using args to control the `ListItem` stories, which means we cannot change them with controls and we cannot reuse them in other, more complex component stories.
@@ -120,7 +122,24 @@ However, we still aren’t using args to control the `ListItem` stories, which m
 One way we improve that situation is by pulling the rendered subcomponent out into a `children` arg:
 
 ```tsx
+// List.stories.ts|tsx — CSF 4
+
+//👇 Instead of importing ListItem, we import the stories
+
+const meta = preview.meta({
+  component: List,
+});
+
+export const OneItem = meta.story({
+  args: {
+    children: ,
+  },
+});
+```
+
+```tsx
 // List.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 //👇 Instead of importing ListItem, we import the stories
@@ -137,22 +156,6 @@ export const OneItem: Story = {
     children: ,
   },
 };
-```
-
-```tsx
-// List.stories.ts|tsx — CSF Next 🧪
-
-//👇 Instead of importing ListItem, we import the stories
-
-const meta = preview.meta({
-  component: List,
-});
-
-export const OneItem = meta.story({
-  args: {
-    children: ,
-  },
-});
 ```
 
 Now that `children` is an arg, we can potentially reuse it in another story.
@@ -172,7 +175,39 @@ We're currently working on improving the overall experience for the children arg
 Another option that is more “data”-based is to create a special “story-generating” template component:
 
 ```tsx
+// List.stories.ts|tsx — CSF 4
+
+//👇 Imports a specific story from ListItem stories
+
+const meta = preview.meta({
+  component: List,
+});
+
+export const Empty = meta.story({
+  render: ({ items, ...args }) => {
+    return (
+      
+        {items.map((item) => (
+          
+        ))}
+      
+    );
+  },
+  args: {
+    items: [],
+  },
+});
+
+export const OneItem = Empty.extend({
+  args: {
+    items: [{ ...Unchecked.input.args }],
+  },
+});
+```
+
+```tsx
 // List.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 //👇 Imports a specific story from ListItem stories
@@ -210,37 +245,6 @@ export const OneItem = {
     items: [{ ...Unchecked.args }],
   },
 };
-```
-
-```tsx
-// List.stories.ts|tsx — CSF Next 🧪
-
-//👇 Imports a specific story from ListItem stories
-
-const meta = preview.meta({
-  component: List,
-});
-
-export const Empty = meta.story({
-  render: ({ items, ...args }) => {
-    return (
-      
-        {items.map((item) => (
-          
-        ))}
-      
-    );
-  },
-  args: {
-    items: [],
-  },
-});
-
-export const OneItem = Empty.extend({
-  args: {
-    items: [{ ...Unchecked.input.args }],
-  },
-});
 ```
 
 This approach requires more setup, but it means you can reuse the `args` to each story in a composite component. It also means you can alter the args to the component with the [Controls panel](https://storybook.js.org/docs/essentials/controls.md).

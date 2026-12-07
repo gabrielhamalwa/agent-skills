@@ -13,7 +13,7 @@ npx storybook@latest upgrade
 ```
 
 ```shell
-pnpm dlx storybook@latest upgrade
+pnpm --allow-build=esbuild dlx storybook@latest upgrade
 ```
 
 ```shell
@@ -61,24 +61,23 @@ After running the command, the script will:
 
 - Detect all Storybook projects in your repository
 - Upgrade all Storybook packages to the specified version
-- Run the relevant [automigrations](https://storybook.js.org/docs/releases/migration-guide.md#automatic-upgrade) factoring in the [breaking changes](https://storybook.js.org/docs/releases/migration-guide.md#major-breaking-changes) between your current version and the specified version
+- Run the relevant [automigrations](https://storybook.js.org/docs/releases/migration-guide.md#automigrations) factoring in the [breaking changes](https://storybook.js.org/docs/releases/migration-guide.md#before-you-upgrade) between your current version and the specified version
 - Automatically run the [doctor command](#automatic-health-check) to verify the upgrade
 
 In addition to running the command, we also recommend checking the [MIGRATION.md file](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md), for the detailed log of relevant changes and deprecations that might affect your upgrade.
 
 ### Experimental feature flags
 
-When an upgrade crosses into Storybook 10.5, the automigration step additionally offers to enable the experimental [`experimentalReview`](https://storybook.js.org/docs/api/main-config/main-config-features.md#experimentalreview) and [`experimentalDocgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#experimentaldocgenserver) feature flags.
-These are strictly opt-in and are never enabled on your behalf: they appear unchecked in the automigration prompt, and, unless you name them with `--features`, `--yes` skips them along with the other migrations that require a deliberate choice.
-If your configuration already sets one of them, to either `true` or `false`, that choice is left untouched and the flag is not offered.
+Storybook 11 currently has no experimental feature flag that the upgrade offers to enable.
+When one is added, the automigration step offers it on the upgrade that crosses its version.
+It is strictly opt-in and is never enabled on your behalf: it appears unchecked in the automigration prompt, and, unless you name it with `--features`, `--yes` skips it along with the other migrations that require a deliberate choice.
+If your configuration already sets it to either `true` or `false`, that choice is left untouched and the flag is not offered.
 
-To preselect them, including on a project that is already on 10.5 or later, list them with the [`--features` flag](https://storybook.js.org/docs/api/cli-options.md#upgrade):
+To preselect it, including on a project that is already on 10.5 or later, name it with the [`--features` flag](https://storybook.js.org/docs/api/cli-options.md#upgrade):
 
 ```bash
-storybook@latest upgrade --features experimentalReview,experimentalDocgenServer
+storybook@latest upgrade --features <flag>
 ```
-
-`experimentalDocgenServer` is only offered on frameworks that provide server-side docgen.
 
 ### Automatic health check
 
@@ -105,6 +104,16 @@ If you encounter issues during the upgrade:
 1. A `debug-storybook.log` file will be created in the repository root containing all relevant logs
 2. For more detailed information, set the log level to `debug` using the `--loglevel debug` flag
 3. Create a GitHub issue with the logs if you need help resolving the problem
+
+## Upgrade with an agent
+
+Your agent can run the upgrade for you. Copy this prompt into your agent's chat:
+
+```text
+Upgrade Storybook. Read the upgrade guide in full: https://storybook.js.org/docs/releases/upgrading.md. It gives the upgrade command for each package manager, its options, monorepo setups and troubleshooting.
+```
+
+If your project has the [Storybook skills](https://storybook.js.org/docs/ai/connect.md#install-the-skills), ask your agent to "Use the storybook-upgrade skill" instead. The skill gives the agent the same instructions. When the upgrade finishes, Storybook updates the skills to match the new version.
 
 ## Command-line options
 
@@ -158,7 +167,7 @@ npx storybook@next upgrade
 ```
 
 ```shell
-pnpm dlx storybook@next upgrade
+pnpm --allow-build=esbuild dlx storybook@next upgrade
 ```
 
 ```shell

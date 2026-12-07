@@ -28,7 +28,7 @@ Once your project is set up, you will see a testing widget in the bottom of your
 
 ![Storybook app with story status indicators, testing widget, and interactions panel annotated](../_assets/writing-tests/testing-ui-overview.png)
 
-If you cannot use the Vitest addon in your project, you can still run tests using the [test-runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md).
+The Vitest addon requires a Vite-based framework. If your project uses Webpack, [migrate to Vite](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/migration-guide.md#what-if-i-am-using-storybook-with-webpack-or-rspack) first.
 
 Next, we’ll cover some key concepts of testing in Storybook.
 
@@ -175,7 +175,25 @@ Depending on the complexity of your components, you might be able to capture man
 Render tests are a very basic kind of interaction test. To test stateful components or verify interactive behavior, you define a play function for your story:
 
 ```ts
+// Dialog.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Dialog,
+});
+
+export const Opens = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    // Click on a button and assert that a dialog appears
+    const button = canvas.getByRole('button', { name: 'Open Modal' });
+    await userEvent.click(button);
+    await expect(canvas.getByRole('dialog')).toBeInTheDocument();
+  },
+});
+```
+
+```ts
 // Dialog.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the name of your framework (e.g. react-vite, vue3-vite, etc.)
 
 const meta = {
@@ -195,29 +213,51 @@ export const Opens: Story = {
 };
 ```
 
-```ts
-// Dialog.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Dialog,
-});
-
-export const Opens = meta.story({
-  play: async ({ canvas, userEvent }) => {
-    // Click on a button and assert that a dialog appears
-    const button = canvas.getByRole('button', { name: 'Open Modal' });
-    await userEvent.click(button);
-    await expect(canvas.getByRole('dialog')).toBeInTheDocument();
-  },
-});
-```
-
 But `play` functions can also be used for setting up state, creating spies, mocking out the network, simulating user interactions with your components, asserting output, and more. They are the meat and potatoes of testing and are the foundation for the rest of your testing journey in Storybook.
 
 Here’s a more complex example, which includes [spying and mocking](https://storybook.js.org/docs/writing-tests/interaction-testing.md#spying-on-functions-with-fn) via the `fn` utility.
 
 ```ts
+// EventForm.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: EventForm,
+  // Mock functions so we can manipulate and spy on them
+  args: {
+    getUsers: fn(),
+    onSubmit: fn(),
+  },
+});
+
+export const Submits = meta.story({
+  beforeEach: async ({ args }) => {
+    // Manipulate `getUsers` mock to return mocked value
+    mocked(args.getUsers).mockResolvedValue(users);
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const usersList = canvas.getAllByRole('listitem');
+    await expect(usersList).toHaveLength(4);
+    await expect(canvas.getAllByText('VIP')).toHaveLength(2);
+
+    const titleInput = await canvas.findByLabelText('Enter a title for your event');
+    await userEvent.type(titleInput, 'Holiday party');
+
+    const submitButton = canvas.getByRole('button', { name: 'Plan event' });
+    await userEvent.click(submitButton);
+
+    // Spy on `onSubmit` to verify that it is called correctly
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      name: 'Holiday party',
+      userCount: 4,
+      data: expect.anything(),
+    });
+  },
+});
+```
+
+```ts
 // EventForm.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the name of your framework (e.g. react-vite, vue3-vite, etc.)
 
 const meta = {
@@ -256,44 +296,6 @@ export const Submits: Story = {
     });
   },
 };
-```
-
-```ts
-// EventForm.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: EventForm,
-});
-
-export const Submits = meta.story({
-  // Mock functions so we can manipulate and spy on them
-  args: {
-    getUsers: fn(),
-    onSubmit: fn(),
-  },
-  beforeEach: async ({ args }) => {
-    // Manipulate `getUsers` mock to return mocked value
-    args.getUsers.mockResolvedValue(users);
-  },
-  play: async ({ args, canvas, userEvent }) => {
-    const usersList = canvas.getAllByRole('listitem');
-    await expect(usersList).toHaveLength(4);
-    await expect(canvas.getAllByText('VIP')).toHaveLength(2);
-
-    const titleInput = await canvas.findByLabelText('Enter a title for your event');
-    await userEvent.type(titleInput, 'Holiday party');
-
-    const submitButton = canvas.getByRole('button', { name: 'Plan event' });
-    await userEvent.click(submitButton);
-
-    // Spy on `onSubmit` to verify that it is called correctly
-    await expect(args.onSubmit).toHaveBeenCalledWith({
-      name: 'Holiday party',
-      userCount: 4,
-      data: expect.anything(),
-    });
-  },
-});
 ```
 
 For more information on how to write interaction tests and mocks using the `play` function, please see the [interaction testing guide](https://storybook.js.org/docs/writing-tests/interaction-testing.md#writing-interaction-tests).
@@ -352,4 +354,3 @@ If you prefer, you can reuse your Storybook stories in a traditional testing env
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution

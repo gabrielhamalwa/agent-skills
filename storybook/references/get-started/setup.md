@@ -2,10 +2,26 @@
 
 Now that you’ve learned what stories are and how to browse them, let’s demo working on one of your components.
 
-Pick a simple component from your project, like a Button, and write a `.stories.js`, `.stories.ts`, or `.stories.svelte` file to go along with it. It might look something like this:
+Pick a simple component from your project, like a Button, and write a `.stories.js`, `.stories.jsx`, `.stories.ts`, `.stories.tsx`, or `.stories.svelte` file to go along with it. It might look something like this:
+
+```ts
+// YourComponent.stories.ts|tsx — CSF 4
+
+//👇 This default export determines where your story goes in the story list
+const meta = preview.meta({
+  component: YourComponent,
+});
+
+export const Basic = meta.story({
+  args: {
+    //👇 The args you need here will depend on your component
+  },
+});
+```
 
 ```ts
 // YourComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 //👇 This default export determines where your story goes in the story list
@@ -21,21 +37,6 @@ export const Basic: Story = {
     //👇 The args you need here will depend on your component
   },
 };
-```
-
-```ts
-// YourComponent.stories.ts|tsx — CSF Next 🧪
-
-//👇 This default export determines where your story goes in the story list
-const meta = preview.meta({
-  component: YourComponent,
-});
-
-export const Basic = meta.story({
-  args: {
-    //👇 The args you need here will depend on your component
-  },
-});
 ```
 
 Go to your Storybook to view the rendered component. It’s OK if it looks a bit unusual right now.
@@ -71,7 +72,7 @@ Your project may have additional requirements before components can be rendered 
 
 If you see errors on the CLI when you run the `yarn storybook` command, you likely need to make changes to Storybook’s build configuration. Here are some things to try:
 
-- [Presets](https://storybook.js.org/docs/addons/addon-types.md) bundle common configurations for various technologies into Storybook. In particular, presets exist for Create React App and Ant Design.
+- [Presets](https://storybook.js.org/docs/addons/addon-types.md) bundle common configurations for various technologies into Storybook. In particular, presets exist for Ant Design.
 - Specify a custom [Babel configuration](https://storybook.js.org/docs/configure/integration/compilers.md#babel) for Storybook. Storybook automatically tries to use your project’s config if it can.
 - Adjust the [Webpack configuration](https://storybook.js.org/docs/builders/webpack.md) that Storybook uses. Try patching in your own configuration if needed.
 
@@ -96,7 +97,26 @@ Use [decorators](https://storybook.js.org/docs/writing-stories/decorators.md) to
 Use [decorators](https://storybook.js.org/docs/writing-stories/decorators.md) to “wrap” every story in the necessary context providers. The [`.storybook/preview.*`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering) file allows you to customize how components render in Canvas, the preview iframe. This file can be written in JavaScript (`preview.js`) or TypeScript (`preview.ts`). See how you can wrap every component rendered in Storybook with [Styled Components](https://styled-components.com/) `ThemeProvider`, [Vue's Vuetify](https://vuetifyjs.com/en/), Svelte's [Bits UI](https://bits-ui.com/) `BitsConfig`, or with an Angular theme provider component in the example below.
 
 ```tsx
+// .storybook/preview.tsx — CSF 4
+
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  decorators: [
+    (Story) => (
+      
+        
+        
+      
+    ),
+  ],
+});
+```
+
+```tsx
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
@@ -112,23 +132,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```tsx
-// .storybook/preview.tsx — CSF Next 🧪
-
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  decorators: [
-    (Story) => (
-      
-        
-        
-      
-    ),
-  ],
-});
 ```
 
 </details>

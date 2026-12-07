@@ -48,7 +48,7 @@ addons.register('my-addon', () => {
     //👇 Sets the type of UI element in Storybook
     type: types.TOOL,
     //👇 Shows the Toolbar UI element if the story canvas is being viewed
-    match: ({ tabId, viewMode }) => !tabId && viewMode === 'story',
+    match: ({ viewMode }) => viewMode === 'story',
     render: ({ active }) => (
       
         
@@ -60,35 +60,11 @@ addons.register('my-addon', () => {
 
 The `match` property allows you to conditionally render your toolbar addon, [based on the current view](https://storybook.js.org/docs/addons/writing-addons.md#conditionally-render-the-addon). The `icon` element used in the example loads the icons from the `storybook/internal/components` module. See [here](https://storybook.js.org/docs/faq.md#what-icons-are-available-for-my-toolbar-or-my-addon) for the list of available icons that you can use.
 
-### Tabs
-
-Tab addons allow you to create your own custom tabs in Storybook.
-
-![Storybook tab addon](../_assets/addons/storybook-tab.png)
-
-Use this boilerplate code to add a new `Tab` to Storybook's UI:
-
-```js
-// addon-tab/manager.js
-
-addons.register('my-addon', () => {
-  addons.add('my-addon/tab', {
-    type: types.TAB,
-    title: 'Example Storybook tab',
-    render: () => (
-      <div>
-        <h2>I'm a tabbed addon in Storybook</h2>
-      </div>
-    ),
-  });
-});
-```
-
 Learn how to write your own addon that includes these UI elements [here](https://storybook.js.org/docs/addons/writing-addons.md).
 
 ## Preset addons
 
-Storybook preset addons are grouped collections of `babel`, `webpack`, and `addons` configurations to integrate Storybook and other technologies. For example the official [preset-create-react-app](https://github.com/storybookjs/presets/tree/master/packages/preset-create-react-app).
+Storybook preset addons are grouped collections of `babel`, `webpack`, and `addons` configurations to integrate Storybook and other technologies. For example the official [`@storybook/preset-react-webpack`](https://github.com/storybookjs/storybook/tree/next/code/presets/react-webpack).
 
 Use this boilerplate code while writing your own preset addon.
 

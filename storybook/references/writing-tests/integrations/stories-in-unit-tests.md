@@ -8,7 +8,7 @@ Stories are a practical starting point for UI testing. Import stories into tools
 
 ## Write a test with Testing Library
 
-[Testing Library](https://testing-library.com/) is a suite of helper libraries for browser-based component tests. With [Component Story Format](https://storybook.js.org/docs/api/csf.md), your stories are reusable with Testing Library. Each named export (story) is renderable within your testing setup. For example, if you were working on a login component and wanted to test the invalid credentials scenario, here's how you could write your test:
+[Testing Library](https://testing-library.com/) is a suite of helper libraries for browser-based component tests. With [Component Story Format](https://storybook.js.org/docs/writing-stories/csf.md), your stories are reusable with Testing Library. Each named export (story) is renderable within your testing setup. For example, if you were working on a login component and wanted to test the invalid credentials scenario, here's how you could write your test:
 
 Storybook provides a [`composeStories`](https://storybook.js.org/docs/api/portable-stories/portable-stories-vitest.md#composestories) utility that helps convert stories from a test file into renderable elements that can be reused in your Node tests with JSDOM. It also allows you to apply other Storybook features that you have enabled your project (e.g., [decorators](https://storybook.js.org/docs/writing-stories/decorators.md), [args](https://storybook.js.org/docs/writing-stories/args.md)) into your tests, enabling you to reuse your stories in your testing environment of choice (e.g., [Jest](https://jestjs.io/), [Vitest](https://vitest.dev/)), ensuring your tests are always in sync with your stories without having to rewrite them. This is what we refer to as portable stories in Storybook.
 
@@ -37,6 +37,10 @@ test('Checks if the form is valid', async () => {
 ```
 
 These examples use Testing Library's `screen` queries because the composed stories run inside your unit test renderer. In a story's `play` function, prefer the provided `canvas` queries so interactions stay scoped to the rendered story.
+
+In test files that contain stories, import `userEvent` from `storybook/test` rather than `@testing-library/user-event`. Storybook uses its own copy of `user-event` when running stories, so importing `@testing-library/user-event` can cause conflicts between both copies.
+
+If you see that components don't receive click or keyboard events in a story, it could be because you imported from `@testing-library/user-event`.
 
 You **must** [configure your test environment to use portable stories](https://storybook.js.org/docs/api/portable-stories/portable-stories-vitest.md#1-apply-project-level-annotations) to ensure your stories are composed with all aspects of your Storybook configuration, such as [decorators](https://storybook.js.org/docs/writing-stories/decorators.md).
 
@@ -84,7 +88,7 @@ const ValidForm = composeStory(ValidFormStory, Meta, {
 
 ## Run tests on a single story
 
-You can use the [`composeStory`](https://storybook.js.org/docs/api/portable-stories/portable-stories-vitest.md#composestory) function to allow your tests to run on a single story. However, if you're relying on this method, we recommend that you supply the story metadata (i.e., the [default export](https://storybook.js.org/docs/writing-stories/index.md#default-export)) to the `composeStory` function. This ensures that your tests can accurately determine the correct information about the story. For example:
+You can use the [`composeStory`](https://storybook.js.org/docs/api/portable-stories/portable-stories-vitest.md#composestory) function to allow your tests to run on a single story. However, if you're relying on this method, we recommend that you supply the story metadata (i.e., the [default export](https://storybook.js.org/docs/writing-stories/index.md#meta)) to the `composeStory` function. This ensures that your tests can accurately determine the correct information about the story. For example:
 
 ```ts
 // Form.test.ts|tsx
@@ -200,5 +204,4 @@ export default defineConfig({
 - [Test coverage](https://storybook.js.org/docs/writing-tests/test-coverage.md) for measuring code coverage
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
 - [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md) for running tests in Storybook
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios

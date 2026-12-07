@@ -79,7 +79,22 @@ In both use cases (MDX and automatic docs), many of the doc blocks can be custom
 For example, you can filter out the `style` prop from all [`Controls`](https://storybook.js.org/docs/api/doc-blocks/doc-block-controls.md) tables through your Storybook:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [addonDocs()],
+  parameters: {
+    docs: {
+      controls: { exclude: ['style'] },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -91,20 +106,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  addons: [addonDocs()],
-  parameters: {
-    docs: {
-      controls: { exclude: ['style'] },
-    },
-  },
-});
 ```
 
 Parameters can also be defined at the [component](https://storybook.js.org/docs/writing-stories/parameters.md#component-parameters) (or meta) level or the [story](https://storybook.js.org/docs/writing-stories/parameters.md#story-parameters) level, allowing you to customize Doc Blocks exactly as you need, where you need.
@@ -171,7 +172,7 @@ The `Markdown` block allows you to import and include plain markdown in your MDX
 
 ### [Meta](https://storybook.js.org/docs/api/doc-blocks/doc-block-meta.md)
 
-The `Meta` block is used to [attach](#attached-vs-unattached) a custom MDX docs page alongside a component’s list of stories. It doesn’t render any content but serves two purposes in an MDX file:
+The `Meta` block is used to [attach](https://storybook.js.org/docs/writing-docs/mdx.md#using-the-meta-doc-block) a custom MDX docs page alongside a component’s list of stories. It doesn’t render any content but serves two purposes in an MDX file:
 
 - Attaches the MDX file to a component and its stories, or
 - Controls the location of the unattached docs entry in the sidebar.
@@ -249,7 +250,50 @@ Storybook also provides a [`useOf` hook](https://storybook.js.org/docs/api/doc-b
 Storybook's Doc Blocks are highly customizable and helpful building blocks to assist you with building your custom documentation. Although most of them enable you to customize them with parameters or globally to create custom [documentation templates](#customizing-the-automatic-docs-page), they are primarily designed for MDX files. For example, if you try to add the `ColorPalette` block to your stories as follows, you'll get an error message when the story loads in Storybook.
 
 ```tsx
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+const theme = {
+  colors: {
+    primaryDark: {
+      value: '#1C1C1C',
+    },
+    primaryRegular: {
+      value: '#363636',
+    },
+    primaryLight1: {
+      value: '#4D4D4D',
+    },
+    primaryLight2: {
+      value: '#878787',
+    },
+    primaryLight3: {
+      value: '#D1D1D1',
+    },
+    primaryLight4: {
+      value: '#EDEDED',
+    },
+  },
+};
+
+// ❌ Don't use the Doc Blocks inside your stories. It will break Storybook with a cryptic error.
+export const Colors = meta.story({
+  render: () => (
+    
+      {Object.entries(theme.colors).map(([key, { value }]) => (
+        
+      ))}
+    
+  ),
+});
+```
+
+```tsx
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -292,48 +336,6 @@ export const Colors: Story = {
     
   ),
 };
-```
-
-```tsx
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-const theme = {
-  colors: {
-    primaryDark: {
-      value: '#1C1C1C',
-    },
-    primaryRegular: {
-      value: '#363636',
-    },
-    primaryLight1: {
-      value: '#4D4D4D',
-    },
-    primaryLight2: {
-      value: '#878787',
-    },
-    primaryLight3: {
-      value: '#D1D1D1',
-    },
-    primaryLight4: {
-      value: '#EDEDED',
-    },
-  },
-};
-
-// ❌ Don't use the Doc Blocks inside your stories. It will break Storybook with a cryptic error.
-export const Colors = meta.story({
-  render: () => (
-    
-      {Object.entries(theme.colors).map(([key, { value }]) => (
-        
-      ))}
-    
-  ),
-});
 ```
 
 **Learn more about Storybook documentation**

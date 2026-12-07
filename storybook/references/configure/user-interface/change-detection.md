@@ -17,7 +17,7 @@ The following are required for change detection to work:
 - **Git repository**: Storybook uses `git diff` to detect changed files.
 - **Supported builder**: Storybook traces changed files through the builder's module import graph to identify all affected stories. Both Vite and webpack5 builders are supported. Other builders can gain support by implementing a change-detection adapter.
 
-If change detection status indicators never appear in your sidebar, check that both requirements above are met and that the feature has not been [disabled](#configuration).
+If change detection status indicators never appear in your sidebar, check that both requirements above are met.
 
 ## Status indicators
 
@@ -51,38 +51,6 @@ For more granular control (e.g., to view only new stories) open the filter menu 
 
 ![Filter menu showing change detection status options](../../_assets/configure/change-detection-filter-menu.png)
 
-## Configuration
-
-Change detection is enabled by default. To disable it, set [`features.changeDetection`](https://storybook.js.org/docs/api/main-config/main-config-features.md#changedetection) to `false` in your Storybook configuration:
-
-```ts
-// .storybook/main.ts — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    changeDetection: false,
-  },
-};
-
-export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    changeDetection: false,
-  },
-});
-```
-
 ## Troubleshooting
 
 If status icons don't appear in your sidebar, check the following:
@@ -90,7 +58,6 @@ If status icons don't appear in your sidebar, check the following:
 - The dev server terminal log for messages prefixed with `Change detection:` — startup errors, unsupported builder warnings, and parse failures all surface there.
 - That you are running `storybook dev` against a supported builder (Vite or webpack5).
 - That your project is inside a git repository.
-- That `features.changeDetection` is not set to `false` in your Storybook configuration.
 
 ### Workspace sibling packages not tracked in monorepos
 

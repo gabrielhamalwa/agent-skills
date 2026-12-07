@@ -14,10 +14,19 @@ If you have stories in the older pre-Storybook 6 style, check the [args & contro
 
 ## Choosing the control type
 
-By default, Storybook will choose a control for each arg based on its initial value. This will work well with specific arg types (e.g., `boolean` or `string`). To enable them, add the `component` annotation to the meta (or default export) of your story file, and it will be used to infer the controls and auto-generate the matching [`argTypes`](https://storybook.js.org/docs/api/arg-types.md) for your component using [`react-docgen`](https://github.com/reactjs/react-docgen), a documentation generator for React components that also includes first-class support for TypeScript.
+By default, Storybook will choose a control for each arg based on its initial value. This works well with specific arg types (e.g., `boolean` or `string`). To enable them, add the `component` annotation to the meta (or default export) of your story file. Storybook's server-side docgen then infers the controls and generates the matching [`argTypes`](https://storybook.js.org/docs/api/arg-types.md) from your React component and its TypeScript types.
+
+```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+```
 
 ```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -25,20 +34,21 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
 ```
 
 By default, Storybook will choose a control for each arg based on its initial value. This will work well with specific arg types (e.g., `boolean` or `string`). To enable them, add the `component` annotation to the meta (or default export) of your story file, and it will be used to infer the controls and auto-generate the matching [`argTypes`](https://storybook.js.org/docs/api/arg-types.md) for your component provided by the framework you've chosen to use.
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -46,14 +56,6 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
 ```
 
 If you're using a framework that doesn't support this feature, you'll need to define the `argTypes` for your component [manually](#fully-custom-args).
@@ -61,7 +63,22 @@ If you're using a framework that doesn't support this feature, you'll need to de
 For instance, suppose you have a `variant` arg on your story that should be `primary` or `secondary`:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+
+export const Primary = meta.story({
+  args: {
+    variant: 'primary',
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -78,32 +95,33 @@ export const Primary: Story = {
 };
 ```
 
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
-
-export const Primary = meta.story({
-  args: {
-    variant: 'primary',
-  },
-});
-```
-
 By default, Storybook will render a free text input for the `variant` arg:
 
 ![Control using a string](../_assets/essentials/addon-controls-args-variant-string.png)
 
 It works as long as you type a valid string into the auto-generated text control. Still, it's not the best UI for our scenario, given that the component only accepts `primary` or `secondary` as variants. Let’s replace it with Storybook’s radio component.
 
-We can specify which controls get used by declaring a custom [argType](https://storybook.js.org/docs/api/arg-types.md) for the `variant` property. ArgTypes encode basic metadata for args, such as name, description, and defaultValue for an arg. These get automatically filled in by Storybook Docs.
+We can specify which controls get used by declaring a custom [argType](https://storybook.js.org/docs/api/arg-types.md) for the `variant` property. ArgTypes encode basic metadata for args, such as name and description. These get automatically filled in by Storybook Docs.
 
 `ArgTypes` can also contain arbitrary annotations, which the user can override. Since `variant` is a component property, let's put that annotation on the meta (or default export).
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  argTypes: {
+    variant: {
+      options: ['primary', 'secondary'],
+      control: { type: 'radio' },
+    },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -117,20 +135,6 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  argTypes: {
-    variant: {
-      options: ['primary', 'secondary'],
-      control: { type: 'radio' },
-    },
-  },
-});
 ```
 
 ArgTypes are a powerful feature that can be used to customize the controls for your stories. For more information, see the documentation about [customizing controls](#annotation) with `argTypes` annotation.
@@ -151,7 +155,25 @@ Controls can automatically be inferred from arg's name with [regex](https://deve
 If you haven't used the CLI to set the configuration, or if you want to define your patterns, use the `matchers` property in the `controls` parameter:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  parameters: {
+    controls: {
+      matchers: {
+        color: /(background|color)$/i,
+        date: /Date$/,
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -168,28 +190,34 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  parameters: {
-    controls: {
-      matchers: {
-        color: /(background|color)$/i,
-        date: /Date$/,
-      },
-    },
-  },
-});
-```
-
 ## Fully custom args
 
 Until now, we only used auto-generated controls based on the component for which we're writing stories. If we are writing [complex stories](https://storybook.js.org/docs/writing-stories/stories-for-multiple-components.md), we may want to add controls for args that aren’t part of the component. For example, here's how you could use a `footer` arg to populate a child component:
 
 ```tsx
+// Page.stories.ts|tsx — CSF 4
+
+type CustomArgs = { footer?: string };
+
+const meta = preview.type<{ args: CustomArgs }>().meta({
+  component: Page,
+  render: ({ footer, ...args }) => (
+    
+      <footer>{footer}</footer>
+    
+  ),
+});
+
+export const CustomFooter = meta.story({
+  args: {
+    footer: 'Built with Storybook',
+  },
+});
+```
+
+```tsx
 // Page.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 type PagePropsAndCustomArgs = React.ComponentProps<typeof Page> & { footer?: string };
@@ -201,7 +229,7 @@ const meta = {
       <footer>{footer}</footer>
     
   ),
-} satisfies Meta;
+} satisfies Meta<PagePropsAndCustomArgs>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
@@ -211,29 +239,6 @@ export const CustomFooter = {
     footer: 'Built with Storybook',
   },
 } satisfies Story;
-```
-
-```tsx
-// Page.stories.ts|tsx — CSF Next 🧪
-
-type PagePropsAndCustomArgs = React.ComponentProps<typeof Page> & {
-  footer?: string;
-};
-
-const meta = preview.type<{ args: PagePropsAndCustomArgs }>().meta({
-  component: Page,
-  render: ({ footer, ...args }) => (
-    <Page {...args}>
-      <footer>{footer}</footer>
-    
-  ),
-});
-
-export const CustomFooter = meta.story({
-  args: {
-    footer: 'Built with Storybook',
-  },
-});
 ```
 
 By default, Storybook will add controls for all args that:
@@ -251,7 +256,44 @@ When dealing with non-primitive values, you'll notice that you'll run into some 
 One way to deal with this is to use primitive values (e.g., strings) as arg values and add a custom `render` function to convert them to their complex counterpart before rendering. It isn't the nicest way to do it (see below), but certainly the most flexible.
 
 ```tsx
+// YourComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: YourComponent,
+  //👇 Creates specific argTypes with options
+  argTypes: {
+    propertyA: {
+      options: ['Item One', 'Item Two', 'Item Three'],
+      control: { type: 'select' }, // Automatically inferred when 'options' is defined
+    },
+    propertyB: {
+      options: ['Another Item One', 'Another Item Two', 'Another Item Three'],
+    },
+  },
+});
+
+const someFunction = (valuePropertyA, valuePropertyB) => {
+  // Do some logic here
+};
+
+export const ExampleStory = meta.story({
+  render: (args) => {
+    const { propertyA, propertyB } = args;
+    //👇 Assigns the function result to a variable
+    const someFunctionResult = someFunction(propertyA, propertyB);
+
+    return ;
+  },
+  args: {
+    propertyA: 'Item One',
+    propertyB: 'Another Item One',
+  },
+});
+```
+
+```tsx
 // YourComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -290,46 +332,37 @@ export const ExampleStory: Story = {
 };
 ```
 
-```tsx
-// YourComponent.stories.ts|tsx — CSF Next 🧪
+Unless you need the flexibility of a function, an easier way to map primitives to complex values before rendering is to define a `mapping`; additionally, you can specify `control.labels` to configure custom labels for your checkbox, radio, or select input.
+
+```ts
+// Button.stories.ts|tsx — CSF 4
+
+const arrows = { ArrowUp, ArrowDown, ArrowLeft, ArrowRight };
 
 const meta = preview.meta({
-  component: YourComponent,
-  //👇 Creates specific argTypes with options
+  component: Button,
   argTypes: {
-    propertyA: {
-      options: ['Item One', 'Item Two', 'Item Three'],
-      control: { type: 'select' }, // Automatically inferred when 'options' is defined
+    arrow: {
+      options: Object.keys(arrows), // An array of serializable values
+      mapping: arrows, // Maps serializable option values to complex arg values
+      control: {
+        type: 'select', // Type 'select' is automatically inferred when 'options' is defined
+        labels: {
+          // 'labels' maps option values to string labels
+          ArrowUp: 'Up',
+          ArrowDown: 'Down',
+          ArrowLeft: 'Left',
+          ArrowRight: 'Right',
+        },
+      },
     },
-    propertyB: {
-      options: ['Another Item One', 'Another Item Two', 'Another Item Three'],
-    },
-  },
-});
-
-const someFunction = (valuePropertyA, valuePropertyB) => {
-  // Do some logic here
-};
-
-export const ExampleStory = meta.story({
-  render: (args) => {
-    const { propertyA, propertyB } = args;
-    //👇 Assigns the function result to a variable
-    const someFunctionResult = someFunction(propertyA, propertyB);
-
-    return ;
-  },
-  args: {
-    propertyA: 'Item One',
-    propertyB: 'Another Item One',
   },
 });
 ```
 
-Unless you need the flexibility of a function, an easier way to map primitives to complex values before rendering is to define a `mapping`; additionally, you can specify `control.labels` to configure custom labels for your checkbox, radio, or select input.
-
 ```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const arrows = { ArrowUp, ArrowDown, ArrowLeft, ArrowRight };
@@ -357,32 +390,6 @@ const meta = {
 export default meta;
 ```
 
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const arrows = { ArrowUp, ArrowDown, ArrowLeft, ArrowRight };
-
-const meta = preview.meta({
-  component: Button,
-  argTypes: {
-    arrow: {
-      options: Object.keys(arrows), // An array of serializable values
-      mapping: arrows, // Maps serializable option values to complex arg values
-      control: {
-        type: 'select', // Type 'select' is automatically inferred when 'options' is defined
-        labels: {
-          // 'labels' maps option values to string labels
-          ArrowUp: 'Up',
-          ArrowDown: 'Down',
-          ArrowLeft: 'Left',
-          ArrowRight: 'Right',
-        },
-      },
-    },
-  },
-});
-```
-
 Note that both `mapping` and `control.labels` don't have to be exhaustive. If the currently selected option is not listed, it's used verbatim.
 
 ## Creating and editing stories from controls
@@ -392,8 +399,6 @@ You can create or edit stories, directly from the Controls panel.
 ### Create a new story
 
 Open the Controls panel for a story and adjust the value of a control. Then save those changes as a new story.
-
-If you're working on a component that does not yet have any stories, you can click the ➕ button in the sidebar to search for your component and have a basic story created for you.
 
 ### Edit a story
 
@@ -435,7 +440,63 @@ As shown above, you can configure individual controls with the “control" annot
 The `date` control will convert the date into a UNIX timestamp when the value changes. It's a known limitation that will be fixed in a future release. If you need to represent the actual date, you'll need to update the story's implementation and convert the value into a date object.
 
 ```ts
+// Gizmo.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Gizmo,
+  argTypes: {
+    canRotate: {
+      control: 'boolean',
+    },
+    width: {
+      control: { type: 'number', min: 400, max: 1200, step: 50 },
+    },
+    height: {
+      control: { type: 'range', min: 200, max: 1500, step: 50 },
+    },
+    rawData: {
+      control: 'object',
+    },
+    coordinates: {
+      control: 'object',
+    },
+    texture: {
+      control: {
+        type: 'file',
+        accept: '.png',
+      },
+    },
+    position: {
+      control: 'radio',
+      options: ['left', 'right', 'center'],
+    },
+    rotationAxis: {
+      control: 'check',
+      options: ['x', 'y', 'z'],
+    },
+    scaling: {
+      control: 'select',
+      options: [10, 50, 75, 100, 200],
+    },
+    label: {
+      control: 'text',
+    },
+    meshColors: {
+      control: {
+        type: 'color',
+        presetColors: ['#ff0000', '#00ff00', '#0000ff'],
+      },
+    },
+    revisionDate: {
+      control: 'date',
+    },
+  },
+});
+```
+
+```ts
 // Gizmo.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -492,61 +553,6 @@ const meta = {
 export default meta;
 ```
 
-```ts
-// Gizmo.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Gizmo,
-  argTypes: {
-    canRotate: {
-      control: 'boolean',
-    },
-    width: {
-      control: { type: 'number', min: 400, max: 1200, step: 50 },
-    },
-    height: {
-      control: { type: 'range', min: 200, max: 1500, step: 50 },
-    },
-    rawData: {
-      control: 'object',
-    },
-    coordinates: {
-      control: 'object',
-    },
-    texture: {
-      control: {
-        type: 'file',
-        accept: '.png',
-      },
-    },
-    position: {
-      control: 'radio',
-      options: ['left', 'right', 'center'],
-    },
-    rotationAxis: {
-      control: 'check',
-      options: ['x', 'y', 'z'],
-    },
-    scaling: {
-      control: 'select',
-      options: [10, 50, 75, 100, 200],
-    },
-    label: {
-      control: 'text',
-    },
-    meshColors: {
-      control: {
-        type: 'color',
-        presetColors: ['#ff0000', '#00ff00', '#0000ff'],
-      },
-    },
-    revisionDate: {
-      control: 'date',
-    },
-  },
-});
-```
-
 Numeric data types will default to a `number` control unless additional configuration is provided.
 
 ### Parameters
@@ -560,7 +566,20 @@ Since Controls is built on the same engine as Storybook Docs, it can also show p
 To enable expanded mode globally, add the following to [`.storybook/preview.ts|tsx`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering):
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  parameters: {
+    controls: { expanded: true },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -570,17 +589,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  parameters: {
-    controls: { expanded: true },
-  },
-});
 ```
 
 Here's what the resulting UI looks like:
@@ -592,7 +600,22 @@ Here's what the resulting UI looks like:
 For `color` controls, you can specify an array of `presetColors`, either on the `control` in `argTypes`, or as a parameter under the `controls` namespace:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  parameters: {
+    controls: {
+      presetColors: [{ color: '#ff4785', title: 'Coral' }, 'rgba(0, 159, 183, 1)', '#fe4a49'],
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -604,19 +627,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  parameters: {
-    controls: {
-      presetColors: [{ color: '#ff4785', title: 'Coral' }, 'rgba(0, 159, 183, 1)', '#fe4a49'],
-    },
-  },
-});
 ```
 
 Color presets can be defined as an object with `color` and `title` or a simple CSS color string. These will then be available as swatches in the color picker. When you hover over the color swatch, you'll be able to see its title. It will default to the nearest CSS color name if none is specified.
@@ -630,7 +640,40 @@ To make this possible, you can use optional `include` and `exclude` configuratio
 Consider the following story snippets:
 
 ```ts
+// YourComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: YourComponent,
+});
+
+export const ArrayInclude = meta.story({
+  parameters: {
+    controls: { include: ['foo', 'bar'] },
+  },
+});
+
+export const RegexInclude = meta.story({
+  parameters: {
+    controls: { include: /^hello*/ },
+  },
+});
+
+export const ArrayExclude = meta.story({
+  parameters: {
+    controls: { exclude: ['foo', 'bar'] },
+  },
+});
+
+export const RegexExclude = meta.story({
+  parameters: {
+    controls: { exclude: /^hello*/ },
+  },
+});
+```
+
+```ts
 // YourComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -665,38 +708,6 @@ export const RegexExclude: Story = {
 };
 ```
 
-```ts
-// YourComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: YourComponent,
-});
-
-export const ArrayInclude = meta.story({
-  parameters: {
-    controls: { include: ['foo', 'bar'] },
-  },
-});
-
-export const RegexInclude = meta.story({
-  parameters: {
-    controls: { include: /^hello*/ },
-  },
-});
-
-export const ArrayExclude = meta.story({
-  parameters: {
-    controls: { exclude: ['foo', 'bar'] },
-  },
-});
-
-export const RegexExclude = meta.story({
-  parameters: {
-    controls: { exclude: /^hello*/ },
-  },
-});
-```
-
 #### Sorting controls
 
 By default, controls are unsorted and use whatever order the args data is processed in (`none`). Additionally, you can sort them alphabetically by the arg's name (`alpha`) or with the required args first (`requiredFirst`).
@@ -704,7 +715,17 @@ By default, controls are unsorted and use whatever order the args data is proces
 Consider the following snippet to force required args first:
 
 ```ts
+// YourComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: YourComponent,
+  parameters: { controls: { sort: 'requiredFirst' } },
+});
+```
+
+```ts
 // YourComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -713,15 +734,6 @@ const meta = {
 } satisfies Meta<typeof YourComponent>;
 
 export default meta;
-```
-
-```ts
-// YourComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: YourComponent,
-  parameters: { controls: { sort: 'requiredFirst' } },
-});
 ```
 
 ### Disable controls for specific properties
@@ -731,7 +743,24 @@ Aside from the features already documented here, Controls can also be disabled f
 Suppose you want to turn off Controls for a property called `foo` in a component's story. The following example illustrates how:
 
 ```ts
+// YourComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: YourComponent,
+  argTypes: {
+    // foo is the property we want to remove from the UI
+    foo: {
+      table: {
+        disable: true,
+      },
+    },
+  },
+});
+```
+
+```ts
 // YourComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -747,22 +776,6 @@ const meta = {
 } satisfies Meta<typeof YourComponent>;
 
 export default meta;
-```
-
-```ts
-// YourComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: YourComponent,
-  argTypes: {
-    // foo is the property we want to remove from the UI
-    foo: {
-      table: {
-        disable: true,
-      },
-    },
-  },
-});
 ```
 
 Resulting in the following change in Storybook UI:
@@ -770,7 +783,22 @@ Resulting in the following change in Storybook UI:
 The previous example also removed the prop documentation from the table. In some cases, this is fine. However, sometimes you might want to render the prop documentation without a control. The following example illustrates how:
 
 ```ts
+// YourComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: YourComponent,
+  argTypes: {
+    // foo is the property we want to remove from the UI
+    foo: {
+      control: false,
+    },
+  },
+});
+```
+
+```ts
 // YourComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -784,20 +812,6 @@ const meta = {
 } satisfies Meta<typeof YourComponent>;
 
 export default meta;
-```
-
-```ts
-// YourComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: YourComponent,
-  argTypes: {
-    // foo is the property we want to remove from the UI
-    foo: {
-      control: false,
-    },
-  },
-});
 ```
 
 As with other Storybook properties, such as [decorators](https://storybook.js.org/docs/writing-stories/decorators.md), you can apply the same pattern at a story level for more granular cases.
@@ -809,7 +823,24 @@ In some cases, it's useful to be able to conditionally exclude a control based o
 Consider a collection of "advanced" settings only visible when the user toggles an "advanced" toggle.
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  argTypes: {
+    label: { control: 'text' }, // Always shows the control
+    advanced: { control: 'boolean' },
+    // Only enabled if advanced is true
+    margin: { control: 'number', if: { arg: 'advanced' } },
+    padding: { control: 'number', if: { arg: 'advanced' } },
+    cornerRadius: { control: 'number', if: { arg: 'advanced' } },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -825,28 +856,33 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  argTypes: {
-    label: { control: 'text' }, // Always shows the control
-    advanced: { control: 'boolean' },
-    // Only enabled if advanced is true
-    margin: { control: 'number', if: { arg: 'advanced' } },
-    padding: { control: 'number', if: { arg: 'advanced' } },
-    cornerRadius: { control: 'number', if: { arg: 'advanced' } },
-  },
-});
 ```
 
 Or consider a constraint where if the user sets one control value, it doesn't make sense for the user to be able to set another value.
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  argTypes: {
+    // Button can be passed a label or an image, not both
+    label: {
+      control: 'text',
+      if: { arg: 'image', truthy: false },
+    },
+    image: {
+      control: 'select',
+      options: ['foo.jpg', 'bar.jpg'],
+      if: { arg: 'label', truthy: false },
+    },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -866,26 +902,6 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  argTypes: {
-    // Button can be passed a label or an image, not both
-    label: {
-      control: 'text',
-      if: { arg: 'image', truthy: false },
-    },
-    image: {
-      control: 'select',
-      options: ['foo.jpg', 'bar.jpg'],
-      if: { arg: 'label', truthy: false },
-    },
-  },
-});
 ```
 
 The query object must contain either an `arg` or `global` target:

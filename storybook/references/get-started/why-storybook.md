@@ -27,7 +27,25 @@ When developing a component variation in isolation, save it as a story. [Stories
 You write stories for granular UI component variation and then use those stories in development, testing, and documentation.
 
 ```ts
+// Histogram.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Histogram,
+});
+
+export const Basic = meta.story({
+  args: {
+    dataType: 'latency',
+    showHistogramLabels: true,
+    histogramAccentColor: '#1EA7FD',
+    label: 'Latency distribution',
+  },
+});
+```
+
+```ts
 // Histogram.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -45,23 +63,6 @@ export const Basic: Story = {
     label: 'Latency distribution',
   },
 };
-```
-
-```ts
-// Histogram.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Histogram,
-});
-
-export const Basic = meta.story({
-  args: {
-    dataType: 'latency',
-    showHistogramLabels: true,
-    histogramAccentColor: '#1EA7FD',
-    label: 'Latency distribution',
-  },
-});
 ```
 
 ### Storybook keeps track of every story
@@ -126,7 +127,7 @@ Storybook is compatible with your continuous integration workflow. Add it as a C
 
 ## Write stories once, reuse everywhere
 
-Storybook is powered by [Component Story Format](https://storybook.js.org/docs/api/csf.md), an open standard based on JavaScript ES6 modules. This enables stories to interoperate between development, testing, and design tools. Each story is exported as a JavaScript function enabling you to reuse it with other tools. No vendor lock-in.
+Storybook is powered by [Component Story Format](https://storybook.js.org/docs/writing-stories/csf.md), an open standard based on JavaScript ES6 modules. This enables stories to interoperate between development, testing, and design tools. Each story is exported as a JavaScript function enabling you to reuse it with other tools. No vendor lock-in.
 
 Reuse stories with [Jest](https://jestjs.io/) or [Vitest](https://vitest.dev/) and [Testing Library](https://testing-library.com/) to verify interactions. Put them in [Chromatic](https://www.chromatic.com/?utm_source=storybook_website&utm_medium=link&utm_campaign=storybook) for visual testing. Audit story accessibility with [Axe](https://github.com/dequelabs/axe-core). Or test user flows with [Playwright](https://playwright.dev/) and [Cypress](https://www.cypress.io/). Reuse unlocks more workflows at no extra cost.
 

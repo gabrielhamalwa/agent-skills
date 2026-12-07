@@ -9,7 +9,22 @@ Code executed in the preview file (`.storybook/preview.ts|tsx`) runs for every s
 Here's an example of how you might use the preview file to initialize a library that must run before your components render:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using, e.g. nextjs, nextjs-vite, react-vite, etc.
+
+initialize();
+
+const preview = definePreview({
+  addons: [/* ... */],
+  // ...
+});
+
+export default preview;
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 initialize();
@@ -17,19 +32,6 @@ initialize();
 const preview: Preview = {
   // ...
 };
-
-export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using, e.g. nextjs, nextjs-vite, react-vite, etc.
-
-initialize();
-
-const preview = definePreview({
-  // ...
-});
 
 export default preview;
 ```

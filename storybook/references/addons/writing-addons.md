@@ -17,7 +17,7 @@ There are two main categories of addons, each with its role:
 
 ### UI-based addons
 
-The addon built in this guide is a UI-based addon, specifically a [toolbar](https://storybook.js.org/docs/addons/addon-types.md#toolbars) addon, enabling users to draw outlines around each element in the story through a shortcut or click of a button. UI addons can create other types of UI elements, each with its function: [panels](https://storybook.js.org/docs/addons/addon-types.md#panels) and [tabs](https://storybook.js.org/docs/addons/addon-types.md#tabs), providing users with various ways to interact with the UI.
+The addon built in this guide is a UI-based addon, specifically a [toolbar](https://storybook.js.org/docs/addons/addon-types.md#toolbars) addon, enabling users to draw outlines around each element in the story through a shortcut or click of a button. UI addons can also create [panels](https://storybook.js.org/docs/addons/addon-types.md#panels), giving users another way to interact with the UI.
 
 ```tsx
 // src/Tool.tsx — Toolbar
@@ -228,7 +228,7 @@ addons.register(ADDON_ID, () => {
   addons.add(TOOL_ID, {
     type: types.TOOL,
     title: 'My addon',
-    match: ({ tabId, viewMode }) => !tabId && viewMode === 'story',
+    match: ({ viewMode }) => viewMode === 'story',
     render: Tool,
   });
 });
@@ -236,12 +236,10 @@ addons.register(ADDON_ID, () => {
 
 ### Conditionally render the addon
 
-Notice the `match` property. It allows you to control the view mode (story or docs) and tab (the story canvas or [custom tabs](https://storybook.js.org/docs/addons/addon-types.md#tabs)) where the toolbar addon is visible. For example:
+Notice the `match` property. It allows you to control the view mode (story or docs) where the toolbar addon is visible. For example:
 
-- `({ tabId }) => tabId === 'my-addon/tab'` will show your addon when viewing the tab with the ID `my-addon/tab`.
 - `({ viewMode }) => viewMode === 'story'` will show your addon when viewing a story in the canvas.
 - `({ viewMode }) => viewMode === 'docs'` will show your addon when viewing the documentation for a component.
-- `({ tabId, viewMode }) => !tabId && viewMode === 'story'` will show your addon when viewing a story in the canvas and not in a custom tab (i.e. when `tabId === undefined`).
 
 Run the `start` script to build and start Storybook and verify that the addon is registered correctly and showing in the UI.
 
@@ -253,7 +251,6 @@ In Storybook, applying styles for addons is considered a side-effect. Therefore,
 
 ```ts
 // src/helpers.ts
-
 export const clearStyles = (selector: string | string[]) => {
   const selectors = Array.isArray(selector) ? selector : [selector];
   selectors.forEach(clearStyle);
@@ -261,23 +258,23 @@ export const clearStyles = (selector: string | string[]) => {
 
 const clearStyle = (input: string | string[]) => {
   const selector = typeof input === 'string' ? input : input.join('');
-  const element = global.document.getElementById(selector);
+  const element = document.getElementById(selector);
   if (element && element.parentElement) {
     element.parentElement.removeChild(element);
   }
 };
 
 export const addOutlineStyles = (selector: string, css: string) => {
-  const existingStyle = global.document.getElementById(selector);
+  const existingStyle = document.getElementById(selector);
   if (existingStyle) {
     if (existingStyle.innerHTML !== css) {
       existingStyle.innerHTML = css;
     }
   } else {
-    const style = global.document.createElement('style');
+    const style = document.createElement('style');
     style.setAttribute('id', selector);
     style.innerHTML = css;
-    global.document.head.appendChild(style);
+    document.head.appendChild(style);
   }
 };
 ```
@@ -802,7 +799,7 @@ One essential item to note is the `keywords` property as it maps to the catalog'
 
 Once you're ready to publish your addon to NPM, the Addon Kit comes pre-configured with the [Auto](https://github.com/intuit/auto) package for release management. It generates a changelog and uploads the package to NPM and GitHub automatically. Therefore, you need to configure access to both.
 
-1. Authenticate using [npm adduser](https://docs.npmjs.com/cli/v9/commands/npm-adduser)
+1. Authenticate using [npm login](https://docs.npmjs.com/cli/v12/commands/npm-login)
 2. Generate a [access token](https://docs.npmjs.com/creating-and-viewing-access-tokens#creating-access-tokens) with both `read` and `publish` permissions.
 3. Create a [personal access token](https://docs.github.com/en/github/authenticating-to-github/keeping-your-account-and-data-secure/creating-a-personal-access-token) with `repo` and `workflow` scoped permissions.
 4. Create a `.env` file in the root of your project and add the following:

@@ -117,10 +117,6 @@ test('Button throws error', async () => {
 
 This example is simplified for educational purposes. The same technique could be applied to more complex scenarios, such as a form with invalid input or a simulated network failure.
 
-## Snapshot testing with the test-runner
-
-If you cannot use portable stories in your project, you can still run snapshot tests using the test-runner. Follow the instructions in the [test-runner documentation](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md#run-snapshot-tests) to set up the test-runner with snapshot tests in your project.
-
 ## FAQ
 
 ### What’s the difference between snapshot tests and visual tests?
@@ -138,4 +134,3 @@ Visual tests capture images of stories and compare them against image baselines.
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution

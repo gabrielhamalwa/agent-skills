@@ -130,7 +130,36 @@ Storybook's API allows you to access different functionalities of Storybook UI.
 The `selectStory` API method allows you to select a single story. It accepts the following two parameters; story kind name and an optional story name. For example:
 
 ```tsx
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  /* 👇 The title prop is optional.
+   * See https://storybook.js.org/docs/configure/#configure-story-loading
+   * to learn how to generate automatic titles
+   */
+  title: 'Button',
+  component: Button,
+  //👇 Creates specific parameters for the story
+  parameters: {
+    myAddon: {
+      data: 'This data is passed to the addon',
+    },
+  },
+});
+
+/*
+ *👇 Render functions are a framework specific feature to allow you control on how the component renders.
+ * See https://storybook.js.org/docs/writing-stories/csf
+ * to learn how to use render functions.
+ */
+export const Basic = meta.story({
+  render: () => Hello,
+});
+```
+
+```tsx
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
@@ -154,40 +183,12 @@ type Story = StoryObj<typeof meta>;
 
 /*
  *👇 Render functions are a framework specific feature to allow you control on how the component renders.
- * See https://storybook.js.org/docs/api/csf
+ * See https://storybook.js.org/docs/writing-stories/csf
  * to learn how to use render functions.
  */
 export const Basic: Story = {
   render: () => Hello,
 };
-```
-
-```tsx
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  /* 👇 The title prop is optional.
-   * See https://storybook.js.org/docs/configure/#configure-story-loading
-   * to learn how to generate automatic titles
-   */
-  title: 'Button',
-  component: Button,
-  //👇 Creates specific parameters for the story
-  parameters: {
-    myAddon: {
-      data: 'This data is passed to the addon',
-    },
-  },
-});
-
-/*
- *👇 Render functions are a framework specific feature to allow you control on how the component renders.
- * See https://storybook.js.org/docs/api/csf
- * to learn how to use render functions.
- */
-export const Basic = meta.story({
-  render: () => Hello,
-});
 ```
 
 This is how you can select the above story:
@@ -431,15 +432,19 @@ This method allows you to override the default Storybook UI configuration (e.g.,
 // .storybook/manager.ts
 
 addons.setConfig({
-  navSize: 300,
-  bottomPanelHeight: 300,
-  rightPanelWidth: 300,
-  panelPosition: 'bottom',
-  enableShortcuts: true,
-  showToolbar: true,
+  layout: {
+    navSize: 300,
+    bottomPanelHeight: 300,
+    rightPanelWidth: 300,
+    panelPosition: 'bottom',
+    showToolbar: true,
+    initialActive: 'sidebar',
+  },
+  ui: {
+    enableShortcuts: true,
+  },
   theme: undefined,
   selectedPanel: undefined,
-  initialActive: 'sidebar',
   layoutCustomisations: {
     showSidebar(state: State, defaultValue: boolean) {
       return state.storyId === 'landing' ? false : defaultValue;
@@ -464,19 +469,36 @@ addons.setConfig({
 
 The following table details how to use the API values:
 
-| Name                  | Type            | Description                                             | Example Value                       |
-| --------------------- | --------------- | ------------------------------------------------------- | ----------------------------------- |
-| **navSize**           | Number (pixels) | The size of the sidebar that shows a list of stories    | `300`                               |
-| **bottomPanelHeight** | Number (pixels) | The size of the addon panel when in the bottom position | `200`                               |
-| **rightPanelWidth**   | Number (pixels) | The size of the addon panel when in the right position  | `200`                               |
-| **panelPosition**     | String          | Where to show the addon panel                           | `'bottom'` or `'right'`             |
-| **enableShortcuts**   | Boolean         | Enable/disable shortcuts                                | `true`                              |
-| **showToolbar**       | Boolean         | Show/hide toolbar                                       | `true`                              |
-| **theme**             | Object          | Storybook Theme, see next section                       | `undefined`                         |
-| **selectedPanel**     | String          | Id to select an addon panel                             | `storybook/actions/panel`           |
-| **initialActive**     | String          | Select the default active tab on Mobile                 | `sidebar` or `canvas` or `addons`   |
-| **sidebar**           | Object          | Sidebar options, see below                              | `{ showRoots: false }`              |
-| **toolbar**           | Object          | Modify the tools in the toolbar using the addon id      | `{ fullscreen: { hidden: false } }` |
+| Name                     | Type   | Description                                                                                                                           | Example Value                                                                                 |
+| ------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **layout**               | Object | Layout options, see below                                                                                                             | `{ navSize: 300 }`                                                                            |
+| **ui**                   | Object | UI options, see below                                                                                                                 | `{ enableShortcuts: true }`                                                                   |
+| **theme**                | Object | Storybook Theme, see next section                                                                                                     | `undefined`                                                                                   |
+| **selectedPanel**        | String | Id to select an addon panel                                                                                                           | `storybook/actions/panel`                                                                     |
+| **layoutCustomisations** | Object | Functions that show or hide UI elements per story, see [Features and behavior](https://storybook.js.org/docs/configure/user-interface/features-and-behavior.md) | `{ showSidebar: ({ viewMode }, defaultValue) => viewMode === 'docs' ? false : defaultValue }` |
+| **sidebar**              | Object | Sidebar options, see below                                                                                                            | `{ showRoots: false }`                                                                        |
+| **toolbar**              | Object | Modify the tools in the toolbar using the addon id                                                                                    | `{ fullscreen: { hidden: false } }`                                                           |
+
+The following options are configurable under the `layout` namespace:
+
+| Name                  | Type            | Description                                             | Example Value                     |
+| --------------------- | --------------- | ------------------------------------------------------- | --------------------------------- |
+| **navSize**           | Number (pixels) | The size of the sidebar that shows a list of stories    | `300`                             |
+| **bottomPanelHeight** | Number (pixels) | The size of the addon panel when in the bottom position | `200`                             |
+| **rightPanelWidth**   | Number (pixels) | The size of the addon panel when in the right position  | `200`                             |
+| **panelPosition**     | String          | Where to show the addon panel                           | `'bottom'` or `'right'`           |
+| **showNav**           | Boolean         | Show/hide the sidebar                                   | `true`                            |
+| **showPanel**         | Boolean         | Show/hide the addon panel                               | `true`                            |
+| **showToolbar**       | Boolean         | Show/hide toolbar                                       | `true`                            |
+| **initialActive**     | String          | Select the default active tab on Mobile                 | `sidebar` or `canvas` or `addons` |
+
+The following options are configurable under the `ui` namespace:
+
+| Name                | Type    | Description              | Example Value |
+| ------------------- | ------- | ------------------------ | ------------- |
+| **enableShortcuts** | Boolean | Enable/disable shortcuts | `true`        |
+
+In Storybook 10 and earlier, the `layout` and `ui` options could also be passed at the top level of `setConfig`. That shape is removed in Storybook 11. Run `npx storybook automigrate set-config-layout` to move them into the correct namespace, and see the [migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#top-level-setconfig-layout-and-ui-options-removed) for details.
 
 The following options are configurable under the `sidebar` namespace:
 

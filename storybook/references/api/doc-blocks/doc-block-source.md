@@ -22,7 +22,24 @@ The `Source` block is used to render a snippet of source code directly.
 The following `language` configurations are equivalent:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+
+export const Basic = meta.story({
+  parameters: {
+    docs: {
+      source: { language: 'tsx' },
+    },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -39,22 +56,6 @@ export const Basic: Story = {
     },
   },
 };
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
-
-export const Basic = meta.story({
-  parameters: {
-    docs: {
-      source: { language: 'tsx' },
-    },
-  },
-});
 ```
 
 ```mdx title="ButtonDocs.mdx"
@@ -123,7 +124,35 @@ An async function to dynamically transform the source before being rendered, bas
 If both [`code`](#code) and `transform` are specified, `transform` will be ignored.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using, e.g., nextjs, nextjs-vite, react-vite, etc.
+
+const preview = definePreview({
+  addons: [/* ... */],
+  parameters: {
+    docs: {
+      source: {
+        transform: async (source) => {
+          const prettier = await import('prettier/standalone');
+          const prettierPluginBabel = await import('prettier/plugins/babel');
+          const prettierPluginEstree = await import('prettier/plugins/estree');
+
+          return prettier.format(source, {
+            parser: 'babel',
+            plugins: [prettierPluginBabel, prettierPluginEstree],
+          });
+        },
+      },
+    },
+  },
+});
+
+export default preview;
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g., nextjs-vite, vue3-vite, angular, sveltekit, etc.
 
 const preview: Preview = {
@@ -144,32 +173,6 @@ const preview: Preview = {
     },
   },
 };
-
-export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using, e.g., nextjs, nextjs-vite, react-vite, etc.
-
-const preview = definePreview({
-  parameters: {
-    docs: {
-      source: {
-        transform: async (source) => {
-          const prettier = await import('prettier/standalone');
-          const prettierPluginBabel = await import('prettier/plugins/babel');
-          const prettierPluginEstree = await import('prettier/plugins/estree');
-
-          return prettier.format(source, {
-            parser: 'babel',
-            plugins: [prettierPluginBabel, prettierPluginEstree],
-          });
-        },
-      },
-    },
-  },
-});
 
 export default preview;
 ```
@@ -195,7 +198,23 @@ Note that dynamic snippets will only work if the story uses [`args`](https://sto
 For React-based frameworks, dynamic snippets are automatically sorted alphabetically by default. To override this behavior, set the `sortProps` option to `false` to preserve the original order of the props in which they were defined in the story.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  parameters: {
+    jsx: {
+      // 👇 Preserve the order in which props are defined, instead of sorting them alphabetically
+      sortProps: false,
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
 const preview = {
@@ -208,20 +227,6 @@ const preview = {
 } satisfies Preview;
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  parameters: {
-    jsx: {
-      // 👇 Preserve the order in which props are defined, instead of sorting them alphabetically
-      sortProps: false,
-    },
-  },
-});
 ```
 
 Similar to other parameters, you can define it at the project level in the `.storybook/preview.*` file, component level in the meta definition (or default export), or in the story itself.

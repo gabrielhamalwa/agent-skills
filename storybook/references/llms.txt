@@ -1,8 +1,8 @@
 # Storybook
 
-> Storybook is a frontend workshop for building UI components and pages in isolation. It helps with UI development, testing, and documentation.
+> Storybook is a frontend workshop for building UI components and pages in isolation. It helps with UI development, testing, documentation, and review.
 
-Current version: Version 10.6 (10.6)
+Current version: Version 11 (11.0)
 
 ## Documentation
 
@@ -30,14 +30,12 @@ Examples:
 ### Versioned Access
 
 Prefix the path with a version slug for older versions:
-- `/docs/11/get-started.md` — Version 11 (RC)
+- `/docs/10/get-started.md` — Version 10
 - `/docs/9/get-started.md` — Version 9
-- `/docs/8/get-started.md` — Version 8
 
 Full documentation dump for older versions:
-- `/llms-full.txt?version=11` — Version 11 (RC)
+- `/llms-full.txt?version=10` — Version 10
 - `/llms-full.txt?version=9` — Version 9
-- `/llms-full.txt?version=8` — Version 8
 
 ## Docs Pages
 
@@ -75,6 +73,18 @@ Full documentation dump for older versions:
   - /docs/writing-stories/build-pages-with-storybook
   - /docs/writing-stories/stories-for-multiple-components
   - /docs/writing-stories/typescript
+- /docs/ai
+  - /docs/ai/connect
+  - /docs/ai/agents-md
+    - /docs/ai/skills/setup
+    - /docs/ai/skills/component-docs
+    - /docs/ai/skills/write-stories
+    - /docs/ai/skills/test-stories
+    - /docs/ai/skills/ui-review
+  - /docs/ai/published-storybook
+  - /docs/ai/best-practices
+    - /docs/ai/reference/manifests
+    - /docs/ai/reference/mcp-server
 - /docs/writing-tests
   - /docs/writing-tests/interaction-testing
   - /docs/writing-tests/accessibility-testing
@@ -83,7 +93,6 @@ Full documentation dump for older versions:
   - /docs/writing-tests/test-coverage
   - /docs/writing-tests/in-ci
     - /docs/writing-tests/integrations/vitest-addon
-    - /docs/writing-tests/integrations/test-runner
     - /docs/writing-tests/integrations/stories-in-unit-tests
     - /docs/writing-tests/integrations/stories-in-end-to-end-tests
 - /docs/writing-docs
@@ -92,14 +101,6 @@ Full documentation dump for older versions:
   - /docs/writing-docs/doc-blocks
   - /docs/writing-docs/code-panel
   - /docs/writing-docs/build-documentation
-- /docs/ai
-  - /docs/ai/setup
-  - /docs/ai/agentic-review
-    - /docs/ai/mcp/overview
-    - /docs/ai/mcp/api
-    - /docs/ai/mcp/sharing
-  - /docs/ai/best-practices
-  - /docs/ai/manifests
 - /docs/sharing
   - /docs/sharing/publish-storybook
   - /docs/sharing/embed
@@ -166,6 +167,7 @@ Full documentation dump for older versions:
     - /docs/api/main-config/main-config-refs
     - /docs/api/main-config/main-config-security
     - /docs/api/main-config/main-config-static-dirs
+    - /docs/api/main-config/main-config-story-sorts
     - /docs/api/main-config/main-config-swc
     - /docs/api/main-config/main-config-tags
     - /docs/api/main-config/main-config-typescript

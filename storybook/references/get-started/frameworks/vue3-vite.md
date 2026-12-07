@@ -11,11 +11,11 @@ npm create storybook@latest
 ```
 
 ```shell
-pnpm create storybook@latest
+pnpm --allow-build=esbuild create storybook@latest
 ```
 
 ```shell
-yarn create storybook
+yarn create storybook@latest
 ```
 
 You can then get started [writing stories](https://storybook.js.org/docs/get-started/whats-a-story.md), [running tests](https://storybook.js.org/docs/writing-tests.md) and [documenting your components](https://storybook.js.org/docs/writing-docs.md). For more control over the installation process, refer to the [installation guide](https://storybook.js.org/docs/get-started/install.md).
@@ -75,29 +75,57 @@ setup((app) => {
 });
 ```
 
-### Using `vue-component-meta`
+### Vapor mode
 
-`vue-component-meta` is only available in Storybook ≥ 8. It is currently an opt-in, but it will become the default in a future version of Storybook. The `vue-docgen-api` default is deprecated since Storybook 10.6 and will be removed in the next major version of Storybook, so we recommend switching to `vue-component-meta`.
+Storybook supports components that use [Vapor mode](https://github.com/vuejs/core/releases/tag/v3.6.0-rc.1), which is available from Vue 3.6. Storybook renders your stories in a regular Vue application, so you need to install Vue's `vaporInteropPlugin` on it with the [`setup` function](#extending-the-vue-application):
 
-[`vue-component-meta`](https://github.com/vuejs/language-tools/tree/master/packages/component-meta) is a tool maintained by the Vue team that extracts metadata from Vue components. Storybook can use it to generate the [controls](https://storybook.js.org/docs/essentials/controls.md) for your stories and documentation. It's a more full-featured alternative to `vue-docgen-api` and is recommended for most projects.
+```ts title=".storybook/preview.ts"
 
-If you want to use `vue-component-meta`, you can configure it in your `.storybook/main.js|ts` file:
-
-```ts title=".storybook/main.ts"
-
-const config: StorybookConfig = {
-  framework: {
-    name: '@storybook/vue3-vite',
-    options: {
-      docgen: 'vue-component-meta',
-    },
-  },
-};
-
-export default config;
+setup((app) => {
+  app.use(vaporInteropPlugin);
+});
 ```
 
-`vue-component-meta` comes with many benefits and enables more documentation features, such as:
+Then you can mix Vapor and regular components in stories, decorators and slots. Only add this setup call if your project uses Vapor mode.
+
+Vue's interop between Vapor and regular components covers props, events and slots, but not every edge case yet. Refer to the Vue release notes for its current limitations. We recommend using the latest version of `@vitejs/plugin-vue` for better interoperability.
+
+### Component documentation
+
+Storybook reads Vue component props, events, slots, and JSDoc comments, a step called docgen, to generate [controls](https://storybook.js.org/docs/essentials/controls.md) and [documentation](https://storybook.js.org/docs/writing-docs/autodocs.md), and to improve [skill output](https://storybook.js.org/docs/ai/skills/component-docs.md). New projects do not need any docgen configuration.
+
+The Vue framework supports three docgen engines:
+
+| Docgen engine        | Runs         | Status                         |
+| -------------------- | ------------ | ------------------------------ |
+| `vue-component-meta` | Server-side  | Recommended, AI-ready, default |
+| `vue-component-meta` | Builder-side | Deprecated                     |
+| `vue-docgen-api`     | Builder-side | Deprecated                     |
+
+Builder-side docgen is deprecated and will be removed in Storybook 12. To migrate an existing project to server-side `vue-component-meta`, remove the legacy docgen option and ensure `docgenServer` is not disabled:
+
+```diff title=".storybook/main.ts"
+ import type { StorybookConfig } from '@storybook/vue3-vite';
+
+ const config: StorybookConfig = {
+-  features: {
+-    docgenServer: false,
+-  },
+-  framework: {
+-    name: '@storybook/vue3-vite',
+-    options: {
+-      docgen: 'vue-component-meta',
+-    },
+-  },
++  framework: '@storybook/vue3-vite',
+ };
+
+ export default config;
+```
+
+### Benefits of `vue-component-meta`
+
+[`vue-component-meta`](https://github.com/vuejs/language-tools/tree/master/packages/component-meta) is maintained by the Vue team. It's a more full-featured alternative to `vue-docgen-api` and is recommended for most projects. It comes with many benefits and enables more documentation features, such as:
 
 #### Support for multiple component types
 
@@ -218,13 +246,16 @@ The definition above will generate the following controls:
 
 ![Controls generated from exposed properties and methods](../../_assets/get-started/vue-component-meta-exposed-types-controls.png)
 
-#### Override the default configuration
+#### Keep a custom `vue-component-meta` configuration
 
 If you're working with a project that relies on [`tsconfig references`](https://www.typescriptlang.org/docs/handbook/project-references.html) to link to other existing configuration files (e.g., `tsconfig.app.json`, `tsconfig.node.json`), we recommend that you update your [`.storybook/main.js|ts`](https://storybook.js.org/docs/configure.md) configuration file and add the following:
 
 ```ts title=".storybook/main.ts"
 
 const config: StorybookConfig = {
+  features: {
+    docgenServer: false,
+  },
   framework: {
     name: '@storybook/vue3-vite',
     options: {
@@ -238,6 +269,8 @@ const config: StorybookConfig = {
 
 export default config;
 ```
+
+The server does not translate a custom docgen `tsconfig`. Keep `docgenServer: false` to continue using that builder-based configuration in Storybook 11.
 
 This is not a limitation of Storybook, but how `vue-component-meta` works. For more information, refer to the appropriate [GitHub issue](https://github.com/vuejs/language-tools/issues/3896).
 
@@ -260,7 +293,7 @@ npx storybook@^7 init
 ```
 
 ```shell
-pnpm dlx storybook@^7 init
+pnpm --allow-build=esbuild dlx storybook@^7 init
 ```
 
 ```shell
@@ -283,23 +316,28 @@ Configure options for the [framework's builder](https://storybook.js.org/docs/ap
 
 Type: `'vue-docgen-api' | 'vue-component-meta' | boolean`
 
-Default: `'vue-docgen-api'`
+Default: server-side `vue-component-meta`. When [`docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) is off, the builder default is `'vue-docgen-api'`.
 
 Since: `8.0`
 
-Choose which docgen tool to use when generating controls for your components. See [Using `vue-component-meta`](#using-vue-component-meta) for more information.
+Choose which builder-based docgen tool to use when generating controls for your components. This option is ignored when [`docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) is on. See [Component documentation](#component-documentation) for more information.
 
-`'vue-docgen-api'` (the current default, also selected by `true`) is deprecated since Storybook 10.6 and will be removed in the next major version of Storybook. Set `docgen: 'vue-component-meta'` to migrate, or enable [server-side docgen](https://storybook.js.org/docs/api/main-config/main-config-features.md) with `features: { experimentalDocgenServer: true }`, which becomes the default in Storybook 11 and also uses `vue-component-meta`.
+Builder docgen is deprecated and will be removed in Storybook 12, with both `'vue-docgen-api'` and `'vue-component-meta'`.
+Storybook warns when it runs.
+Remove `features.docgenServer: false` and the `docgen` option to use the default server-side `vue-component-meta` implementation.
 
-Set to `false` to disable docgen processing entirely for improved build performance.
+To disable docgen processing entirely in Storybook 11, turn off both the server and the builder fallback:
 
 ```ts title=".storybook/main.ts"
 
 const config: StorybookConfig = {
+  features: {
+    docgenServer: false,
+  },
   framework: {
     name: '@storybook/vue3-vite',
     options: {
-      docgen: false, // Disable docgen for better performance
+      docgen: false,
     },
   },
 };

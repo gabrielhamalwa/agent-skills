@@ -2,7 +2,7 @@
 
 Portable stories in Jest are currently only supported in [React](https://storybook.js.org/docs/api/portable-stories/?renderer=react.md) and [Vue](https://storybook.js.org/docs/api/portable-stories/?renderer=vue.md) projects.
 
-If you are using the [experimental CSF Factories format](https://storybook.js.org/docs/api/csf/csf-next.md), you don't need to use the portable stories API. Instead, you can [import and use your stories directly](https://storybook.js.org/docs/api/csf/csf-next.md#manual).
+If you are using [CSF 4](https://storybook.js.org/docs/writing-stories/csf/api.md), you don't need to use the portable stories API. Instead, you can [import and use your stories directly](https://storybook.js.org/docs/writing-stories/csf/upgrade.md#manual).
 
 Portable stories are Storybook [stories](https://storybook.js.org/docs/writing-stories.md) which can be used in external environments, such as [Jest](https://jestjs.io).
 

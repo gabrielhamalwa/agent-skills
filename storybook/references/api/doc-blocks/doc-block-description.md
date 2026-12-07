@@ -53,7 +53,41 @@ export const Button = () => <button>Click me</button>;
 ```
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+/**
+ * Button stories
+ * These stories showcase the button
+ */
+const meta = preview.meta({
+  component: Button,
+  parameters: {
+    docs: {
+      description: {
+        component: 'Another description, overriding the comments',
+      },
+    },
+  },
+});
+
+/**
+ * Primary Button
+ * This is the primary button
+ */
+export const Primary = meta.story({
+  parameters: {
+    docs: {
+      description: {
+        story: 'Another description on the story, overriding the comments',
+      },
+    },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 /**
@@ -87,39 +121,6 @@ export const Primary: Story = {
     },
   },
 };
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-/**
- * Button stories
- * These stories showcase the button
- */
-const meta = preview.meta({
-  component: Button,
-  parameters: {
-    docs: {
-      description: {
-        component: 'Another description, overriding the comments',
-      },
-    },
-  },
-});
-
-/**
- * Primary Button
- * This is the primary button
- */
-export const Primary = meta.story({
-  parameters: {
-    docs: {
-      description: {
-        story: 'Another description on the story, overriding the comments',
-      },
-    },
-  },
-});
 ```
 
 ```mdx title="ButtonDocs.mdx"

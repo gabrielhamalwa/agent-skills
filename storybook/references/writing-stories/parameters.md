@@ -11,7 +11,29 @@ For example, let’s customize the backgrounds feature via a parameter. We’ll 
 We can set a parameter for a single story with the `parameters` key on a CSF export:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+
+export const Primary = meta.story({
+  // 👇 Story-level parameters
+  parameters: {
+    backgrounds: {
+      options: {
+        red: { name: 'Red', value: '#f00' },
+        green: { name: 'Green', value: '#0f0' },
+        blue: { name: 'Blue', value: '#00f' },
+      },
+    },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -35,33 +57,27 @@ export const Primary: Story = {
 };
 ```
 
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
-
-export const Primary = meta.story({
-  // 👇 Story-level parameters
-  parameters: {
-    backgrounds: {
-      options: {
-        red: { name: 'Red', value: '#f00' },
-        green: { name: 'Green', value: '#0f0' },
-        blue: { name: 'Blue', value: '#00f' },
-      },
-    },
-  },
-});
-```
-
 ## Component parameters
 
 We can set the parameters for all stories of a component using the `parameters` key on the default CSF export:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  //👇 Creates specific parameters at the component level
+  parameters: {
+    backgrounds: {
+      options: {},
+    },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -77,26 +93,30 @@ const meta = {
 export default meta;
 ```
 
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  //👇 Creates specific parameters at the component level
-  parameters: {
-    backgrounds: {
-      options: {},
-    },
-  },
-});
-```
-
 ## Global parameters
 
 We can also set the parameters for **all stories** via the `parameters` export of your [`.storybook/preview.ts|tsx`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering) file (this is the file where you configure all stories):
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  parameters: {
+    backgrounds: {
+      options: {
+        light: { name: 'Light', value: '#fff' },
+        dark: { name: 'Dark', value: '#333' },
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -111,22 +131,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  parameters: {
-    backgrounds: {
-      options: {
-        light: { name: 'Light', value: '#fff' },
-        dark: { name: 'Dark', value: '#333' },
-      },
-    },
-  },
-});
 ```
 
 Setting a global parameter is a common way to configure addons. With backgrounds, you configure the list of backgrounds that every story can render in.

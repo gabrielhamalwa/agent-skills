@@ -50,7 +50,22 @@ STORYBOOK_DATA_KEY=12345
 Then you can access this environment variable anywhere, even within your stories:
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const ExampleStory = meta.story({
+  args: {
+    propertyA: process.env.STORYBOOK_DATA_KEY,
+  },
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -65,20 +80,6 @@ export const ExampleStory: Story = {
     propertyA: process.env.STORYBOOK_DATA_KEY,
   },
 };
-```
-
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const ExampleStory = meta.story({
-  args: {
-    propertyA: process.env.STORYBOOK_DATA_KEY,
-  },
-});
 ```
 
 ### With Vite
@@ -86,7 +87,23 @@ export const ExampleStory = meta.story({
 Out of the box, Storybook provides a [Vite builder](https://storybook.js.org/docs/builders/vite.md), which does not output Node.js globals like `process.env`. To access environment variables in Storybook (e.g., `STORYBOOK_`, `VITE_`), you can use `import.meta.env`. For example:
 
 ```tsx
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const ExampleStory = meta.story({
+  args: {
+    propertyA: import.meta.env.STORYBOOK_DATA_KEY,
+    propertyB: import.meta.env.VITE_CUSTOM_VAR,
+  },
+});
+```
+
+```tsx
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -102,21 +119,6 @@ export const ExampleStory: Story = {
     propertyB: import.meta.env.VITE_CUSTOM_VAR,
   },
 };
-```
-
-```tsx
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const ExampleStory = meta.story({
-  args: {
-    propertyA: import.meta.env.STORYBOOK_DATA_KEY,
-    propertyB: import.meta.env.VITE_CUSTOM_VAR,
-  },
-});
 ```
 
 You can also use specific files for specific modes. Add a `.env.development` or `.env.production` to apply different values to your environment variables.
@@ -130,7 +132,26 @@ Then they'll be hardcoded to the static version of your Storybook.
 Additionally, you can extend your Storybook configuration file (i.e., [`.storybook/main.js|.ts`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering)) and provide a configuration field that you can use to define specific variables (e.g., API URLs). For example:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  /*
+   * 👇 The `config` argument contains all the other existing environment variables.
+   * Either configured in an `.env` file or configured on the command line.
+   */
+  env: (config) => ({
+    ...config,
+    EXAMPLE_VAR: 'An environment variable configured in Storybook',
+  }),
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -149,28 +170,25 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  /*
-   * 👇 The `config` argument contains all the other existing environment variables.
-   * Either configured in an `.env` file or configured on the command line.
-   */
-  env: (config) => ({
-    ...config,
-    EXAMPLE_VAR: 'An environment variable configured in Storybook',
-  }),
-});
-```
-
 When Storybook loads, it will enable you to access them in your stories similar as you would do if you were working with an `env` file:
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const Basic = meta.story({
+  args: {
+    exampleProp: process.env.EXAMPLE_VAR,
+  },
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -187,20 +205,6 @@ export const Basic: Story = {
 };
 ```
 
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const Basic = meta.story({
-  args: {
-    exampleProp: process.env.EXAMPLE_VAR,
-  },
-});
-```
-
 ## Using environment variables to choose the browser
 
 Storybook allows you to choose the browser you want to preview your stories. Either through a `.env` file entry or directly in your `storybook` script.
@@ -213,7 +217,7 @@ The table below lists the available options:
 | Firefox  | `BROWSER="firefox"`  |
 | Chromium | `BROWSER="chromium"` |
 
-By default, Storybook will open a new Chrome window as part of its startup process. If you don't have Chrome installed, make sure to include one of the following options, or set your default browser accordingly.
+When you run `storybook dev --open` without an environment variable, Storybook opens your default browser. On macOS, Storybook first tries to reuse a tab in a browser that already has Storybook open (for Chrome, Edge, Brave, Vivaldi or Chromium).
 
 You can pass additional arguments to the browser by setting the `BROWSER_ARGS` environment variable. For example, if you want to open Chrome in incognito mode, you can set `BROWSER_ARGS="--incognito"`. This only works if `BROWSER` is also explicitly set.
 

@@ -63,8 +63,7 @@ Will generate the following output:
     "platform": "macOS",
     "nodeVersion": "24.11.0",
     "storybookVersion": "10.3.0-alpha.9",
-    "cliVersion": "10.3.0-alpha.9",
-    "projectSince": 1717334400000
+    "cliVersion": "10.3.0-alpha.9"
   },
   "payload": {
     "versionStatus": "cached",
@@ -160,12 +159,30 @@ Additionally, if Storybook's guided tour is enabled, it will generate the follow
 The data we collect is anonymous, not traceable to the source, and only meaningful in aggregate form. No data we collect is personally identifiable.
 In the future, we plan to share relevant data with the community through public dashboards (or similar data representation formats).
 
+## How is the data sent?
+
+The command you run never contacts the telemetry endpoint itself, so a slow or unreachable endpoint cannot slow it down or keep it from exiting. Storybook starts one background process and passes each event to it, and that process sends the event to `https://storybook.js.org/event-log`. The background process stops by itself once the command has ended and its requests are done, which takes about 30 seconds at most. The background process is started at the first event. A command that sends no event starts no background process, which is the case with `--disable-telemetry` or `STORYBOOK_DISABLE_TELEMETRY=1`.
+
 ## How to opt-out
 
 You may opt out of the telemetry within your Storybook configuration by setting the `disableTelemetry` configuration element to `true`.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  core: {
+    disableTelemetry: true, // 👈 Disables telemetry
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -177,19 +194,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  core: {
-    disableTelemetry: true, // 👈 Disables telemetry
-  },
-});
 ```
 
 If necessary, you can also turn off telemetry via the command line with the `--disable-telemetry` flag.
@@ -219,7 +223,21 @@ There is a `boot` event containing no metadata (used to ensure the telemetry is 
 In addition to general usage telemetry, you may also choose to share crash reports. Storybook will then sanitize the error object (removing all user paths) and append it to the telemetry event. To enable crash reporting, you can set the `enableCrashReports` configuration element to `true`.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  core: {
+    enableCrashReports: true, // 👈 Appends the crash reports to the telemetry events
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -231,19 +249,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  core: {
-    enableCrashReports: true, // 👈 Appends the crash reports to the telemetry events
-  },
-});
 ```
 
 You can also enable crash reporting via the command line with the `--enable-crash-reports` flag.

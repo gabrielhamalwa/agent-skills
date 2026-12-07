@@ -15,7 +15,34 @@ When the globals change, the story re-renders and the decorators rerun with the 
 Storybook has a simple, declarative syntax for configuring toolbar menus. In your [`.storybook/preview.*`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering), you can add your own toolbars by creating `globalTypes` with a `toolbar` annotation:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  globalTypes: {
+    theme: {
+      description: 'Global theme for components',
+      toolbar: {
+        // The label to show for this toolbar item
+        title: 'Theme',
+        icon: 'circlehollow',
+        // Array of plain string values or MenuItem shape (see below)
+        items: ['light', 'dark'],
+        // Change title based on selected value (recommended for consistency with the Storybook UI)
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: {
+    theme: 'light',
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -41,31 +68,6 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  globalTypes: {
-    theme: {
-      description: 'Global theme for components',
-      toolbar: {
-        // The label to show for this toolbar item
-        title: 'Theme',
-        icon: 'circlehollow',
-        // Array of plain string values or MenuItem shape (see below)
-        items: ['light', 'dark'],
-        // Change title based on selected value (recommended for consistency with the Storybook UI)
-        dynamicTitle: true,
-      },
-    },
-  },
-  initialGlobals: {
-    theme: 'light',
-  },
-});
-```
-
 As globals are _global_ you can _only_ set `globalTypes` and `initialGlobals` in [`.storybook/preview.*`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering).
 
 When you start your Storybook, your toolbar should have a new dropdown menu with the `light` and `dark` options.
@@ -77,7 +79,27 @@ We have a `global` implemented. Let's wire it up! We can consume our new `theme`
 For example, suppose you are using [`styled-components`](https://styled-components.com/). You can add a theme provider decorator to your [`.storybook/preview.*`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering) config:
 
 ```tsx
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  decorators: [
+    (Story, context) => {
+      const theme = MyThemes[context.globals.theme];
+      return (
+        
+          
+        
+      );
+    },
+  ],
+});
+```
+
+```tsx
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const preview: Preview = {
@@ -94,30 +116,32 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```tsx
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  decorators: [
-    (Story, context) => {
-      const theme = MyThemes[context.globals.theme];
-      return (
-        
-          
-        
-      );
-    },
-  ],
-});
 ```
 
 Depending on your framework and theming library, you can extend your [`.storybook/preview.*`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering) and provide a decorator to load the theme. For example:
 
 ```tsx
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  decorators: [
+    (Story, context) => {
+      const theme = MyThemes[context.globals.theme];
+      return (
+        
+          
+        
+      );
+    },
+  ],
+});
+```
+
+```tsx
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const preview: Preview = {
@@ -134,24 +158,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```tsx
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  decorators: [
-    (Story, context) => {
-      const theme = MyThemes[context.globals.theme];
-      return (
-        
-          
-        
-      );
-    },
-  ],
-});
 ```
 
 ## Setting globals on a story
@@ -161,7 +167,27 @@ When a global value is changed with a toolbar menu in Storybook, that value cont
 To ensure that a story always uses a specific global value, regardless of what has been chosen in the toolbar, you can set the `globals` annotation on a story or component. This overrides the global value for those stories and disables the toolbar menu for that global when viewing the stories.
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  globals: {
+    // 👇 Set background value for all component stories
+    backgrounds: { value: 'gray', grid: false },
+  },
+});
+
+export const OnDark = meta.story({
+  globals: {
+    // 👇 Override background value for this story
+    backgrounds: { value: 'dark' },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the name of your framework (e.g., react-vite, vue3-vite, etc.)
 
 const meta = {
@@ -183,25 +209,6 @@ export const OnDark: Story = {
 };
 ```
 
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  globals: {
-    // 👇 Set background value for all component stories
-    backgrounds: { value: 'gray', grid: false },
-  },
-});
-
-export const OnDark = meta.story({
-  globals: {
-    // 👇 Override background value for this story
-    backgrounds: { value: 'dark' },
-  },
-});
-```
-
 In the example above, Storybook will force all Button stories to use a gray background color, except the `OnDark` story, which will use the dark background. For all Button stories, the toolbar menu will be disabled for the `backgrounds` global, with a tooltip explaining that the global is set at the story level.
 
 Configuring a story's `globals` annotation to override the project-level global settings is useful but should be used with moderation. Globals that are _not_ defined at the story level can be selected interactively in Storybook's UI, allowing users to explore every existing combination of values (e.g., global values, [`args`](https://storybook.js.org/docs/writing-stories/args.md)). Setting them at the story level will disable that control, preventing users from exploring the available options.
@@ -215,7 +222,35 @@ Now, let's take a look at a more complex example. Suppose we wanted to implement
 In your [`.storybook/preview.*`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering), add the following:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  globalTypes: {
+    locale: {
+      description: 'Internationalization locale',
+      toolbar: {
+        icon: 'globe',
+        items: [
+          { value: 'en', right: '🇺🇸', title: 'English' },
+          { value: 'fr', right: '🇫🇷', title: 'Français' },
+          { value: 'es', right: '🇪🇸', title: 'Español' },
+          { value: 'zh', right: '🇨🇳', title: '中文' },
+          { value: 'kr', right: '🇰🇷', title: '한국어' },
+        ],
+      },
+    },
+  },
+  initialGlobals: {
+    locale: 'en',
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -240,32 +275,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  globalTypes: {
-    locale: {
-      description: 'Internationalization locale',
-      toolbar: {
-        icon: 'globe',
-        items: [
-          { value: 'en', right: '🇺🇸', title: 'English' },
-          { value: 'fr', right: '🇫🇷', title: 'Français' },
-          { value: 'es', right: '🇪🇸', title: 'Español' },
-          { value: 'zh', right: '🇨🇳', title: '中文' },
-          { value: 'kr', right: '🇰🇷', title: '한국어' },
-        ],
-      },
-    },
-  },
-  initialGlobals: {
-    locale: 'en',
-  },
-});
 ```
 
 The `icon` element used in the examples loads the icons from the `@storybook/icons` package. See [here](https://storybook.js.org/docs/faq.md#what-icons-are-available-for-my-toolbar-or-my-addon) for the list of available icons that you can use.
@@ -290,7 +299,38 @@ But we're aware that sometimes it's more beneficial to use toolbar options on a 
 Using the example above, you can modify any story to retrieve the **Locale** `global` from the story context:
 
 ```tsx
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+const getCaptionForLocale = (locale) => {
+  switch (locale) {
+    case 'es':
+      return 'Hola!';
+    case 'fr':
+      return 'Bonjour!';
+    case 'kr':
+      return '안녕하세요!';
+    case 'zh':
+      return '你好!';
+    default:
+      return 'Hello!';
+  }
+};
+
+export const StoryWithLocale = meta.story({
+  render: (args, { globals: { locale } }) => {
+    const caption = getCaptionForLocale(locale);
+    return <p>{caption}</p>;
+  },
+});
+```
+
+```tsx
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -321,36 +361,6 @@ export const StoryWithLocale = {
     return <p>{caption}</p>;
   },
 };
-```
-
-```tsx
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-const getCaptionForLocale = (locale) => {
-  switch (locale) {
-    case 'es':
-      return 'Hola!';
-    case 'fr':
-      return 'Bonjour!';
-    case 'kr':
-      return '안녕하세요!';
-    case 'zh':
-      return '你好!';
-    default:
-      return 'Hello!';
-  }
-};
-
-export const StoryWithLocale = meta.story({
-  render: (args, { globals: { locale } }) => {
-    const caption = getCaptionForLocale(locale);
-    return <p>{caption}</p>;
-  },
-});
 ```
 
 ## Consuming globals from within an addon

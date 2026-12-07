@@ -13,11 +13,11 @@ npm create storybook@latest
 ```
 
 ```shell
-pnpm create storybook@latest
+pnpm --allow-build=esbuild create storybook@latest
 ```
 
 ```shell
-yarn create storybook
+yarn create storybook@latest
 ```
 
 You can then get started [writing stories](https://storybook.js.org/docs/get-started/whats-a-story.md), [running tests](https://storybook.js.org/docs/writing-tests.md), and [documenting your components](https://storybook.js.org/docs/writing-docs.md). For more control over the installation process, refer to the [installation guide](https://storybook.js.org/docs/get-started/install.md).
@@ -77,7 +77,47 @@ Out of the box, it supports these workflows:
 Supply a TanStack Route object via `parameters.tanstack.router.route`. Storybook extracts the route's React component from the route and keeps the route available for typed router configuration.
 
 ```ts
+// Page.stories.ts — CSF 4
+
+const meta = preview.meta({
+  parameters: {
+    layout: 'fullscreen',
+    tanstack: {
+      router: {
+        route: Route, // 👈 Supply the Route here
+        // 👇 Rest of these properties are type-safe
+        params: { id: '42' },
+        query: { tab: 'details' },
+      },
+    },
+  },
+});
+
+export const Default = meta.story();
+
+export const WithCustomLoader = meta.story({
+  parameters: {
+    tanstack: {
+      router: {
+        route: Route, // 👈 Supply the Route here
+        // 👇 Rest of these properties are type-safe
+        params: { id: '42' },
+        routeOverrides: {
+          '/items/$id': {
+            loader: async () => ({
+              item: { id: '42', name: 'Loaded inside Storybook' },
+            }),
+          },
+        },
+      },
+    },
+  },
+});
+```
+
+```ts
 // Page.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const meta = {
   parameters: {
@@ -119,37 +159,22 @@ export const WithCustomLoader: Story = {
 };
 ```
 
+##### Handling dynamic params (e.g., `/$id`)
+
+Supply `params` alongside `routeOverrides` under `parameters.tanstack.router`. The `params` object is interpolated into the URL, and `routeOverrides` lets you stub the loader without touching the original route.
+
 ```ts
-// Page.stories.ts — CSF Next 🧪
+// Showcase.stories.ts — CSF 4
 
 const meta = preview.meta({
   parameters: {
-    layout: 'fullscreen',
     tanstack: {
       router: {
-        route: Route, // 👈 Supply the Route here
-        // 👇 Rest of these properties are type-safe
-        params: { id: '42' },
-        query: { tab: 'details' },
-      },
-    },
-  },
-});
-
-export const Default = meta.story();
-
-export const WithCustomLoader = meta.story({
-  parameters: {
-    tanstack: {
-      router: {
-        route: Route, // 👈 Supply the Route here
-        // 👇 Rest of these properties are type-safe
+        route: Route,
         params: { id: '42' },
         routeOverrides: {
-          '/items/$id': {
-            loader: async () => ({
-              item: { id: '42', name: 'Loaded inside Storybook' },
-            }),
+          '/showcase/$id': {
+            loader: () => ({ item: mockItem }),
           },
         },
       },
@@ -158,12 +183,9 @@ export const WithCustomLoader = meta.story({
 });
 ```
 
-##### Handling dynamic params (e.g., `/$id`)
-
-Supply `params` alongside `routeOverrides` under `parameters.tanstack.router`. The `params` object is interpolated into the URL, and `routeOverrides` lets you stub the loader without touching the original route.
-
 ```ts
 // Showcase.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const meta = {
   parameters: {
@@ -184,26 +206,6 @@ const meta = {
 export default meta;
 ```
 
-```ts
-// Showcase.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  parameters: {
-    tanstack: {
-      router: {
-        route: Route,
-        params: { id: '42' },
-        routeOverrides: {
-          '/showcase/$id': {
-            loader: () => ({ item: mockItem }),
-          },
-        },
-      },
-    },
-  },
-});
-```
-
 For the full set of properties, see [`Parameters`](#parameters).
 
 #### Rendering nested routes
@@ -213,7 +215,33 @@ When `route` is a file route connected to your app's route tree, Storybook autom
 Use `path` to navigate to the specific route, and `routeOverrides` to stub guards or loaders on ancestor routes so the story can render independently.
 
 ```ts
+// SettingsProfile.stories.ts — CSF 4
+
+// 👇 Route file is part of the app route tree
+
+const meta = preview.meta({
+  parameters: {
+    tanstack: {
+      router: {
+        // 👇 Storybook walks up the tree to root and duplicates the full route tree,
+        //    so parent layouts (e.g. the authenticated shell) also render.
+        route: Route,
+        path: '/settings/profile',
+        // 👇 Stub out any parent route guards so the story can render standalone.
+        routeOverrides: {
+          '/_authenticated': { beforeLoad: () => {} },
+        },
+      },
+    },
+  },
+});
+
+export const Default = meta.story();
+```
+
+```ts
 // SettingsProfile.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // 👇 Route file is part of the app route tree
 
@@ -240,37 +268,34 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 ```
 
-```ts
-// SettingsProfile.stories.ts — CSF Next 🧪
-
-// 👇 Route file is part of the app route tree
-
-const meta = preview.meta({
-  parameters: {
-    tanstack: {
-      router: {
-        // 👇 Storybook walks up the tree to root and duplicates the full route tree,
-        //    so parent layouts (e.g. the authenticated shell) also render.
-        route: Route,
-        path: '/settings/profile',
-        // 👇 Stub out any parent route guards so the story can render standalone.
-        routeOverrides: {
-          '/_authenticated': { beforeLoad: () => {} },
-        },
-      },
-    },
-  },
-});
-
-export const Default = meta.story();
-```
-
 #### Using router parameters with a non-Route component
 
 If your story renders a regular React component instead of a route object, you can still provide routing context through `parameters.tanstack.router`.
 
 ```ts
+// Page.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Page,
+});
+
+export const Default = meta.story({
+  parameters: {
+    tanstack: {
+      router: {
+        route: {
+          path: '/demo/form/address',
+        },
+        query: { view: 'list' },
+      },
+    },
+  },
+});
+```
+
+```ts
 // Page.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const meta = {
   component: Page,
@@ -294,27 +319,6 @@ export const Default: Story = {
 };
 ```
 
-```ts
-// Page.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Page,
-});
-
-export const Default = meta.story({
-  parameters: {
-    tanstack: {
-      router: {
-        route: {
-          path: '/demo/form/address',
-        },
-        query: { view: 'list' },
-      },
-    },
-  },
-});
-```
-
 This is useful when your component reads from hooks such as `useRouterState`, `useSearch`, `useParams`, or `useLoaderData`, but you do not want to make the route itself the story component.
 
 #### Defining search params and URL fragments (hashes)
@@ -322,7 +326,40 @@ This is useful when your component reads from hooks such as `useRouterState`, `u
 Use `query` for search params (e.g., `?tab=details&page=2`) and `path` for a URL fragment (e.g., `#section-name`) under `parameters.tanstack.router`:
 
 ```ts
+// Page.stories.ts — CSF 4
+
+const meta = preview.meta({
+  parameters: {
+    tanstack: {
+      router: {
+        route: Route,
+      },
+    },
+  },
+});
+
+export const WithHash = meta.story({
+  parameters: {
+    tanstack: {
+      // 👇 Provide the URL fragment (hash) for the route
+      router: { path: '/#section-name' },
+    },
+  },
+});
+
+export const WithSearch = meta.story({
+  parameters: {
+    tanstack: {
+      // 👇 Provide the query string for the route
+      router: { query: { tab: 'details', page: '2' } },
+    },
+  },
+});
+```
+
+```ts
 // Page.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const meta = {
   parameters: {
@@ -356,38 +393,6 @@ export const WithSearch: Story = {
 };
 ```
 
-```ts
-// Page.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  parameters: {
-    tanstack: {
-      router: {
-        route: Route,
-      },
-    },
-  },
-});
-
-export const WithHash = meta.story({
-  parameters: {
-    tanstack: {
-      // 👇 Provide the URL fragment (hash) for the route
-      router: { path: '/#section-name' },
-    },
-  },
-});
-
-export const WithSearch = meta.story({
-  parameters: {
-    tanstack: {
-      // 👇 Provide the query string for the route
-      router: { query: { tab: 'details', page: '2' } },
-    },
-  },
-});
-```
-
 #### Overriding route options per story
 
 When a route has a [`loader`](https://tanstack.com/router/latest/docs/api/router/RouteOptionsType#loader-method) or [`beforeLoad`](https://tanstack.com/router/latest/docs/api/router/RouteOptionsType#beforeload-method) that calls real APIs, you can override those options per story without modifying the original route object. Pass `routeOverrides` under `parameters.tanstack.router`. Each key is a route ID and the value can override [`loader`](https://tanstack.com/router/latest/docs/api/router/RouteOptionsType#loader-method), [`beforeLoad`](https://tanstack.com/router/latest/docs/api/router/RouteOptionsType#beforeload-method), [`validateSearch`](https://tanstack.com/router/latest/docs/api/router/RouteOptionsType#validatesearch-method), [`loaderDeps`](https://tanstack.com/router/latest/docs/api/router/RouteOptionsType#loaderdeps-method), and [`context`](https://tanstack.com/router/latest/docs/guide/router-context).
@@ -395,7 +400,32 @@ When a route has a [`loader`](https://tanstack.com/router/latest/docs/api/router
 Use `'__root__'` as the key to target the root route.
 
 ```ts
+// UserCard.stories.ts — CSF 4
+
+const meta = preview.meta({
+  title: 'Users/UserCard',
+  parameters: {
+    tanstack: {
+      router: {
+        route: Route,
+        params: { userId: '42' },
+        // 👇 Override the route's loader so the story doesn't call the real API.
+        routeOverrides: {
+          '/users/$userId': {
+            loader: async () => ({ user: { id: '42', name: 'Ada Lovelace' } }),
+          },
+        },
+      },
+    },
+  },
+});
+
+export const Default = meta.story();
+```
+
+```ts
 // UserCard.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const meta = {
   title: 'Users/UserCard',
@@ -419,30 +449,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-```
-
-```ts
-// UserCard.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  title: 'Users/UserCard',
-  parameters: {
-    tanstack: {
-      router: {
-        route: Route,
-        params: { userId: '42' },
-        // 👇 Override the route's loader so the story doesn't call the real API.
-        routeOverrides: {
-          '/users/$userId': {
-            loader: async () => ({ user: { id: '42', name: 'Ada Lovelace' } }),
-          },
-        },
-      },
-    },
-  },
-});
-
-export const Default = meta.story();
 ```
 
 ### Mocking
@@ -474,7 +480,34 @@ export const updateProfile = createServerFn({ method: 'POST' }).handler(
 In Storybook, you can override that function for each story:
 
 ```ts
+// ProfileForm.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: ProfileForm,
+});
+
+export const Success = meta.story({
+  beforeEach: async () => {
+    mocked(updateProfile).mockResolvedValue({ ok: true, name: 'Ada Lovelace' });
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText('Name'), 'Ada Lovelace');
+    await userEvent.click(canvas.getByRole('button', { name: 'Save profile' }));
+
+    await expect(updateProfile).toHaveBeenCalled();
+  },
+});
+
+export const Failure = meta.story({
+  beforeEach: async () => {
+    mocked(updateProfile).mockRejectedValue(new Error('Could not save profile'));
+  },
+});
+```
+
+```ts
 // ProfileForm.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const meta = {
   component: ProfileForm,
@@ -502,32 +535,6 @@ export const Failure: Story = {
 };
 ```
 
-```ts
-// ProfileForm.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: ProfileForm,
-});
-
-export const Success = meta.story({
-  beforeEach: async () => {
-    mocked(updateProfile).mockResolvedValue({ ok: true, name: 'Ada Lovelace' });
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText('Name'), 'Ada Lovelace');
-    await userEvent.click(canvas.getByRole('button', { name: 'Save profile' }));
-
-    await expect(updateProfile).toHaveBeenCalled();
-  },
-});
-
-export const Failure = meta.story({
-  beforeEach: async () => {
-    mocked(updateProfile).mockRejectedValue(new Error('Could not save profile'));
-  },
-});
-```
-
 This is useful for documenting loading, success, and error states without changing your application code.
 
 #### Handling server-only dependencies
@@ -545,21 +552,24 @@ When your routes import app-specific server code (e.g. `~/db/client`, `~/auth/in
 **Step 1**: Register the mock in `.storybook/preview.ts`:
 
 ```ts
+// .storybook/preview.ts — CSF 4
+
+// Prevents postgres (Node-only) from loading in the browser
+sb.mock(import('../src/db/client.ts'));
+
+export default definePreview({
+  addons: [/* ... */],
+});
+```
+
+```ts
 // .storybook/preview.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // Prevents postgres (Node-only) from loading in the browser
 sb.mock(import('../src/db/client.ts'));
 
 export default {};
-```
-
-```ts
-// .storybook/preview.ts — CSF Next 🧪
-
-// Prevents postgres (Node-only) from loading in the browser
-sb.mock(import('../src/db/client.ts'));
-
-export default definePreview({});
 ```
 
 **Step 2**: Create `src/db/__mocks__/client.ts` next to the real module. Use only `import type` so no server packages are pulled in:
@@ -599,7 +609,46 @@ You can use this framework together with [TanStack Query](https://tanstack.com/q
 TanStack Query is not automatically set up. The recommended approach is to create a single [`QueryClient`](https://tanstack.com/query/latest/docs/reference/QueryClient) in your preview file, clear it between stories via [`beforeEach`](https://storybook.js.org/docs/writing-tests/interaction-testing.md#beforeeach), and share the same instance through both `parameters.tanstack.router.context` and a `QueryClientProvider` decorator.
 
 ```tsx
+// .storybook/preview.tsx — CSF 4
+
+// 👇 Create a new QueryClient
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+      staleTime: Infinity,
+    },
+  },
+});
+
+export default definePreview({
+  addons: [/* ... */],
+  beforeEach: () => {
+    // 👇 Clear the cache between stories so each story starts fresh
+    queryClient.clear();
+  },
+  parameters: {
+    tanstack: {
+      router: {
+        // 👇 Make queryClient available in stories' beforeEach via ctx.context.queryClient
+        context: { queryClient },
+      },
+    },
+  },
+  decorators: [
+    (Story) => (
+      // 👇 Provide the QueryClient to all stories
+      
+        
+      
+    ),
+  ],
+});
+```
+
+```tsx
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 // 👇 Create a new QueryClient
 const queryClient = new QueryClient({
@@ -637,43 +686,6 @@ const preview: Preview = {
 export default preview;
 ```
 
-```tsx
-// .storybook/preview.tsx — CSF Next 🧪
-
-// 👇 Create a new QueryClient
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-      staleTime: Infinity,
-    },
-  },
-});
-
-export default definePreview({
-  beforeEach: () => {
-    // 👇 Clear the cache between stories so each story starts fresh
-    queryClient.clear();
-  },
-  parameters: {
-    tanstack: {
-      router: {
-        // 👇 Make queryClient available in stories' beforeEach via ctx.context.queryClient
-        context: { queryClient },
-      },
-    },
-  },
-  decorators: [
-    (Story) => (
-      // 👇 Provide the QueryClient to all stories
-      
-        
-      
-    ),
-  ],
-});
-```
-
 This setup keeps the router context and React provider pointed at the same `QueryClient` no matter how Storybook renders the story: in the sidebar, in the Docs page, through portable stories, or in a test run. Clearing the cache before each story gives every story fresh query state while preserving one predictable integration point for loaders, route context, decorators, and story-level setup.
 
 You can create a separate `QueryClient` for each story when you need stronger isolation, such as rendering several stories with the same query keys on one Docs page and keeping their cached responses independent. The tradeoff is that you must make the per-story client available to both the router context and the `QueryClientProvider` for that story. If those two places receive different clients, route loaders and components can read different caches, and story setup that calls `setQueryData` may not affect the component being rendered. Per-story clients also require explicit cleanup of timers, subscriptions, and cached data owned by each client.
@@ -683,7 +695,28 @@ You can create a separate `QueryClient` for each story when you need stronger is
 In individual stories, use [`beforeEach`](https://storybook.js.org/docs/writing-tests/interaction-testing.md#beforeeach) to call [`setQueryData`](https://tanstack.com/query/latest/docs/reference/QueryClient#queryclientsetquerydata) on the shared `QueryClient` before the component renders. Access it from `parameters.tanstack.router.context`:
 
 ```ts
+// Navbar.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Navbar,
+});
+
+export const Default = meta.story();
+
+export const LoggedIn = meta.story({
+  beforeEach: async ({ parameters }) => {
+    const qc: QueryClient = parameters.tanstack?.router?.context?.queryClient;
+    qc?.setQueryData(['currentUser'], {
+      id: 'user-1',
+      name: 'Ada Lovelace',
+    });
+  },
+});
+```
+
+```ts
 // Navbar.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const meta = {
   component: Navbar,
@@ -705,25 +738,32 @@ export const LoggedIn: Story = {
 };
 ```
 
-```ts
-// Navbar.stories.ts — CSF Next 🧪
+## Component documentation
 
-const meta = preview.meta({
-  component: Navbar,
-});
+Storybook reads your components' props and JSDoc comments, a step called docgen, to generate [controls](https://storybook.js.org/docs/essentials/controls.md) and [documentation](https://storybook.js.org/docs/writing-docs/autodocs.md), and to improve [skill output](https://storybook.js.org/docs/ai/skills/component-docs.md). New projects need no docgen configuration and no extra packages.
 
-export const Default = meta.story();
+This framework supports three docgen engines:
 
-export const LoggedIn = meta.story({
-  beforeEach: async ({ parameters }) => {
-    const qc: QueryClient = parameters.tanstack?.router?.context?.queryClient;
-    qc?.setQueryData(['currentUser'], {
-      id: 'user-1',
-      name: 'Ada Lovelace',
-    });
-  },
-});
-```
+| Docgen engine             | Runs         | Status                         |
+| ------------------------- | ------------ | ------------------------------ |
+| `react-component-meta`    | Server-side  | Recommended, AI-ready, default |
+| `react-docgen`            | Builder-side | Deprecated                     |
+| `react-docgen-typescript` | Builder-side | Deprecated                     |
+
+The Storybook 10 builder-based docgen is still available, but it is deprecated. It will be removed in Storybook 12. To use it:
+
+1. Set [`features.docgenServer: false`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) in your main config.
+2. Set the package you want to use in [`typescript.reactDocgen`](https://storybook.js.org/docs/api/main-config/main-config-typescript.md#reactdocgen). The default is `'react-docgen'`.
+3. Install the packages for that mode in your devDependencies:
+
+| `typescript.reactDocgen`    | Packages to install                                                                     |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `'react-docgen'` (default)  | `react-docgen`                                                                          |
+| `'react-docgen-typescript'` | `@joshwooding/vite-plugin-react-docgen-typescript@^0.7.0` and `react-docgen-typescript` |
+
+When a docgen package is missing, Storybook stops and prints the install command. To run without docgen instead, set `typescript.reactDocgen: false`.
+
+Projects on TypeScript 7.0 cannot use server-side docgen. Projects on TypeScript 7.1 or newer can. See [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
 
 ## FAQ
 
@@ -740,8 +780,8 @@ npx storybook automigrate react-vite-to-tanstack-react
 This automigration tool performs the following actions:
 
 1. Updates `package.json` files to replace `@storybook/react-vite` with `@storybook/tanstack-react`.
-2. Updates `.storybook/main.js|ts` to change the framework property (works with both regular and CSF factories `defineMain` configs).
-3. Scans and updates import statements that reference `@storybook/react-vite` in your story files and Storybook configuration files (including `@storybook/react-vite/node` used by CSF factories).
+2. Updates `.storybook/main.js|ts` to change the framework property (works with both regular and CSF 4 `defineMain` configs).
+3. Scans and updates import statements that reference `@storybook/react-vite` in your story files and Storybook configuration files (including `@storybook/react-vite/node` used by CSF 4).
 4. Detects manual TanStack Router decorators in `.storybook/preview.*`, the rest of `.storybook/`, and any `*.stories.*` file. When one is found, the CLI offers to copy a ready-to-paste AI prompt to your clipboard that walks an AI assistant through removing the now-redundant decorator.
 
 `@storybook/tanstack-react` already wraps every story in a TanStack Router automatically, so any manual `RouterProvider` / `createRouter` / `createMemoryHistory` / `createRootRoute` decorator should be removed after running the automigration. For stories that need a specific route, use [`parameters.tanstack.router`](#rendering-a-route) instead.
@@ -765,7 +805,20 @@ yarn add --dev @storybook/tanstack-react
 Then, update your `.storybook/main.js|ts` to change the framework property:
 
 ```diff
+// .storybook/main.ts — CSF 4
+- import { defineMain } from '@storybook/react-vite/node';
++ import { defineMain } from '@storybook/tanstack-react/node';
+
+export default defineMain({
+  // ...
+-  framework: '@storybook/react-vite',
++  framework: '@storybook/tanstack-react',
+});
+```
+
+```diff
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 - import type { StorybookConfig } from '@storybook/react-vite';
 + import type { StorybookConfig } from '@storybook/tanstack-react';
 
@@ -778,22 +831,22 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```diff
-// .storybook/main.ts — CSF Next 🧪
-- import { defineMain } from '@storybook/react-vite/node';
-+ import { defineMain } from '@storybook/tanstack-react/node';
-
-export default defineMain({
-  // ...
--  framework: '@storybook/react-vite',
-+  framework: '@storybook/tanstack-react',
-});
-```
-
 Then similarly update your `.storybook/preview.*` to import from `@storybook/tanstack-react`:
 
 ```diff
+// .storybook/preview.tsx — CSF 4
+- import { definePreview } from '@storybook/react-vite';
++ import { definePreview } from '@storybook/tanstack-react';
+
+export default definePreview({
+  addons: [/* ... */],
+  //...
+});
+```
+
+```diff
 // .storybook/preview.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 - import type { Preview } from '@storybook/react-vite';
 + import type { Preview } from '@storybook/tanstack-react';
 
@@ -802,16 +855,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```diff
-// .storybook/preview.tsx — CSF Next 🧪
-- import { definePreview } from '@storybook/react-vite';
-+ import { definePreview } from '@storybook/tanstack-react';
-
-export default definePreview({
-  //...
-});
 ```
 
 `@storybook/tanstack-react` already wraps every story in a TanStack Router automatically, so any manual `RouterProvider` / `createRouter` / `createMemoryHistory` / `createRootRoute` decorator should be removed after running the automigration. For stories that need a specific route, use [`parameters.tanstack.router`](#rendering-a-route) instead.
@@ -865,7 +908,23 @@ The package exports these additional modules:
 You can pass an options object for additional configuration if needed:
 
 ```ts
+// .storybook/main.ts — CSF 4
+
+export default defineMain({
+  framework: {
+    name: '@storybook/tanstack-react',
+    options: {
+      builder: {
+        // Vite builder options
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const config: StorybookConfig = {
   framework: {
@@ -879,21 +938,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-
-export default defineMain({
-  framework: {
-    name: '@storybook/tanstack-react',
-    options: {
-      builder: {
-        // Vite builder options
-      },
-    },
-  },
-});
 ```
 
 The available options are:

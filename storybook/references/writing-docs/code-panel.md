@@ -8,16 +8,31 @@ The Code panel renders a story’s source code when viewing that story in the ca
 
 ## Usage
 
-To enable the Code panel, set `parameters.docs.codePanel` to `true`. For most projects, this is best done in the `.storybook/preview.*` file, to apply to all stories.
+The Code panel is enabled by default when `@storybook/addon-docs` is installed. To disable it for all stories, set `parameters.docs.codePanel` to `false` in `.storybook/preview.*`.
+
+```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  parameters: {
+    docs: {
+      codePanel: false,
+    },
+  },
+});
+```
 
 ```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, etc.)
 
 const preview: Preview = {
   parameters: {
     docs: {
-      codePanel: true,
+      codePanel: false,
     },
   },
 };
@@ -25,23 +40,45 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+You can override this setting at the component or story level. Set it to `true` to enable the panel or `false` to disable it:
 
-export default definePreview({
+```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
   parameters: {
     docs: {
+      // 👇 Enable Code panel for all stories in this file
       codePanel: true,
+    },
+  },
+});
+
+// 👇 This story will display the Code panel
+export const Primary = meta.story({
+  args: {
+    children: 'Button',
+  },
+});
+
+export const Secondary = meta.story({
+  args: {
+    children: 'Button',
+    variant: 'secondary',
+  },
+  parameters: {
+    docs: {
+      // 👇 Disable Code panel for this specific story
+      codePanel: false,
     },
   },
 });
 ```
 
-You can also enable it at the component or story level:
-
 ```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const meta = {
   component: Button,
@@ -75,40 +112,6 @@ export const Secondary: Story = {
     },
   },
 };
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  parameters: {
-    docs: {
-      // 👇 Enable Code panel for all stories in this file
-      codePanel: true,
-    },
-  },
-});
-
-// 👇 This story will display the Code panel
-export const Primary = meta.story({
-  args: {
-    children: 'Button',
-  },
-});
-
-export const Secondary = meta.story({
-  args: {
-    children: 'Button',
-    variant: 'secondary',
-  },
-  parameters: {
-    docs: {
-      // 👇 Disable Code panel for this specific story
-      codePanel: false,
-    },
-  },
-});
 ```
 
 ## Configuration

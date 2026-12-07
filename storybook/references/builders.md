@@ -20,4 +20,4 @@ Storybook uses the Webpack 5 builder by default if you don't specify one. If you
 
 - [**Vite builder**](https://storybook.js.org/docs/builders/vite.md) for bundling your stories with Vite with near-instant HMR.
 - [**Webpack**](https://storybook.js.org/docs/builders/webpack.md) for bundling your stories with Webpack with improved performance
-- [**Rspack / Rsbuild**](https://github.com/rspack-contrib/storybook-rsbuild) for bundling your stories with blazing fast Rspack and Rsbuild.
+- [**Rspack / Rsbuild**](https://github.com/rstackjs/storybook-rsbuild) for bundling your stories with blazing fast Rspack and Rsbuild.

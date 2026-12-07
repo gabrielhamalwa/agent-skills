@@ -24,7 +24,21 @@ If you’re looking for a dynamic table that shows a story’s current arg value
 The following `exclude` configurations are equivalent:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  parameters: {
+    docs: {
+      argTypes: { exclude: ['style'] },
+    },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -37,19 +51,6 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  parameters: {
-    docs: {
-      argTypes: { exclude: ['style'] },
-    },
-  },
-});
 ```
 
 ```mdx title="ButtonDocs.mdx"

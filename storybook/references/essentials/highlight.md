@@ -9,7 +9,29 @@ Storybook's Highlight feature is a helpful tool for visually debugging your comp
 To highlight DOM elements with the feature, you'll need to emit the `HIGHLIGHT` event from within a story or an addon. The event payload must contain an `id` property that uniquely identifies the highlight and a `selectors` property assigned to an array of selectors matching the elements you want to highlight. For example:
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const Highlighted = meta.story({
+  decorators: [
+    (storyFn) => {
+      const emit = useChannel({});
+      emit(HIGHLIGHT, {
+        id: 'my-highlight',
+        selectors: ['h2', 'a', '.storybook-button'],
+      });
+      return storyFn();
+    },
+  ],
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -33,27 +55,6 @@ export const Highlighted: Story = {
 };
 ```
 
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const Highlighted = meta.story({
-  decorators: [
-    (storyFn) => {
-      const emit = useChannel({});
-      emit(HIGHLIGHT, {
-        id: 'my-highlight',
-        selectors: ['h2', 'a', '.storybook-button'],
-      });
-      return storyFn();
-    },
-  ],
-});
-```
-
 We recommend choosing the most specific selector possible to avoid highlighting elements other addons use. This is because the feature tries to match selectors against the entire DOM tree.
 
 ### Customize style
@@ -61,7 +62,46 @@ We recommend choosing the most specific selector possible to avoid highlighting 
 By default, highlighted elements contain a standard outline style applied to the selected elements. However, you can enable your custom style by extending the payload object with additional properties to customize the appearance of the highlighted elements. For example:
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const StyledHighlight = meta.story({
+  decorators: [
+    (storyFn) => {
+      const emit = useChannel({});
+      emit(HIGHLIGHT, {
+        id: 'my-highlight',
+        selectors: ['h2', 'a', '.storybook-button'],
+        styles: {
+          backgroundColor: `color-mix(in srgb, hotpink, transparent 90%)`,
+          outline: '3px solid hotpink',
+          animation: 'pulse 3s linear infinite',
+          transition: 'outline-offset 0.2s ease-in-out',
+        },
+        hoverStyles: {
+          outlineOffset: '3px',
+        },
+        focusStyles: {
+          backgroundColor: 'transparent',
+        },
+        keyframes: `@keyframes pulse {
+          0% { outline-color: rgba(255, 105, 180, 1); }
+          50% { outline-color: rgba(255, 105, 180, 0.2); }
+          100% { outline-color: rgba(255, 105, 180, 1); }
+        }`,
+      });
+      return storyFn();
+    },
+  ],
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -100,44 +140,6 @@ export const StyledHighlight: Story = {
     },
   ],
 };
-```
-
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const StyledHighlight = meta.story({
-  decorators: [
-    (storyFn) => {
-      const emit = useChannel({});
-      emit(HIGHLIGHT, {
-        id: 'my-highlight',
-        selectors: ['h2', 'a', '.storybook-button'],
-        styles: {
-          backgroundColor: `color-mix(in srgb, hotpink, transparent 90%)`,
-          outline: '3px solid hotpink',
-          animation: 'pulse 3s linear infinite',
-          transition: 'outline-offset 0.2s ease-in-out',
-        },
-        hoverStyles: {
-          outlineOffset: '3px',
-        },
-        focusStyles: {
-          backgroundColor: 'transparent',
-        },
-        keyframes: `@keyframes pulse {
-          0% { outline-color: rgba(255, 105, 180, 1); }
-          50% { outline-color: rgba(255, 105, 180, 0.2); }
-          100% { outline-color: rgba(255, 105, 180, 1); }
-        }`,
-      });
-      return storyFn();
-    },
-  ],
-});
 ```
 
 These properties are optional, and you can use them to customize the appearance of the highlighted elements. The `hoverStyles` and `focusStyles` properties are recommended for use with the `menu` property. Pseudo-classes and pseudo-elements are not supported.
@@ -149,7 +151,44 @@ The Highlight feature includes a built-in debugging option, allowing you to sele
 ![Menu with custom items](../_assets/essentials/highlight-menu.png)
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const StyledHighlight = meta.story({
+  decorators: [
+    (storyFn) => {
+      const emit = useChannel({});
+      emit(HIGHLIGHT, {
+        id: 'my-highlight',
+        selectors: ['h2', 'a', '.storybook-button'],
+        menu: [
+          [
+            {
+              id: 'button-name',
+              title: 'Login',
+              description: 'Navigate to the login page',
+              clickable: true,
+            },
+            {
+              id: 'h2-home',
+              title: 'Acme',
+              description: 'Navigate to the home page',
+            },
+          ],
+        ],
+      });
+      return storyFn();
+    },
+  ],
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -188,42 +227,6 @@ export const StyledHighlight: Story = {
 };
 ```
 
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const StyledHighlight = meta.story({
-  decorators: [
-    (storyFn) => {
-      const emit = useChannel({});
-      emit(HIGHLIGHT, {
-        id: 'my-highlight',
-        selectors: ['h2', 'a', '.storybook-button'],
-        menu: [
-          [
-            {
-              id: 'button-name',
-              title: 'Login',
-              description: 'Navigate to the login page',
-              clickable: true,
-            },
-            {
-              id: 'h2-home',
-              title: 'Acme',
-              description: 'Navigate to the home page',
-            },
-          ],
-        ],
-      });
-      return storyFn();
-    },
-  ],
-});
-```
-
 When enabled, the menu will be displayed when you click on the selected element matching your provided selectors. However, if you don't want to show any information, you can omit the items or set the `menu` property to an empty array to show the default menu.
 
 ![Menu of selectable targets](../_assets/essentials/highlight-selectable.png)
@@ -233,7 +236,30 @@ When enabled, the menu will be displayed when you click on the selected element 
 If you need to remove a highlight from a specific element, you can do so by emitting the `REMOVE_HIGHLIGHT` event and providing the `id` of the highlight you want to remove. For example:
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const RemoveHighlight = meta.story({
+  decorators: [
+    (storyFn) => {
+      const emit = useChannel({});
+      emit(HIGHLIGHT, {
+        id: 'my-unique-id',
+        selectors: ['header', 'section', 'footer'],
+      });
+      emit(REMOVE_HIGHLIGHT, 'my-unique-id');
+      return storyFn();
+    },
+  ],
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -258,28 +284,6 @@ export const RemoveHighlight: Story = {
 };
 ```
 
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const RemoveHighlight = meta.story({
-  decorators: [
-    (storyFn) => {
-      const emit = useChannel({});
-      emit(HIGHLIGHT, {
-        id: 'my-unique-id',
-        selectors: ['header', 'section', 'footer'],
-      });
-      emit(REMOVE_HIGHLIGHT, 'my-unique-id');
-      return storyFn();
-    },
-  ],
-});
-```
-
 The `emit` function derived from the `useChannel` API hook creates a communication channel in Storybook's UI to listen for events and update the UI accordingly. The Highlight feature uses this channel to listen to custom events and update the highlighted elements (if any) accordingly.
 
 ## Reset highlighted elements
@@ -287,7 +291,30 @@ The `emit` function derived from the `useChannel` API hook creates a communicati
 Out of the box, Storybook automatically removes highlighted elements when transitioning between stories. However, if you need to clear them manually, you can emit the `RESET_HIGHLIGHT` event from within a story or an addon. This removes all highlights, even ones created by other addons. For example:
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const ResetHighlight = meta.story({
+  decorators: [
+    (storyFn) => {
+      const emit = useChannel({});
+      emit(RESET_HIGHLIGHT); //👈 Remove previously highlighted elements
+      emit(HIGHLIGHT, {
+        id: 'my-highlight',
+        selectors: ['header', 'section', 'footer'],
+      });
+      return storyFn();
+    },
+  ],
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -312,34 +339,31 @@ export const ResetHighlight: Story = {
 };
 ```
 
+## Scroll element into view
+
+The Highlight feature allows you to scroll an element into view and highlight it. To enable it, emit the `SCROLL_INTO_VIEW` event from within a story or an addon. The event payload must contain a `selector` property to target the element you want to scroll into view. When the element is visible, it will be highlighted for a brief moment.
+
 ```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
+// MyComponent.stories.ts|tsx — CSF 4
 
 const meta = preview.meta({
   component: MyComponent,
 });
 
-export const ResetHighlight = meta.story({
+export const ScrollIntoView = meta.story({
   decorators: [
     (storyFn) => {
       const emit = useChannel({});
-      emit(RESET_HIGHLIGHT); //👈 Remove previously highlighted elements
-      emit(HIGHLIGHT, {
-        id: 'my-highlight',
-        selectors: ['header', 'section', 'footer'],
-      });
+      emit(SCROLL_INTO_VIEW, '#footer');
       return storyFn();
     },
   ],
 });
 ```
 
-## Scroll element into view
-
-The Highlight feature allows you to scroll an element into view and highlight it. To enable it, emit the `SCROLL_INTO_VIEW` event from within a story or an addon. The event payload must contain a `selector` property to target the element you want to scroll into view. When the element is visible, it will be highlighted for a brief moment.
-
 ```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -358,24 +382,6 @@ export const ScrollIntoView: Story = {
     },
   ],
 };
-```
-
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const ScrollIntoView = meta.story({
-  decorators: [
-    (storyFn) => {
-      const emit = useChannel({});
-      emit(SCROLL_INTO_VIEW, '#footer');
-      return storyFn();
-    },
-  ],
-});
 ```
 
 ## API

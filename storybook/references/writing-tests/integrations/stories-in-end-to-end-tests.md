@@ -9,7 +9,37 @@ Storybook seamlessly integrates with additional testing frameworks like [Cypress
 An example of an end-to-end test with Cypress and Storybook is testing a login component for the correct inputs. For example, if you had the following story:
 
 ```ts
+// LoginForm.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: LoginForm,
+});
+
+export const EmptyForm = meta.story();
+
+export const FilledForm = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    // 👇 Simulate interactions with the component
+    await userEvent.type(canvas.getByTestId('email'), 'email@provider.com');
+
+    await userEvent.type(canvas.getByTestId('password'), 'a-random-password');
+
+    // See https://storybook.js.org/docs/essentials/actions#automatically-matching-args to learn how to setup logging in the Actions panel
+    await userEvent.click(canvas.getByRole('button'));
+
+    // 👇 Assert DOM structure
+    await expect(
+      canvas.getByText(
+        'Everything is perfect. Your account is ready and we should probably get you started!',
+      ),
+    ).toBeInTheDocument();
+  },
+});
+```
+
+```ts
 // LoginForm.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -39,35 +69,6 @@ export const FilledForm: Story = {
     ).toBeInTheDocument();
   },
 };
-```
-
-```ts
-// LoginForm.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: LoginForm,
-});
-
-export const EmptyForm = meta.story();
-
-export const FilledForm = meta.story({
-  play: async ({ canvas, userEvent }) => {
-    // 👇 Simulate interactions with the component
-    await userEvent.type(canvas.getByTestId('email'), 'email@provider.com');
-
-    await userEvent.type(canvas.getByTestId('password'), 'a-random-password');
-
-    // See https://storybook.js.org/docs/essentials/actions#automatically-matching-args to learn how to setup logging in the Actions panel
-    await userEvent.click(canvas.getByRole('button'));
-
-    // 👇 Assert DOM structure
-    await expect(
-      canvas.getByText(
-        'Everything is perfect. Your account is ready and we should probably get you started!',
-      ),
-    ).toBeInTheDocument();
-  },
-});
 ```
 
 The play function contains small snippets of code that run after the story renders. It allows you to sequence interactions in stories.
@@ -100,7 +101,37 @@ When Cypress runs your test, it loads Storybook's isolated iframe and checks if 
 A real-life scenario of user flow testing with Playwright would be how to test a login form for validity. For example, if you had the following story already created:
 
 ```ts
+// LoginForm.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: LoginForm,
+});
+
+export const EmptyForm = meta.story();
+
+export const FilledForm = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    // 👇 Simulate interactions with the component
+    await userEvent.type(canvas.getByTestId('email'), 'email@provider.com');
+
+    await userEvent.type(canvas.getByTestId('password'), 'a-random-password');
+
+    // See https://storybook.js.org/docs/essentials/actions#automatically-matching-args to learn how to setup logging in the Actions panel
+    await userEvent.click(canvas.getByRole('button'));
+
+    // 👇 Assert DOM structure
+    await expect(
+      canvas.getByText(
+        'Everything is perfect. Your account is ready and we should probably get you started!',
+      ),
+    ).toBeInTheDocument();
+  },
+});
+```
+
+```ts
 // LoginForm.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -132,35 +163,6 @@ export const FilledForm: Story = {
 };
 ```
 
-```ts
-// LoginForm.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: LoginForm,
-});
-
-export const EmptyForm = meta.story();
-
-export const FilledForm = meta.story({
-  play: async ({ canvas, userEvent }) => {
-    // 👇 Simulate interactions with the component
-    await userEvent.type(canvas.getByTestId('email'), 'email@provider.com');
-
-    await userEvent.type(canvas.getByTestId('password'), 'a-random-password');
-
-    // See https://storybook.js.org/docs/essentials/actions#automatically-matching-args to learn how to setup logging in the Actions panel
-    await userEvent.click(canvas.getByRole('button'));
-
-    // 👇 Assert DOM structure
-    await expect(
-      canvas.getByText(
-        'Everything is perfect. Your account is ready and we should probably get you started!',
-      ),
-    ).toBeInTheDocument();
-  },
-});
-```
-
 The play function contains small snippets of code that run after the story renders. It allows you to sequence interactions in stories.
 
 With Playwright, you can write a test to check if the inputs are filled and match the story:
@@ -189,5 +191,4 @@ Once you execute Playwright, it opens a new browser window, loads Storybook's is
 - [Test coverage](https://storybook.js.org/docs/writing-tests/test-coverage.md) for measuring code coverage
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
 - [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md) for running tests in Storybook
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality

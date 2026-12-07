@@ -10,18 +10,18 @@ The most concrete realization of argTypes is the [`ArgTypes` doc block](https://
 
 ## Automatic argType inference
 
-If you are using the Storybook [docs](https://storybook.js.org/docs/writing-docs.md) addon, then Storybook will infer a set of argTypes for each story based on the `component` specified in the [meta (or default export)](https://storybook.js.org/docs/writing-stories/index.md#default-export) of the CSF file.
+If you are using the Storybook [docs](https://storybook.js.org/docs/writing-docs.md) addon, then Storybook will infer a set of argTypes for each story based on the `component` specified in the [meta (or default export)](https://storybook.js.org/docs/writing-stories/index.md#meta) of the CSF file.
 
 To do so, Storybook uses various static analysis tools depending on your framework.
 
-| Framework         | Static analysis tool                                                                                                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| React             | [react-docgen](https://github.com/reactjs/react-docgen) (default) or [react-docgen-typescript](https://github.com/styleguidist/react-docgen-typescript)                                          |
-| Vue               | [vue-docgen-api](https://github.com/vue-styleguidist/vue-styleguidist/tree/dev/packages/vue-docgen-api)                                                                                          |
-| Angular (Vite)    | Your TypeScript sources, read on the Storybook server ([details](https://storybook.js.org/docs/get-started/frameworks/angular-vite.md#component-documentation)), or [compodoc](https://compodoc.app/) if you turn that off |
-| Angular (Webpack) | [compodoc](https://compodoc.app/)                                                                                                                                                                |
-| WebComponents     | [custom-element.json](https://github.com/webcomponents/custom-elements-json)                                                                                                                     |
-| Ember             | [YUI doc](https://github.com/ember-learn/ember-cli-addon-docs-yuidoc#documenting-components)                                                                                                     |
+| Framework         | Static analysis tool                                                                                                                                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React             | Your TypeScript sources, read on the Storybook server with React Component Meta, or [react-docgen](https://github.com/reactjs/react-docgen) / [react-docgen-typescript](https://github.com/styleguidist/react-docgen-typescript) if you turn the server off |
+| Vue               | [`vue-component-meta`](https://github.com/vuejs/language-tools/tree/master/packages/component-meta), read on the Storybook server, or the configured [builder-based parser](https://storybook.js.org/docs/get-started/frameworks/vue3-vite.md#docgen) if you turn the server off      |
+| Angular (Vite)    | Your TypeScript sources, read on the Storybook server ([details](https://storybook.js.org/docs/get-started/frameworks/angular-vite.md#component-documentation)), or [compodoc](https://compodoc.app/) if you turn the server off                                                      |
+| Angular (Webpack) | [compodoc](https://compodoc.app/)                                                                                                                                                                                                                           |
+| WebComponents     | [custom-element.json](https://github.com/webcomponents/custom-elements-json)                                                                                                                                                                                |
+| Ember             | [YUI doc](https://github.com/ember-learn/ember-cli-addon-docs-yuidoc#documenting-components)                                                                                                                                                                |
 
 The data structure of `argTypes` is designed to match the output of the these tools. Properties specified manually will override what is inferred.
 
@@ -29,10 +29,26 @@ The data structure of `argTypes` is designed to match the output of the these to
 
 For most Storybook projects, argTypes are [automatically inferred](#automatic-argtype-inference) from your components. Any argTypes specified manually will override the inferred values.
 
-ArgTypes are most often specified at the component level, in the [meta (or default export)](https://storybook.js.org/docs/writing-stories/index.md#default-export) of the CSF file:
+ArgTypes are most often specified at the component level, in the [meta (or default export)](https://storybook.js.org/docs/writing-stories/index.md#meta) of the CSF file:
+
+```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  argTypes: {
+    // 👇 All Button stories expect a label arg
+    label: {
+      control: 'text',
+      description: 'Overwritten description',
+    },
+  },
+});
+```
 
 ```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -49,13 +65,16 @@ const meta = {
 export default meta;
 ```
 
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
+They can apply to all stories when specified at the project (global) level, in the `preview.*` configuration file:
 
-const meta = preview.meta({
-  component: Button,
+```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
   argTypes: {
-    // 👇 All Button stories expect a label arg
+    // 👇 All stories expect a label arg
     label: {
       control: 'text',
       description: 'Overwritten description',
@@ -64,10 +83,9 @@ const meta = preview.meta({
 });
 ```
 
-They can apply to all stories when specified at the project (global) level, in the `preview.*` configuration file:
-
 ```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview = {
@@ -83,13 +101,18 @@ const preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+Or they can apply only to a [specific story](https://storybook.js.org/docs/writing-stories/index.md#defining-stories):
 
-export default definePreview({
+```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+
+export const Basic = meta.story({
   argTypes: {
-    // 👇 All stories expect a label arg
+    // 👇 This story expects a label arg
     label: {
       control: 'text',
       description: 'Overwritten description',
@@ -98,10 +121,9 @@ export default definePreview({
 });
 ```
 
-Or they can apply only to a [specific story](https://storybook.js.org/docs/writing-stories/index.md#defining-stories):
-
 ```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -120,24 +142,6 @@ export const Basic: Story = {
     },
   },
 } satisfies Story;
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
-
-export const Basic = meta.story({
-  argTypes: {
-    // 👇 This story expects a label arg
-    label: {
-      control: 'text',
-      description: 'Overwritten description',
-    },
-  },
-});
 ```
 
 ## `argTypes`
@@ -191,10 +195,31 @@ Default:
 2. Else, inferred from [`type`](#type)
 3. Else, `'object'`
 
+If the arg has no `type`, no control is inferred. For `function` and `symbol` types, no control is inferred unless the arg's name matches `parameters.controls.matchers.date`.
+
 Specify the behavior of the [controls panel](https://storybook.js.org/docs/essentials/controls.md) for the arg. If you specify a string, it's used as the [`type`](#controltype) of the control. If you specify an object, you can provide additional configuration. Specifying `false` will prevent the control from rendering.
 
 ```ts
+// Example.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Example,
+  argTypes: {
+    value: {
+      control: {
+        type: 'number',
+        min: 0,
+        max: 100,
+        step: 10,
+      },
+    },
+  },
+});
+```
+
+```ts
 // Example.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -212,24 +237,6 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    value: {
-      control: {
-        type: 'number',
-        min: 0,
-        max: 100,
-        step: 10,
-      },
-    },
-  },
-});
 ```
 
 #### `control.type`
@@ -305,7 +312,21 @@ Default: [Inferred](#automatic-argtype-inference)
 Describe the arg. (If you intend to describe the type of the arg, you should use [`table.type`](#tabletype), instead.)
 
 ```ts
+// Example.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Example,
+  argTypes: {
+    value: {
+      description: 'The value of the slider',
+    },
+  },
+});
+```
+
+```ts
 // Example.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -318,19 +339,6 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    value: {
-      description: 'The value of the slider',
-    },
-  },
-});
 ```
 
 ### `if`
@@ -350,7 +358,43 @@ Type:
 Conditionally render an argType based on the value of another [arg](https://storybook.js.org/docs/writing-stories/args.md) or [global](https://storybook.js.org/docs/essentials/toolbars-and-globals.md).
 
 ```ts
+// Example.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Example,
+  argTypes: {
+    parent: { control: 'select', options: ['one', 'two', 'three'] },
+
+    // 👇 Only shown when `parent` arg exists
+    parentExists: { if: { arg: 'parent', exists: true } },
+
+    // 👇 Only shown when `parent` arg does not exist
+    parentDoesNotExist: { if: { arg: 'parent', exists: false } },
+
+    // 👇 Only shown when `parent` arg value is truthy
+    parentIsTruthy: { if: { arg: 'parent' } },
+    parentIsTruthyVerbose: { if: { arg: 'parent', truthy: true } },
+
+    // 👇 Only shown when `parent` arg value is not truthy
+    parentIsNotTruthy: { if: { arg: 'parent', truthy: false } },
+
+    // 👇 Only shown when `parent` arg value is 'three'
+    parentIsEqToValue: { if: { arg: 'parent', eq: 'three' } },
+
+    // 👇 Only shown when `parent` arg value is not 'three'
+    parentIsNotEqToValue: { if: { arg: 'parent', neq: 'three' } },
+
+    // Each of the above can also be conditional on the value of a globalType, e.g.:
+
+    // 👇 Only shown when `theme` global exists
+    parentExists: { if: { global: 'theme', exists: true } },
+  },
+});
+```
+
+```ts
 // Example.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -385,41 +429,6 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    parent: { control: 'select', options: ['one', 'two', 'three'] },
-
-    // 👇 Only shown when `parent` arg exists
-    parentExists: { if: { arg: 'parent', exists: true } },
-
-    // 👇 Only shown when `parent` arg does not exist
-    parentDoesNotExist: { if: { arg: 'parent', exists: false } },
-
-    // 👇 Only shown when `parent` arg value is truthy
-    parentIsTruthy: { if: { arg: 'parent' } },
-    parentIsTruthyVerbose: { if: { arg: 'parent', truthy: true } },
-
-    // 👇 Only shown when `parent` arg value is not truthy
-    parentIsNotTruthy: { if: { arg: 'parent', truthy: false } },
-
-    // 👇 Only shown when `parent` arg value is 'three'
-    parentIsEqToValue: { if: { arg: 'parent', eq: 'three' } },
-
-    // 👇 Only shown when `parent` arg value is not 'three'
-    parentIsNotEqToValue: { if: { arg: 'parent', neq: 'three' } },
-
-    // Each of the above can also be conditional on the value of a globalType, e.g.:
-
-    // 👇 Only shown when `theme` global exists
-    parentExists: { if: { global: 'theme', exists: true } },
-  },
-});
 ```
 
 ### `mapping`
@@ -430,10 +439,29 @@ Map [`options`](#options) to values.
 
 When dealing with non-primitive values, you'll notice that you'll run into some limitations. The most obvious issue is that not every value can be represented as part of the `args` param in the URL, losing the ability to share and deeplink to such a state. Beyond that, complex values such as JSX cannot be synchronized between the manager (e.g., Controls panel) and the preview (your story).
 
-`mapping` doesn't have to be exhaustive. If the currently selected option is not listed, it's used verbatim. Can be used with [`control.labels`](#labels).
+`mapping` doesn't have to be exhaustive. If the currently selected option is not listed, it's used verbatim. Can be used with [`control.labels`](#controllabels).
+
+```ts
+// Example.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Example,
+  argTypes: {
+    label: {
+      control: { type: 'select' },
+      options: ['Normal', 'Bold', 'Italic'],
+      mapping: {
+        Bold: <b>Bold</b>,
+        Italic: <i>Italic</i>,
+      },
+    },
+  },
+});
+```
 
 ```ts
 // Example.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -451,24 +479,6 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    label: {
-      control: { type: 'select' },
-      options: ['Normal', 'Bold', 'Italic'],
-      mapping: {
-        Bold: <b>Bold</b>,
-        Italic: <i>Italic</i>,
-      },
-    },
-  },
-});
 ```
 
 ### `name`
@@ -478,7 +488,21 @@ Type: `string`
 The `argTypes` object uses the name of the arg as the key. By default, that key is used when displaying the argType in Storybook. You can override the displayed name by specifying a `name` property.
 
 ```ts
+// Example.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Example,
+  argTypes: {
+    actualArgName: {
+      name: 'Friendly name',
+    },
+  },
+});
+```
+
+```ts
 // Example.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -491,19 +515,6 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    actualArgName: {
-      name: 'Friendly name',
-    },
-  },
-});
 ```
 
 Be careful renaming args in this way. Users of the component you're documenting will not be able to use the documented name as a property of your component and the actual name will not displayed.
@@ -516,10 +527,24 @@ Type: `string[]`
 
 Default: [Inferred](#automatic-argtype-inference)
 
-If the arg accepts a finite set of values, you can specify them with `options`. If those values are [complex](https://storybook.js.org/docs/essentials/controls.md#dealing-with-complex-values), like JSX elements, you can use [`mapping`](#mapping) to map them to string values. You can use [`control.labels`](#labels) to provide custom labels for the options.
+If the arg accepts a finite set of values, you can specify them with `options`. If those values are [complex](https://storybook.js.org/docs/essentials/controls.md#dealing-with-complex-values), like JSX elements, you can use [`mapping`](#mapping) to map them to string values. You can use [`control.labels`](#controllabels) to provide custom labels for the options.
+
+```ts
+// Example.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Example,
+  argTypes: {
+    icon: {
+      options: ['arrow-up', 'arrow-down', 'loading'],
+    },
+  },
+});
+```
 
 ```ts
 // Example.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -532,19 +557,6 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    icon: {
-      options: ['arrow-up', 'arrow-down', 'loading'],
-    },
-  },
-});
 ```
 
 ### `table`
@@ -572,7 +584,24 @@ Default: [Inferred](#automatic-argtype-inference)
 Specify how the arg is documented in the [`ArgTypes` doc block](https://storybook.js.org/docs/api/doc-blocks/doc-block-argtypes.md), [`Controls` doc block](https://storybook.js.org/docs/api/doc-blocks/doc-block-controls.md), and [Controls panel](https://storybook.js.org/docs/essentials/controls.md).
 
 ```ts
+// Example.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Example,
+  argTypes: {
+    value: {
+      table: {
+        defaultValue: { summary: 0 },
+        type: { summary: 'number' },
+      },
+    },
+  },
+});
+```
+
+```ts
 // Example.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -588,22 +617,6 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    value: {
-      table: {
-        defaultValue: { summary: 0 },
-        type: { summary: 'number' },
-      },
-    },
-  },
-});
 ```
 
 #### `table.category`
@@ -713,7 +726,19 @@ Specifies the semantic type of the argType. When an argType is [inferred](#autom
 If you only need to specify the documented type, you should use [`table.type`](#tabletype), instead.
 
 ```ts
+// Example.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Example,
+  argTypes: {
+    value: { type: 'number' },
+  },
+});
+```
+
+```ts
 // Example.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -724,62 +749,4 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    value: { type: 'number' },
-  },
-});
-```
-
-### `defaultValue`
-
-(⛔️ **Deprecated**)
-
-Type: `any`
-
-Define the default value of the argType. Deprecated in favor of defining the [`arg`](https://storybook.js.org/docs/writing-stories/args.md) value directly.
-
-```ts
-// Example.stories.ts|tsx — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-const meta = {
-  component: Example,
-  argTypes: {
-    value: {
-      // ❌ Deprecated
-      defaultValue: 0,
-    },
-  },
-  // ✅ Do this instead
-  args: {
-    value: 0,
-  },
-} satisfies Meta<typeof Example>;
-
-export default meta;
-```
-
-```ts
-// Example.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Example,
-  argTypes: {
-    value: {
-      // ❌ Deprecated
-      defaultValue: 0,
-    },
-  },
-  // ✅ Do this instead
-  args: {
-    value: 0,
-  },
-});
 ```

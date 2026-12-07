@@ -26,7 +26,21 @@ yarn add --dev @storybook/builder-vite
 Update your Storybook configuration (in `.storybook/main.js|ts`) to include the builder.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  core: {
+    builder: '@storybook/builder-vite', // 👈 The builder enabled here.
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite, vue3-vite, etc.)
 
 const config: StorybookConfig = {
@@ -40,27 +54,41 @@ const config: StorybookConfig = {
 export default config;
 ```
 
+## Configuration
+
+Out of the box, Storybook's Vite builder includes a set of configuration defaults for the supported frameworks, which are merged alongside your existing configuration file. For an optimal experience when using the Vite builder, we recommend applying any configuration directly inside Vite's configuration file (i.e., [`vite.config.js|ts`](https://vitejs.dev/config/)).
+
+Storybook does not inherit most of Vite's [`build`](https://vite.dev/config/build-options) options from `vite.config.js|ts`. It only carries over `build.target`. To customize Storybook's production build with options such as `build.chunkSizeWarningLimit` or `build.commonjsOptions`, set them in the [`viteFinal`](https://storybook.js.org/docs/api/main-config/main-config-vite-final.md) function in `.storybook/main.js|ts`.
+
+When Storybook loads, it automatically merges the configuration into its own. However, since different projects may have specific requirements, you may need to provide a custom configuration for Storybook. In such cases, you can modify your configuration file (`.storybook/main.js|ts`) and add the `viteFinal` configuration function as follows:
+
 ```ts
-// .storybook/main.ts — CSF Next 🧪
+// .storybook/main.ts — CSF 4
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
 
 export default defineMain({
   framework: '@storybook/your-framework',
   stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   core: {
-    builder: '@storybook/builder-vite', // 👈 The builder enabled here.
+    builder: '@storybook/builder-vite',
+  },
+  async viteFinal(config) {
+    // Merge custom configuration into the default config
+    const { mergeConfig } = await import('vite');
+
+    return mergeConfig(config, {
+      // Add dependencies to pre-optimization
+      optimizeDeps: {
+        include: ['storybook-dark-mode'],
+      },
+    });
   },
 });
 ```
 
-## Configuration
-
-Out of the box, Storybook's Vite builder includes a set of configuration defaults for the supported frameworks, which are merged alongside your existing configuration file. For an optimal experience when using the Vite builder, we recommend applying any configuration directly inside Vite's configuration file (i.e., [`vite.config.js|ts`](https://vitejs.dev/config/)).
-
-When Storybook loads, it automatically merges the configuration into its own. However, since different projects may have specific requirements, you may need to provide a custom configuration for Storybook. In such cases, you can modify your configuration file (`.storybook/main.js|ts`) and add the `viteFinal` configuration function as follows:
-
 ```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, etc.)
 
 const config: StorybookConfig = {
@@ -85,30 +113,6 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  core: {
-    builder: '@storybook/builder-vite',
-  },
-  async viteFinal(config) {
-    // Merge custom configuration into the default config
-    const { mergeConfig } = await import('vite');
-
-    return mergeConfig(config, {
-      // Add dependencies to pre-optimization
-      optimizeDeps: {
-        include: ['storybook-dark-mode'],
-      },
-    });
-  },
-});
-```
-
 The asynchronous function [`viteFinal`](https://storybook.js.org/docs/api/main-config/main-config-vite-final.md) receives a `config` object with the default builder configuration and returns the updated configuration.
 
 ### Environment-based configuration
@@ -116,7 +120,31 @@ The asynchronous function [`viteFinal`](https://storybook.js.org/docs/api/main-c
 If you need to customize the builder's configuration and apply specific options based on your environment, extend the `viteFinal` function as follows:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  async viteFinal(config, { configType }) {
+    const { mergeConfig } = await import('vite');
+
+    if (configType === 'DEVELOPMENT') {
+      // Your development configuration goes here
+    }
+    if (configType === 'PRODUCTION') {
+      // Your production configuration goes here.
+    }
+    return mergeConfig(config, {
+      // Your environment configuration here
+    });
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, etc.)
 
 const config: StorybookConfig = {
@@ -140,35 +168,30 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  async viteFinal(config, { configType }) {
-    const { mergeConfig } = await import('vite');
-
-    if (configType === 'DEVELOPMENT') {
-      // Your development configuration goes here
-    }
-    if (configType === 'PRODUCTION') {
-      // Your production configuration goes here.
-    }
-    return mergeConfig(config, {
-      // Your environment configuration here
-    });
-  },
-});
-```
-
 ### Override the default configuration
 
 By default, the Vite builder in Storybook searches for the Vite configuration file in the root directory of your Storybook project. However, you can customize it to look for the configuration file in a different location. For example:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  core: {
+    builder: {
+      name: '@storybook/builder-vite',
+      options: {
+        viteConfigPath: '../customVite.config.js',
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -184,23 +207,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  core: {
-    builder: {
-      name: '@storybook/builder-vite',
-      options: {
-        viteConfigPath: '../customVite.config.js',
-      },
-    },
-  },
-});
 ```
 
 If you do not want Storybook to load the Vite configuration file automatically, you can use the `viteConfigPath` option to point to a non-existent file.
@@ -210,7 +216,25 @@ If you do not want Storybook to load the Vite configuration file automatically, 
 You can pass the `configLoader` argument to `vite` by setting it in builder options. This is equivalent to the `--configLoader` command line argument.
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  core: {
+    builder: {
+      name: '@storybook/builder-vite',
+      options: {
+        configLoader: 'runner',
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -228,23 +252,6 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  core: {
-    builder: {
-      name: '@storybook/builder-vite',
-      options: {
-        configLoader: 'runner',
-      },
-    },
-  },
-});
-```
-
 Check `vite`'s [documentation](https://vite.dev/config/) for valid `configLoader` options.
 
 ### TypeScript
@@ -252,7 +259,22 @@ Check `vite`'s [documentation](https://vite.dev/config/) for valid `configLoader
 If you need, you can also configure Storybook's Vite builder using TypeScript. Rename your `.storybook/main.js` to `.storybook/main.ts` and adjust it as follows:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  async viteFinal(config, options) {
+    // Add your configuration here
+    return config;
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs-vite, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -267,18 +289,21 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
+### Full bundle mode
 
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  async viteFinal(config, options) {
-    // Add your configuration here
-    return config;
-  },
-});
+Storybook does not support Vite's experimental [full bundle mode](https://github.com/vitejs/vite/discussions/22746) (`experimental.bundledDev`) yet. If your Vite configuration enables it, turn it off for Storybook in `viteFinal`:
+
+```ts title=".storybook/main.ts"
+
+const config: StorybookConfig = {
+  // ...
+  viteFinal: (config) => ({
+    ...config,
+    experimental: { ...config.experimental, bundledDev: false },
+  }),
+};
+
+export default config;
 ```
 
 ---
@@ -294,7 +319,50 @@ We recommend starting with no Storybook-specific Vite configuration and only add
 For reference, here is a Webpack configuration to handle loading graphql queries and its equivalent, using a plugin, in Vite:
 
 ```ts
+// .storybook/main.ts — With Webpack (CSF 4)
+// Replace your-framework with the framework you are using (e.g., react-webpack5, nextjs)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  async webpackFinal(config) {
+    config.module?.rules?.push({
+      test: /\.(graphql|gql)$/,
+      include: [path.resolve('./lib/emails')],
+      exclude: /node_modules/,
+      loader: 'graphql-tag/loader',
+    });
+    config.module?.rules?.push({
+      test: /\.(graphql|gql)$/,
+      include: [path.resolve('./lib/schema')],
+      exclude: /node_modules/,
+      loader: 'raw-loader',
+    });
+
+    return config;
+  },
+});
+```
+
+```ts
+// .storybook/main.ts — With Vite (CSF 4)
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  async viteFinal(config) {
+    return {
+      ...config,
+      plugins: [...(config.plugins ?? []), graphql()],
+    };
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — With Webpack (CSF 3)
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-webpack5, nextjs, etc.)
 
 const config: StorybookConfig = {
@@ -323,6 +391,7 @@ export default config;
 
 ```ts
 // .storybook/main.ts — With Vite (CSF 3)
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs-vite, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -337,48 +406,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — With Webpack (CSF Next 🧪)
-// Replace your-framework with the framework you are using (e.g., react-webpack5, nextjs)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  async webpackFinal(config) {
-    config.module?.rules?.push({
-      test: /\.(graphql|gql)$/,
-      include: [path.resolve('./lib/emails')],
-      exclude: /node_modules/,
-      loader: 'graphql-tag/loader',
-    });
-    config.module?.rules?.push({
-      test: /\.(graphql|gql)$/,
-      include: [path.resolve('./lib/schema')],
-      exclude: /node_modules/,
-      loader: 'raw-loader',
-    });
-
-    return config;
-  },
-});
-```
-
-```ts
-// .storybook/main.ts — With Vite (CSF Next 🧪)
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  async viteFinal(config) {
-    return {
-      ...config,
-      plugins: [...(config.plugins ?? []), graphql()],
-    };
-  },
-});
 ```
 
 #### Importing Markdown files as strings
@@ -414,15 +441,42 @@ If you need to override it, you can use the `viteFinal` function and adjust it.
 
 ### ArgTypes are not generated automatically
 
-Currently, [automatic argType inference](https://storybook.js.org/docs/api/arg-types.md#automatic-argtype-inference) is only available for React, Vue 3, and Svelte (JSDocs only). With React, the Vite builder defaults to `react-docgen`, a faster alternative to `react-docgen-typescript` for parsing React components. If you run into any issues, you can revert to `react-docgen-typescript` by updating your Storybook configuration file as follows:
+Currently, [automatic argType inference](https://storybook.js.org/docs/api/arg-types.md#automatic-argtype-inference) is only available for React, Vue 3, Angular, Web Components, and Svelte (JSDocs only). React, Vue 3, Angular, and Web Components use server-side docgen by default.
+
+If you need the legacy `react-docgen-typescript` Vite plugin, install `@joshwooding/vite-plugin-react-docgen-typescript@^0.7.0` and `react-docgen-typescript` as devDependencies, turn off [`docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver), and update your Storybook configuration as follows:
+
+```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
+  core: {
+    builder: '@storybook/builder-vite',
+  },
+  typescript: {
+    // Enables the `react-docgen-typescript` parser.
+    // See https://storybook.js.org/docs/api/main-config/main-config-typescript for more information about this option.
+    reactDocgen: 'react-docgen-typescript',
+  },
+});
+```
 
 ```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, etc.)
 
 const config: StorybookConfig = {
   framework: '@storybook/your-framework',
   stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    docgenServer: false,
+  },
   core: {
     builder: '@storybook/builder-vite',
   },
@@ -434,24 +488,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-```
-
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  core: {
-    builder: '@storybook/builder-vite',
-  },
-  typescript: {
-    // Enables the `react-docgen-typescript` parser.
-    // See https://storybook.js.org/docs/api/main-config/main-config-typescript for more information about this option.
-    reactDocgen: 'react-docgen-typescript',
-  },
-});
 ```
 
 ### Interaction tests not working as expected

@@ -28,6 +28,8 @@ When writing stories or tests for this component, you may want to mock the `getU
 
 For maximum flexibility, Storybook provides three ways to mock modules for your stories. Let's walk through each of them, starting with the most straightforward approach.
 
+Some frameworks already mock the modules of the meta-framework, because they don't work outside of it: [Next.js](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite.md#built-in-mocked-modules) mocks modules such as `next/navigation`, and [SvelteKit](https://storybook.js.org/docs/get-started/frameworks/sveltekit.md#built-in-mocked-modules) mocks `$app/forms`, `$app/navigation` and `$app/state`.
+
 ## Automocking
 
 Automocking is the most straightforward way to mock modules in Storybook, and we recommend it for all projects using the [Vite](https://storybook.js.org/docs/builders/vite.md) and [Webpack](https://storybook.js.org/docs/builders/webpack.md) builders (other builders must use one of the other techniques, below). This approach requires minimal configuration while allowing for flexible mocking of modules.
@@ -56,7 +58,23 @@ For most cases, you should register a mocked module as spy-only, by setting the 
 For example, if you want to spy on the `getUserFromSession` function and the `uuidv4` function from the `uuid` package, you can call the `sb.mock` utility function in your `.storybook/preview.*` file:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+// 👇 Automatically spies on all exports from the `lib/session` local module
+sb.mock(import('../lib/session.ts'), { spy: true });
+// 👇 Automatically spies on all exports from the `uuid` package in `node_modules`
+sb.mock(import('uuid'), { spy: true });
+
+export default definePreview({
+  addons: [/* ... */],
+  // ...
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, vue3-vite, sveltekit)
 
 // 👇 Automatically spies on all exports from the `lib/session` local module
@@ -69,20 +87,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-// 👇 Automatically spies on all exports from the `lib/session` local module
-sb.mock(import('../lib/session.ts'), { spy: true });
-// 👇 Automatically spies on all exports from the `uuid` package in `node_modules`
-sb.mock(import('uuid'), { spy: true });
-
-export default definePreview({
-  // ...
-});
 ```
 
 If you need to mock an external module that has a deeper import path (e.g. `lodash-es/add`), register the mock with that path.
@@ -94,7 +98,23 @@ You can then [control the behavior of these modules](#using-automocked-modules-i
 For cases where you need to prevent the original module's functionality from executing, set the `spy` option to `false` (or omit it, because that is the default value). This will automatically replace all exports from the module with [Vitest mock functions](https://vitest.dev/api/mock.html), allowing you to control their behavior and make assertions while being certain that the original functionality never runs.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+// 👇 Automatically replaces all exports from the `lib/session` local module with mock functions
+sb.mock(import('../lib/session.ts'));
+// 👇 Automatically replaces all exports from the `uuid` package in `node_modules` with mock functions
+sb.mock(import('uuid'));
+
+export default definePreview({
+  addons: [/* ... */],
+  // ...
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, vue3-vite, sveltekit)
 
 // 👇 Automatically replaces all exports from the `lib/session` local module with mock functions
@@ -107,20 +127,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-// 👇 Automatically replaces all exports from the `lib/session` local module with mock functions
-sb.mock(import('../lib/session.ts'));
-// 👇 Automatically replaces all exports from the `uuid` package in `node_modules` with mock functions
-sb.mock(import('uuid'));
-
-export default definePreview({
-  // ...
-});
 ```
 
 Fully automocked modules do not execute their exported functions, but the module is still evaluated, along with its dependencies. This means that if the module has side effects (e.g., modifying global state, logging to the console, etc.), those side effects will still occur. Similarly, a module written to run on the server will attempt to be evaluated in the browser. If you want to prevent the original module's code from running entirely, you should use a [mock file](#mock-files) instead.
@@ -166,7 +172,23 @@ They must export the same named exports as the original module. If you want to m
 You can then use the `sb.mock` utility to register these mock files in your `preview.*` file:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+// 👇 Replaces imports of this module with imports to `../lib/__mocks__/session.ts`
+sb.mock(import('../lib/session.ts'));
+// 👇 Replaces imports of this module with imports to `../__mocks__/uuid.ts`
+sb.mock(import('uuid'));
+
+export default definePreview({
+  addons: [/* ... */],
+  // ...
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, vue3-vite, sveltekit)
 
 // 👇 Replaces imports of this module with imports to `../lib/__mocks__/session.ts`
@@ -181,20 +203,6 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-// 👇 Replaces imports of this module with imports to `../lib/__mocks__/session.ts`
-sb.mock(import('../lib/session.ts'));
-// 👇 Replaces imports of this module with imports to `../__mocks__/uuid.ts`
-sb.mock(import('uuid'));
-
-export default definePreview({
-  // ...
-});
-```
-
 Note that the API for registering automatically mocked modules and mock files is the same. The only difference is that `sb.mock` will first look for a mock file in the appropriate directory before automatically mocking the module.
 
 ### Using automocked modules in stories
@@ -202,7 +210,32 @@ Note that the API for registering automatically mocked modules and mock files is
 All registered automocked modules are used the same way within your stories. You can control the behavior, such as defining what it returns, and make assertions about the modules.
 
 ```ts
+// AuthButton.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: AuthButton,
+  // 👇 This will run before each story is rendered
+  beforeEach: async () => {
+    // 👇 Force known, consistent behavior for mocked modules
+    mocked(uuidv4).mockReturnValue('1234-5678-90ab-cdef');
+    mocked(getUserFromSession).mockReturnValue({ name: 'John Doe' });
+  },
+});
+
+export const LogIn = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Sign in' });
+    userEvent.click(button);
+
+    // Assert that the getUserFromSession function was called
+    expect(getUserFromSession).toHaveBeenCalled();
+  },
+});
+```
+
+```ts
 // AuthButton.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the name of your framework (e.g. react-vite, vue3-vite, etc.)
 
 const meta = {
@@ -227,30 +260,6 @@ export const LogIn: Story = {
     expect(getUserFromSession).toHaveBeenCalled();
   },
 };
-```
-
-```ts
-// AuthButton.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: AuthButton,
-  // 👇 This will run before each story is rendered
-  beforeEach: async () => {
-    // 👇 Force known, consistent behavior for mocked modules
-    mocked(uuidv4).mockReturnValue('1234-5678-90ab-cdef');
-    mocked(getUserFromSession).mockReturnValue({ name: 'John Doe' });
-  },
-});
-
-export const LogIn = meta.story({
-  play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole('button', { name: 'Sign in' });
-    userEvent.click(button);
-
-    // Assert that the getUserFromSession function was called
-    expect(getUserFromSession).toHaveBeenCalled();
-  },
-});
 ```
 
 Mocked functions created with the `sb.mock` utility are full [Vitest mock functions](https://vitest.dev/api/mock.html), which means you can use all the methods available on them. Some of the most useful methods include:
@@ -316,7 +325,7 @@ export * from './session';
 export const getUserFromSession = fn(actual.getUserFromSession).mockName('getUserFromSession');
 ```
 
-When you use the `fn` utility to mock a module, you create full [Vitest mock functions](https://vitest.dev/api/mock.html). See [below](#using-mocked-modules-in-stories) for examples of how you can use a mocked module in your stories.
+When you use the `fn` utility to mock a module, you create full [Vitest mock functions](https://vitest.dev/api/mock.html). See [below](#using-subpath-imports-in-stories) for examples of how you can use a mocked module in your stories.
 
 **Mock files for external modules**
 
@@ -402,7 +411,25 @@ When you use the `fn` utility to mock a module, you create full [Vitest mock fun
 Here, we define `beforeEach` on a story (which will run before the story is rendered) to set a mocked return value for the `getUserFromSession` function used by the Page component:
 
 ```ts
+// Page.stories.ts — CSF 4
+
+// 👇 Automocked module resolves to '../lib/__mocks__/session'
+
+const meta = preview.meta({
+  component: Page,
+});
+
+export const Basic = meta.story({
+  async beforeEach() {
+    // 👇 Set the return value for the getUserFromSession function
+    mocked(getUserFromSession).mockReturnValue({ id: '1', name: 'Alice' });
+  },
+});
+```
+
+```ts
 // Page.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 // 👇 Automocked module resolves to '../lib/__mocks__/session'
@@ -423,23 +450,6 @@ export const Basic: Story = {
 };
 ```
 
-```ts
-// Page.stories.ts — CSF Next 🧪
-
-// 👇 Automocked module resolves to '../lib/__mocks__/session'
-
-const meta = preview.meta({
-  component: Page,
-});
-
-export const Basic = meta.story({
-  async beforeEach() {
-    // 👇 Set the return value for the getUserFromSession function
-    mocked(getUserFromSession).mockReturnValue({ id: '1', name: 'Alice' });
-  },
-});
-```
-
 If you are [writing your stories in TypeScript](https://storybook.js.org/docs/writing-stories/typescript.md), you must import your mock modules using the full mocked file name to have the functions correctly typed in your stories. You do **not** need to do this in your component files. That's what the [subpath import](#subpath-imports) or [builder alias](#builder-aliases) is for.
 
 #### Spying on mocked modules
@@ -449,7 +459,32 @@ The `fn` utility also spies on the original module's functions, which you can us
 For example, this story checks that the `saveNote` function was called when the user clicks the save button:
 
 ```ts
+// NoteUI.stories.ts — CSF 4
+
+// 👇 Automocked module resolves to '../app/__mocks__/actions'
+
+const meta = preview.meta({ component: NoteUI });
+
+const notes = createNotes();
+
+export const SaveFlow = meta.story({
+  name: 'Save Flow ▶',
+  args: {
+    isEditing: true,
+    note: notes[0],
+  },
+  play: async ({ canvas, userEvent }) => {
+    const saveButton = canvas.getByRole('menuitem', { name: /done/i });
+    await userEvent.click(saveButton);
+    // 👇 This is the mock function, so you can assert its behavior
+    await expect(saveNote).toHaveBeenCalled();
+  },
+});
+```
+
+```ts
 // NoteUI.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 // 👇 Automocked module resolves to '../app/__mocks__/actions'
@@ -476,36 +511,94 @@ export const SaveFlow: Story = {
 };
 ```
 
-```ts
-// NoteUI.stories.ts — CSF Next 🧪
-
-// 👇 Automocked module resolves to '../app/__mocks__/actions'
-
-const meta = preview.meta({ component: NoteUI });
-
-const notes = createNotes();
-
-export const SaveFlow = meta.story({
-  name: 'Save Flow ▶',
-  args: {
-    isEditing: true,
-    note: notes[0],
-  },
-  play: async ({ canvas, userEvent }) => {
-    const saveButton = canvas.getByRole('menuitem', { name: /done/i });
-    await userEvent.click(saveButton);
-    // 👇 This is the mock function, so you can assert its behavior
-    await expect(saveNote).toHaveBeenCalled();
-  },
-});
-```
-
 ### Builder aliases
 
 If your project is unable to use [automocking](#automocking) or [subpath imports](#subpath-imports), you can configure your Storybook builder to alias the module to the [mock file](#mock-files-1). This will instruct the builder to replace the module with the mock file when bundling your Storybook stories.
 
 ```ts
+// .storybook/main.ts — Vite (CSF 4)
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  viteFinal: async (config) => {
+    if (config.resolve) {
+      config.resolve.alias = {
+        ...config.resolve?.alias,
+        // 👇 External module
+        lodash: import.meta.resolve('./lodash.mock'),
+        // 👇 Internal modules
+        '@/api': import.meta.resolve('./api.mock.ts'),
+        '@/app/actions': import.meta.resolve('./app/actions.mock.ts'),
+        '@/lib/session': import.meta.resolve('./lib/session.mock.ts'),
+        '@/lib/db': import.meta.resolve('./lib/db.mock.ts'),
+      };
+    }
+
+    return config;
+  },
+});
+```
+
+```ts
+// .storybook/main.ts — Webpack (CSF 4)
+// Replace your-framework with the framework you are using (e.g., nextjs, react-webpack5)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  webpackFinal: async (config) => {
+    if (config.resolve) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        // 👇 External module
+        lodash: import.meta.resolve('./lodash.mock'),
+        // 👇 Internal modules
+        '@/api$': import.meta.resolve('./api.mock.ts'),
+        '@/app/actions$': import.meta.resolve('./app/actions.mock.ts'),
+        '@/lib/session$': import.meta.resolve('./lib/session.mock.ts'),
+        '@/lib/db$': import.meta.resolve('./lib/db.mock.ts'),
+      };
+    }
+
+    return config;
+  },
+});
+```
+
+```ts
+// .storybook/main.ts — Webpack (CSF 3)
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using (e.g., nextjs, react-webpack5)
+
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  webpackFinal: async (config) => {
+    if (config.resolve) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        // 👇 External module
+        lodash: import.meta.resolve('./lodash.mock'),
+        // 👇 Internal modules
+        '@/api$': import.meta.resolve('./api.mock.ts'),
+        '@/app/actions$': import.meta.resolve('./app/actions.mock.ts'),
+        '@/lib/session$': import.meta.resolve('./lib/session.mock.ts'),
+        '@/lib/db$': import.meta.resolve('./lib/db.mock.ts'),
+      };
+    }
+
+    return config;
+  },
+};
+
+export default config;
+```
+
+```ts
 // .storybook/main.ts — Vite (CSF 3)
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs-vite, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -532,86 +625,6 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — Webpack (CSF 3)
-// Replace your-framework with the framework you are using (e.g., nextjs, react-webpack5)
-
-const config: StorybookConfig = {
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  webpackFinal: async (config) => {
-    if (config.resolve) {
-      config.resolve.alias = {
-        ...config.resolve.alias,
-        // 👇 External module
-        lodash: import.meta.resolve('./lodash.mock'),
-        // 👇 Internal modules
-        '@/api$': import.meta.resolve('./api.mock.ts'),
-        '@/app/actions$': import.meta.resolve('./app/actions.mock.ts'),
-        '@/lib/session$': import.meta.resolve('./lib/session.mock.ts'),
-        '@/lib/db$': import.meta.resolve('./lib/db.mock.ts'),
-      };
-    }
-
-    return config;
-  },
-};
-
-export default config;
-```
-
-```ts
-// .storybook/main.ts — Vite (CSF Next 🧪)
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  viteFinal: async (config) => {
-    if (config.resolve) {
-      config.resolve.alias = {
-        ...config.resolve?.alias,
-        // 👇 External module
-        lodash: import.meta.resolve('./lodash.mock'),
-        // 👇 Internal modules
-        '@/api': import.meta.resolve('./api.mock.ts'),
-        '@/app/actions': import.meta.resolve('./app/actions.mock.ts'),
-        '@/lib/session': import.meta.resolve('./lib/session.mock.ts'),
-        '@/lib/db': import.meta.resolve('./lib/db.mock.ts'),
-      };
-    }
-
-    return config;
-  },
-});
-```
-
-```ts
-// .storybook/main.ts — Webpack (CSF Next 🧪)
-// Replace your-framework with the framework you are using (e.g., nextjs, react-webpack5)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  webpackFinal: async (config) => {
-    if (config.resolve) {
-      config.resolve.alias = {
-        ...config.resolve.alias,
-        // 👇 External module
-        lodash: import.meta.resolve('./lodash.mock'),
-        // 👇 Internal modules
-        '@/api$': import.meta.resolve('./api.mock.ts'),
-        '@/app/actions$': import.meta.resolve('./app/actions.mock.ts'),
-        '@/lib/session$': import.meta.resolve('./lib/session.mock.ts'),
-        '@/lib/db$': import.meta.resolve('./lib/db.mock.ts'),
-      };
-    }
-
-    return config;
-  },
-});
-```
-
 Usage of the aliased module in stories is similar to when [using subpath imports in stories](#using-subpath-imports-in-stories), but you import the module using the alias instead of the subpath.
 
 ---
@@ -629,7 +642,31 @@ It is _not_ necessary to restore `fn()` mocks with the cleanup function, as Stor
 Here's an example of using the [`mockdate`](https://github.com/boblauer/MockDate) package to mock the [`Date`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date) and reset it when the story unmounts.
 
 ```ts
+// Page.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Page,
+  // 👇 Set the value of Date for every story in the file
+  async beforeEach() {
+    MockDate.set('2024-02-14');
+
+    // 👇 Reset the Date after each story
+    return () => {
+      MockDate.reset();
+    };
+  },
+});
+
+export const Basic = meta.story({
+  async play({ canvas }) {
+    // ... This will run with the mocked Date
+  },
+});
+```
+
+```ts
 // Page.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -653,29 +690,6 @@ export const Basic: Story = {
     // ... This will run with the mocked Date
   },
 };
-```
-
-```ts
-// Page.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Page,
-  // 👇 Set the value of Date for every story in the file
-  async beforeEach() {
-    MockDate.set('2024-02-14');
-
-    // 👇 Reset the Date after each story
-    return () => {
-      MockDate.reset();
-    };
-  },
-});
-
-export const Basic = meta.story({
-  async play({ canvas }) {
-    // ... This will run with the mocked Date
-  },
-});
 ```
 
 ---

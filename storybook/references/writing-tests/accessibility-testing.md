@@ -95,7 +95,45 @@ We’ll share examples to show how to use some of these configuration properties
 Here, they are applied to all stories in a project, in `.storybook/preview.*`:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [addonA11y()],
+  parameters: {
+    a11y: {
+      /*
+       * Axe's context parameter
+       * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#context-parameter
+       * to learn more. Typically, this is the CSS selector for the part of the DOM you want to analyze.
+       */
+      context: 'body',
+      /*
+       * Axe's configuration
+       * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#api-name-axeconfigure
+       * to learn more about the available properties.
+       */
+      config: {},
+      /*
+       * Axe's options parameter
+       * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#options-parameter
+       * to learn more about the available options.
+       */
+      options: {},
+    },
+  },
+  initialGlobals: {
+    a11y: {
+      // Optional flag to prevent the automatic check
+      manual: true,
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -132,20 +170,21 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+You can also apply the configuration for all stories in a file (in the `meta`) or an individual story:
 
-export default definePreview({
-  addons: [addonA11y()],
+```ts
+// Button.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Button,
   parameters: {
     a11y: {
       /*
        * Axe's context parameter
        * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#context-parameter
-       * to learn more. Typically, this is the CSS selector for the part of the DOM you want to analyze.
+       * to learn more.
        */
-      context: 'body',
+      context: {},
       /*
        * Axe's configuration
        * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#api-name-axeconfigure
@@ -158,21 +197,38 @@ export default definePreview({
        * to learn more about the available options.
        */
       options: {},
+      /*
+       * Configure test behavior
+       * See: https://storybook.js.org/docs/next/writing-tests/accessibility-testing#test-behavior
+       */
+      test: 'error',
     },
   },
-  initialGlobals: {
+  globals: {
     a11y: {
       // Optional flag to prevent the automatic check
       manual: true,
     },
   },
 });
-```
 
-You can also apply the configuration for all stories in a file (in the `meta`) or an individual story:
+export const ExampleStory = meta.story({
+  parameters: {
+    a11y: {
+      // ...same config available as above
+    },
+  },
+  globals: {
+    a11y: {
+      // ...same config available as above
+    },
+  },
+});
+```
 
 ```ts
 // Button.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -229,60 +285,6 @@ export const ExampleStory: Story = {
 };
 ```
 
-```ts
-// Button.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  parameters: {
-    a11y: {
-      /*
-       * Axe's context parameter
-       * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#context-parameter
-       * to learn more.
-       */
-      context: {},
-      /*
-       * Axe's configuration
-       * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#api-name-axeconfigure
-       * to learn more about the available properties.
-       */
-      config: {},
-      /*
-       * Axe's options parameter
-       * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#options-parameter
-       * to learn more about the available options.
-       */
-      options: {},
-      /*
-       * Configure test behavior
-       * See: https://storybook.js.org/docs/next/writing-tests/accessibility-testing#test-behavior
-       */
-      test: 'error',
-    },
-  },
-  globals: {
-    a11y: {
-      // Optional flag to prevent the automatic check
-      manual: true,
-    },
-  },
-});
-
-export const ExampleStory = meta.story({
-  parameters: {
-    a11y: {
-      // ...same config available as above
-    },
-  },
-  globals: {
-    a11y: {
-      // ...same config available as above
-    },
-  },
-});
-```
-
 ### Rulesets
 
 The addon uses the `axe-core` library to run accessibility checks. By default, it runs a set of rules that are based on the WCAG 2.0 and 2.1 guidelines, as well as some best practices:
@@ -296,7 +298,29 @@ You can find a breakdown of these rulesets, as well as the other rulesets availa
 To change the rules that are checked against (e.g. to check against WCAG 2.2 AA or WCAG 2.x AAA rules), use the [`runOnly` option](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#options-parameter-examples):
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [addonA11y()],
+  parameters: {
+    a11y: {
+      options: {
+        /*
+         * Opt in to running WCAG 2.x AAA rules
+         * Note that you must explicitly re-specify the defaults (all but the last array entry)
+         * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#options-parameter-examples for more details
+         */
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice', 'wcag2aaa'],
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -317,59 +341,12 @@ const preview: Preview = {
 export default preview;
 ```
 
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  addons: [addonA11y()],
-  parameters: {
-    a11y: {
-      options: {
-        /*
-         * Opt in to running WCAG 2.x AAA rules
-         * Note that you must explicitly re-specify the defaults (all but the last array entry)
-         * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#options-parameter-examples for more details
-         */
-        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice', 'wcag2aaa'],
-      },
-    },
-  },
-});
-```
-
 ### Individual rules
 
 You can also enable, disable, or configure individual rules. This can be done in the `config` property of the `parameters.a11y` object. For example:
 
 ```ts
-// Button.stories.ts — CSF 3
-// ...rest of story file
-
-export const IndividualA11yRulesExample: Story = {
-  parameters: {
-    a11y: {
-      config: {
-        rules: [
-          {
-            // The autocomplete rule will not run based on the CSS selector provided
-            id: 'autocomplete-valid',
-            selector: '*:not([autocomplete="nope"])',
-          },
-          {
-            // Setting the enabled option to false will disable checks for this particular rule on all stories.
-            id: 'image-alt',
-            enabled: false,
-          },
-        ],
-      },
-    },
-  },
-};
-```
-
-```ts
-// Button.stories.ts — CSF Next 🧪
+// Button.stories.ts — CSF 4
 
 const meta = preview.meta({
   component: Button,
@@ -397,9 +374,36 @@ export const IndividualA11yRulesExample = meta.story({
 });
 ```
 
+```ts
+// Button.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// ...rest of story file
+
+export const IndividualA11yRulesExample: Story = {
+  parameters: {
+    a11y: {
+      config: {
+        rules: [
+          {
+            // The autocomplete rule will not run based on the CSS selector provided
+            id: 'autocomplete-valid',
+            selector: '*:not([autocomplete="nope"])',
+          },
+          {
+            // Setting the enabled option to false will disable checks for this particular rule on all stories.
+            id: 'image-alt',
+            enabled: false,
+          },
+        ],
+      },
+    },
+  },
+};
+```
+
 ### Test behavior
 
-You can configure accessibility tests with the `parameters.a11y.test` [parameter](https://storybook.js.org/docs/writing-stories/parameters.md), which determines the behavior of accessibility tests for a story when run with either the [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md) or the [test-runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md). The parameter accepts three values:
+You can configure accessibility tests with the `parameters.a11y.test` [parameter](https://storybook.js.org/docs/writing-stories/parameters.md), which determines the behavior of accessibility tests for a story when run with the [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md). The parameter accepts three values:
 
 | Value     | Description                                                                              |
 | --------- | ---------------------------------------------------------------------------------------- |
@@ -410,7 +414,33 @@ You can configure accessibility tests with the `parameters.a11y.test` [parameter
 Like other parameters, you can define it at the project level in `.storybook/preview.*`, the component level in the meta (or default export) of the story file, or the individual story level. For example, to fail on accessibility tests for all stories in a file except one:
 
 ```ts
+// Button.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+  parameters: {
+    // 👇 Applies to all stories in this file
+    a11y: { test: 'error' },
+  },
+});
+
+// 👇 This story will use the 'error' value and fail on accessibility violations
+export const Primary = meta.story({
+  args: { primary: true },
+});
+
+// 👇 This story will not fail on accessibility violations
+//    (but will still run the tests and show warnings)
+export const NoA11yFail = meta.story({
+  parameters: {
+    a11y: { test: 'todo' },
+  },
+});
+```
+
+```ts
 // Button.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -438,31 +468,6 @@ export const NoA11yFail: Story = {
 };
 ```
 
-```ts
-// Button.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  parameters: {
-    // 👇 Applies to all stories in this file
-    a11y: { test: 'error' },
-  },
-});
-
-// 👇 This story will use the 'error' value and fail on accessibility violations
-export const Primary = meta.story({
-  args: { primary: true },
-});
-
-// 👇 This story will not fail on accessibility violations
-//    (but will still run the tests and show warnings)
-export const NoA11yFail = meta.story({
-  parameters: {
-    a11y: { test: 'todo' },
-  },
-});
-```
-
 Why is the value called "todo" instead of "warn"? This value is intended to serve as a literal `TODO` in your codebase. It can be used to mark stories that you know have accessibility issues but are not ready to fix yet. This way, you can keep track of them and address them later.
 
 The `'off'` value should only be used for stories that do not need to be tested for accessibility, such as one used to demonstrate an antipattern in a component's usage.
@@ -474,28 +479,7 @@ You can also [disable individual rules](#individual-rules) when they are not app
 Sometimes, it may be necessary to exclude certain elements from the accessibility checks. For this, you can define a custom [context](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#context-parameter) to select which elements are included (or excluded) when running checks. For example, this story will ignore elements with the class `no-a11y-check`:
 
 ```ts
-// Button.stories.ts — CSF 3
-// ...rest of story file
-
-export const ExampleStory: Story = {
-  parameters: {
-    a11y: {
-      /*
-       * Axe's context parameter
-       * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#context-parameter
-       * to learn more.
-       */
-      context: {
-        include: ['body'],
-        exclude: ['.no-a11y-check'],
-      },
-    },
-  },
-};
-```
-
-```ts
-// Button.stories.ts — CSF Next 🧪
+// Button.stories.ts — CSF 4
 
 const meta = preview.meta({
   component: Button,
@@ -518,6 +502,28 @@ export const ExampleStory = meta.story({
 });
 ```
 
+```ts
+// Button.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// ...rest of story file
+
+export const ExampleStory: Story = {
+  parameters: {
+    a11y: {
+      /*
+       * Axe's context parameter
+       * See https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#context-parameter
+       * to learn more.
+       */
+      context: {
+        include: ['body'],
+        exclude: ['.no-a11y-check'],
+      },
+    },
+  },
+};
+```
+
 ### Disable automated checks
 
 When you disable automated accessibility checks, the addon will not run any tests when you navigate to a story or when you [run the tests with the Vitest addon](#run-accessibility-tests). You can still manually trigger checks in the Accessibility addon panel. This is useful for stories that are not meant to be accessible, such as those demonstrating an antipattern or a specific use case.
@@ -525,7 +531,25 @@ When you disable automated accessibility checks, the addon will not run any test
 Disable automated accessibility checks for stories or components by adding the following globals to your stories or meta (or default export):
 
 ```ts
+// MyComponent.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: MyComponent,
+});
+
+export const NonA11yStory = meta.story({
+  globals: {
+    a11y: {
+      // This option disables all automatic a11y checks on this story
+      manual: true,
+    },
+  },
+});
+```
+
+```ts
 // MyComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -543,23 +567,6 @@ export const NonA11yStory: Story = {
     },
   },
 };
-```
-
-```ts
-// MyComponent.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: MyComponent,
-});
-
-export const NonA11yStory = meta.story({
-  globals: {
-    a11y: {
-      // This option disables all automatic a11y checks on this story
-      manual: true,
-    },
-  },
-});
 ```
 
 ## Run accessibility tests
@@ -583,12 +590,6 @@ If any of your tests have warnings or failures, the testing widget will show the
 
 In CI, accessibility tests are run automatically for stories with [`parameters.a11y.test = 'error'`](#test-behavior) when you run the Vitest tests.
 
-### With the test-runner
-
-If you're using the [test-runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md), you can run your accessibility tests in the terminal or in CI environments.
-
-Accessibility tests are included in your test run when you have the Accessibility addon installed and [`parameters.a11y.test`](#test-behavior) is set to a value other than `'off'`.
-
 ## Debug accessibility violations
 
 When you run accessibility tests, the results are reported in the Storybook UI. You can click on a violation to see more details about it, including the rule that was violated and suggestions for how to fix it.
@@ -603,7 +604,7 @@ When you run your accessibility tests with the Vitest addon, automating them is 
 
 Accessibility tests will only produce errors in CI if you have set [`parameters.a11y.test`](#test-behavior) to `'error'`. If you set it to `'todo'`, there will be no accessibility-related errors, warnings, or output in CI, but you can still see the results as warnings in the Storybook UI when you run the tests locally.
 
-If you cannot use the Vitest addon, you can still run your tests in CI using the [test-runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md).
+The Vitest addon requires a Vite-based framework. If your project uses Webpack, [migrate to Vite](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/migration-guide.md#what-if-i-am-using-storybook-with-webpack-or-rspack) first.
 
 ## Recommended workflow
 
@@ -611,20 +612,7 @@ You can use configuration to progressively work toward a more accessible UI by c
 
 1. Update your project configuration to fail on accessibility violations by setting [`parameters.a11y.test`](#test-behavior) to `'error'`. This ensures that all new stories are tested to meet accessibility standards.
    ```ts
-// .storybook/preview.ts|tsx — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-const preview: Preview = {
-  parameters: {
-    // 👇 Fail all accessibility tests when violations are found
-    a11y: { test: 'error' },
-  },
-};
-export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
+// .storybook/preview.tsx — CSF 4
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
 export default definePreview({
@@ -635,10 +623,38 @@ export default definePreview({
   },
 });
 ```
+
+```ts
+// .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
+
+const preview: Preview = {
+  parameters: {
+    // 👇 Fail all accessibility tests when violations are found
+    a11y: { test: 'error' },
+  },
+};
+export default preview;
+```
 2. You will likely find that many components have accessibility failures (and maybe feel a bit overwhelmed!).
 3. Take note of the components with accessibility issues and temporarily reduce their failures to warnings by applying the `'todo'` parameter value. This keeps accessibility issues visible while not blocking development. This is also a good time to commit your work as a baseline for future improvements.
    ```ts
+// DataTable.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: DataTable,
+  parameters: {
+    // 👇 This component's accessibility tests will not fail
+    //    Instead, they display warnings in the Storybook UI
+    a11y: { test: 'todo' },
+  },
+});
+```
+
+```ts
 // DataTable.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -651,22 +667,22 @@ const meta = {
 } satisfies Meta<typeof DataTable>;
 export default meta;
 ```
-
-```ts
-// DataTable.stories.ts — CSF Next 🧪
+4. Pick a good starting point from the components you just marked `'todo'` (we recommend starting with something like Button, as it's a fundamental component used within many others). Fix the issues in that component using the suggestions in the addon panel to ensure it passes accessibility tests, then remove the parameter.
+   ```ts
+// Button.stories.ts — CSF 4
 
 const meta = preview.meta({
-  component: DataTable,
+  component: Button,
   parameters: {
-    // 👇 This component's accessibility tests will not fail
-    //    Instead, they display warnings in the Storybook UI
-    a11y: { test: 'todo' },
+    // 👇 Remove this once all stories pass accessibility tests
+    // a11y: { test: 'todo' },
   },
 });
 ```
-4. Pick a good starting point from the components you just marked `'todo'` (we recommend starting with something like Button, as it's a fundamental component used within many others). Fix the issues in that component using the suggestions in the addon panel to ensure it passes accessibility tests, then remove the parameter.
-   ```ts
+
+```ts
 // Button.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -677,18 +693,6 @@ const meta = {
   },
 } satisfies Meta<typeof Button>;
 export default meta;
-```
-
-```ts
-// Button.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-  parameters: {
-    // 👇 Remove this once all stories pass accessibility tests
-    // a11y: { test: 'todo' },
-  },
-});
 ```
 5. Pick another component and repeat the process until you've covered all your components and you're an accessibility hero!
 
@@ -702,6 +706,12 @@ Browser-based accessibility tests, like those found in Storybook, evaluate the r
 
 With the [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md), your tests run in Vitest using your project's configuration with Playwright's Chromium browser. This can lead to inconsistent test results reported in the Storybook UI or CLI. The inconsistency can be due to `axe-core` reporting different results in different environments, such as browser versions or configurations. If you encounter this issue, we recommend reaching out using the default communication channels (e.g., [GitHub discussions](https://github.com/storybookjs/storybook/discussions/new?category=help), [Github issues](https://github.com/storybookjs/storybook/issues/new?template=bug_report.yml)).
 
+### Why do my accessibility tests show limited result types in the CLI or CI?
+
+Test runs executed locally via the CLI or in a CI environment will include only a subset of result types, such as A11y violations and incomplete checks. Other result types, such as passes and inapplicable results, will be limited to at most one node per rule. This behavior helps reduce noise in test outputs and improve memory usage during the test execution.
+
+If you want to include all result details in your test outputs, you need to configure the `a11y` parameter to include an `options` object with the `resultTypes` property specifying the intended result types (e.g., `['violations', 'incomplete', 'passes', 'inapplicable']`).
+
 ### The addon panel does not show expected violations
 
 Modern React components often use asynchronous techniques like [Suspense](https://react.dev/reference/react/Suspense) or [React Server Components (RSC)](https://react.dev/reference/rsc/server-components) to handle complex data fetching and rendering. These components don’t immediately render their final UI state. Storybook doesn’t inherently know when an async component has fully rendered. As a result, the a11y checks sometimes run too early, before the component finishes rendering, leading to false negatives (no reported violations even if they exist).
@@ -711,7 +721,21 @@ To address this issue, we have introduced a feature flag: `developmentModeForBui
 To enable this feature flag, add the following configuration to your `.storybook/main.js|ts` file:
 
 ```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  features: {
+    developmentModeForBuild: true,
+  },
+});
+```
+
+```ts
 // .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const config: StorybookConfig = {
@@ -725,19 +749,6 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-```ts
-// .storybook/main.ts — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default defineMain({
-  framework: '@storybook/your-framework',
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  features: {
-    developmentModeForBuild: true,
-  },
-});
-```
-
 **More testing resources**
 
 - [See our complete guide to component testing](https://storybook.js.org/blog/component-testing-a-practical-guide-for-frontend-developers/)
@@ -749,4 +760,3 @@ export default defineMain({
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution

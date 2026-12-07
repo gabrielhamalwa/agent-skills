@@ -13,11 +13,11 @@ npm create storybook@latest
 ```
 
 ```shell
-pnpm create storybook@latest
+pnpm --allow-build=esbuild create storybook@latest
 ```
 
 ```shell
-yarn create storybook
+yarn create storybook@latest
 ```
 
 You can then get started [writing stories](https://storybook.js.org/docs/get-started/whats-a-story.md), [running tests](https://storybook.js.org/docs/writing-tests.md) and [documenting your components](https://storybook.js.org/docs/writing-docs.md). For more control over the installation process, refer to the [installation guide](https://storybook.js.org/docs/get-started/install.md).
@@ -111,16 +111,17 @@ JSDoc comments above your components, and above their `@Input` and `@Output` mem
 
 Two engines can read them, and which one you get depends on a single feature flag:
 
-|                       | [`experimentalDocgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#experimentaldocgenserver) on, the default here | flag off                             |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Reads your components | on the Storybook server, from your TypeScript sources                                                                      | in the browser, from Compodoc output |
-| Compodoc              | never runs, and is not a dependency                                                                                        | runs on demand                       |
-| `documentation.json`  | never generated, never read                                                                                                | generated and read                   |
-| Powers                | controls, autodocs, code snippets, and the [components manifest](https://storybook.js.org/docs/ai/manifests.md)                                   | controls and autodocs                |
+|                       | [`docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) on, the default      | flag off                             |
+| --------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Docgen engine         | `angular-component-meta`                                                                           | Compodoc                             |
+| Reads your components | on the Storybook server, from your TypeScript sources                                              | in the browser, from Compodoc output |
+| Compodoc              | never runs, never installed                                                                        | runs on demand                       |
+| `documentation.json`  | never generated, never read                                                                        | generated and read                   |
+| Powers                | controls, autodocs, code snippets, and the [components manifest](https://storybook.js.org/docs/ai/reference/manifests.md) | controls and autodocs                |
 
-`@storybook/angular-vite` turns the flag on from its own configuration, so server-side extraction is what you get unless you turn it off. The Webpack-based [`@storybook/angular`](https://storybook.js.org/docs/get-started/frameworks/angular.md) is unaffected and always uses Compodoc.
+Storybook 11 enables `docgenServer` for `@storybook/angular-vite`, so server-side extraction is what you get unless you turn it off. The Webpack-based [`@storybook/angular`](https://storybook.js.org/docs/get-started/frameworks/angular.md) is unaffected and always uses Compodoc.
 
-The flag-off column is temporary. It exists so that a project upgrading to 10.6 can keep the setup it already has while it migrates, and it is planned to be [deprecated](https://storybook.js.org/docs/releases/features.md#deprecated) in Storybook 11 and removed in Storybook 12. From then on `@storybook/angular-vite` reads your components from source and nothing else. Plan on the default path rather than opting out.
+The Compodoc compatibility path is temporary. It remains available in Storybook 11 so an existing project can migrate, and it will be removed in Storybook 12. Plan on the default path rather than opting out.
 
 #### Server-side extraction (default)
 
@@ -132,7 +133,7 @@ See [Known limitations](#known-limitations) for what this path does not yet do.
 
 #### Using Compodoc instead
 
-This path is a migration aid, not a supported long-term configuration. Turning `experimentalDocgenServer` off on `@storybook/angular-vite` is planned to be deprecated in Storybook 11 and removed in Storybook 12, along with the `compodoc` and `compodocArgs` framework options and the `setCompodocJson` wiring. Use it to keep an existing project working while you migrate, and plan on the default path.
+This path is a migration aid, not a supported long-term configuration. The Compodoc path, its `compodoc` and `compodocArgs` framework options, and the `setCompodocJson` wiring will be removed in Storybook 12. Use it to keep an existing project working while you migrate, and plan on the default path.
 
 Turn the feature off in your `.storybook/main.ts`:
 
@@ -141,7 +142,7 @@ Turn the feature off in your `.storybook/main.ts`:
 const config: StorybookConfig = {
   framework: '@storybook/angular-vite',
   features: {
-    experimentalDocgenServer: false,
+    docgenServer: false,
   },
 };
 
@@ -172,7 +173,9 @@ Generation is controlled by the [`compodoc`](#compodoc) and [`compodocArgs`](#co
 
 #### Upgrading a project that already uses Compodoc
 
-`npx storybook automigrate` removes the setup that no longer does anything: the `compodoc` and `compodocArgs` framework options, the `setCompodocJson` call and the imports that fed it, the same two options on your `angular.json` Storybook targets, and the `@compodoc/compodoc` dependency. It skips any project that sets `experimentalDocgenServer: false`.
+`npx storybook automigrate` removes the setup that no longer does anything: the `compodoc` and `compodocArgs` framework options, the `setCompodocJson` call and the imports that fed it, the same two options on your `angular.json` Storybook targets, and the `@compodoc/compodoc` dependency. It skips any project that sets `docgenServer: false`.
+
+If you only set `compodoc: false`, the server remains on; `compodoc` controls the legacy engine and is not a server opt-out.
 
 If you keep the wiring instead of running the automigration, nothing breaks:
 
@@ -188,6 +191,8 @@ If you keep the wiring instead of running the automigration, nothing breaks:
 ### Application-wide providers
 
 If your component relies on application-wide providers (such as those returned by `provide`-style functions or set up by any module using the `forRoot` pattern), apply the `applicationConfig` [decorator](https://storybook.js.org/docs/writing-stories/decorators.md) to supply them via the [bootstrapApplication](https://angular.dev/api/platform-browser/bootstrapApplication) function.
+
+Use `applicationConfig` for providers that belong to the application bootstrap environment, such as providers passed to Angular's `bootstrapApplication`. Use `moduleMetadata` for declarations, imports, and providers needed by the story's Angular template. The decorators configure different scopes and can be used together when a story needs both.
 
 ### Angular dependencies
 
@@ -280,10 +285,6 @@ async viteFinal(config) {
 ## Known limitations
 
 These apply to the default server-side extraction path, which is what you get unless you [turn the feature off](#using-compodoc-instead). They are not opt-in: if you use `@storybook/angular-vite`, they apply to you.
-
-### Code snippets do not follow your controls
-
-The snippets shown in autodocs and the Code panel are generated from your story's source, so they show the story as you wrote it. Changing a value in the controls table updates the rendered component but not the snippet next to it.
 
 ### An input typed `T | undefined` falls back to an object control
 
@@ -489,7 +490,7 @@ Default: `true`
 
 Whether to run [Compodoc](https://compodoc.app/) to generate `documentation.json`. When `true`, the framework runs Compodoc once per Storybook run, replacing the previous `documentation.json`. Set to `false` to skip generation entirely (e.g. when you manage Compodoc outside of Storybook).
 
-This option only takes effect with [`experimentalDocgenServer: false`](#using-compodoc-instead). On the default path Compodoc never runs whatever this is set to.
+This option only takes effect with [`docgenServer: false`](#using-compodoc-instead). On the default path Compodoc never runs whatever this is set to.
 
 It controls the Compodoc run and nothing else. Setting it to `false` does not turn off component documentation: on the default path your components are still read from their TypeScript sources.
 
@@ -503,7 +504,7 @@ Default: `['-e', 'json', '-d', '.']`
 
 Arguments passed to the `@compodoc/compodoc` CLI when `compodoc` is `true`. The defaults produce a `documentation.json` file in the workspace root.
 
-Like `compodoc`, this is only read when [`experimentalDocgenServer` is off](#using-compodoc-instead), and is planned for removal on the same schedule.
+Like `compodoc`, this is only read when [`docgenServer` is off](#using-compodoc-instead), and is planned for removal on the same schedule.
 
 #### `propsTable`
 
@@ -549,6 +550,6 @@ To drop a single member that `'api'` keeps, tag it `@ignore`:
 protected internalHelper = 0;
 ```
 
-`'api'` needs the `experimentalDocgenServer` feature, which this framework turns on by default, so it works without any extra configuration.
+`'api'` needs the `docgenServer` feature, which Storybook turns on by default for this framework, so it works without any extra configuration.
 If you have [turned that feature off](#using-compodoc-instead), Storybook reads your components through Compodoc, whose visibility data Storybook cannot interpret reliably, so only `'all'` and `'inputs'` apply.
 Asking for `'api'` then logs a warning rather than silently changing what you see.

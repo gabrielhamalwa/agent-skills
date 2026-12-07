@@ -25,7 +25,23 @@ Click the outline button in the toolbar to toggle the outlines associated with a
 If you want to turn off measure or outline for a story, you can do so by configuring the `measure` or `outline` parameter, like so:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: Button,
+});
+
+export const Large = meta.story({
+  parameters: {
+    measure: { disable: true },
+    outline: { disable: true },
+  },
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -41,21 +57,6 @@ export const Large: Story = {
     outline: { disable: true },
   },
 };
-```
-
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Button,
-});
-
-export const Large = meta.story({
-  parameters: {
-    measure: { disable: true },
-    outline: { disable: true },
-  },
-});
 ```
 
 To disable either feature across your entire Storybook instead, [do so in your main configuration file](https://storybook.js.org/docs/essentials/index.md#disabling-features).

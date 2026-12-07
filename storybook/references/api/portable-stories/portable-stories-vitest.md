@@ -179,10 +179,20 @@ These are the configurations needed in the setup file:
 - addon annotations (optional): those exported by addons
 - beforeAll: code that runs before all tests ([more info](https://storybook.js.org/docs/writing-tests/interaction-testing.md#beforeall))
 
-```tsx
-// setupTest.ts
+```ts
+// setupTest.ts — CSF 4
 
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
+// 👇 No longer necessary
+
+// Run Storybook's beforeAll hook
+beforeAll(preview.composed.beforeAll);
+```
+
+```tsx
+// setupTest.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+
+// Replace your-framework with the framework you are using, e.g. nextjs-vite, vue3-vite etc.
 
 // 👇 Import the exported annotations, if any, from the addons you're using; otherwise remove this
 
@@ -191,6 +201,8 @@ const annotations = setProjectAnnotations([previewAnnotations, addonAnnotations]
 // Run Storybook's beforeAll hook
 beforeAll(annotations.beforeAll);
 ```
+
+Note that the CSF 4 setup only applies if you use CSF 4 for **all** your tested stories. If you use a mix of CSF 1, 2, or 3 and CSF 4, you must maintain and reference a setup file for pre-CSF 4 stories and another for CSF 4 stories.
 
 Sometimes a story can require an addon's [decorator](https://storybook.js.org/docs/writing-stories/decorators.md) or [loader](https://storybook.js.org/docs/writing-stories/loaders.md) to render properly. For example, an addon can apply a decorator that wraps your story in the necessary router context. In this case, you must include that addon's `preview` export in the project annotations set. See `addonAnnotations` in the example above.
 

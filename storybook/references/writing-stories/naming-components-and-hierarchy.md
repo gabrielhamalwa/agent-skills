@@ -21,7 +21,21 @@ Based on how you structure your Storybook, you can see that the story hierarchy 
 When creating your stories, you can explicitly use the `title` parameter to define the story's position in the sidebar. It can also be used to [group](#grouping) related components together in an expandable interface to help with Storybook organization providing a more intuitive experience for your users. For example:
 
 ```ts
+// Button.stories.ts — CSF 4
+
+const meta = preview.meta({
+  /* 👇 The title prop is optional.
+   * See https://storybook.js.org/docs/configure/#configure-story-loading
+   * to learn how to generate automatic titles
+   */
+  title: 'Button',
+  component: Button,
+});
+```
+
+```ts
 // Button.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -34,19 +48,6 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
-```
-
-```ts
-// Button.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  /* 👇 The title prop is optional.
-   * See https://storybook.js.org/docs/configure/#configure-story-loading
-   * to learn how to generate automatic titles
-   */
-  title: 'Button',
-  component: Button,
-});
 ```
 
 Yields this:
@@ -58,7 +59,21 @@ Yields this:
 It is also possible to group related components in an expandable interface to help with Storybook organization. To do so, use the `/` as a separator:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  /* 👇 The title prop is optional.
+   * See https://storybook.js.org/docs/configure/#configure-story-loading
+   * to learn how to generate automatic titles
+   */
+  title: 'Design System/Atoms/Button',
+  component: Button,
+});
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -74,20 +89,21 @@ export default meta;
 ```
 
 ```ts
-// Button.stories.ts|tsx — CSF Next 🧪
+// Checkbox.stories.ts|tsx — CSF 4
 
 const meta = preview.meta({
   /* 👇 The title prop is optional.
    * See https://storybook.js.org/docs/configure/#configure-story-loading
    * to learn how to generate automatic titles
    */
-  title: 'Design System/Atoms/Button',
-  component: Button,
+  title: 'Design System/Atoms/Checkbox',
+  component: Checkbox,
 });
 ```
 
 ```ts
 // Checkbox.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -100,19 +116,6 @@ const meta = {
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
-```
-
-```ts
-// Checkbox.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  /* 👇 The title prop is optional.
-   * See https://storybook.js.org/docs/configure/#configure-story-loading
-   * to learn how to generate automatic titles
-   */
-  title: 'Design System/Atoms/Checkbox',
-  component: Checkbox,
-});
 ```
 
 Yields this:
@@ -128,7 +131,24 @@ By default, the top-level grouping will be displayed as “root” in the Storyb
 Single-story components (i.e., component stories without **siblings**) whose **display name** exactly matches the component's name (last part of `title`) are automatically hoisted up to replace their parent component in the UI. For example:
 
 ```ts
+// Button.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  /* 👇 The title prop is optional.
+   * See https://storybook.js.org/docs/configure/#configure-story-loading
+   * to learn how to generate automatic titles
+   */
+  title: 'Design System/Atoms/Button',
+  component: ButtonComponent,
+});
+
+// This is the only named export in the file, and it matches the component name
+export const Button = meta.story();
+```
+
+```ts
 // Button.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -147,100 +167,82 @@ type Story = StoryObj<typeof meta>;
 export const Button: Story = {};
 ```
 
-```ts
-// Button.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  /* 👇 The title prop is optional.
-   * See https://storybook.js.org/docs/configure/#configure-story-loading
-   * to learn how to generate automatic titles
-   */
-  title: 'Design System/Atoms/Button',
-  component: ButtonComponent,
-});
-
-// This is the only named export in the file, and it matches the component name
-export const Button = meta.story();
-```
-
 ![Stories hierarchy with single story hoisting](../_assets/writing-stories/naming-hierarchy-single-story-hoisting.png)
 
 Because story exports are automatically "start cased" (`myStory` becomes `"My Story"`), your component name should match that. Alternatively, you can override the story name using `myStory.storyName = '...'` to match the component name.
 
 ## Sorting stories
 
-Out of the box, Storybook sorts stories based on the order in which they are imported. However, you can customize this pattern to suit your needs and provide a more intuitive experience by adding `storySort` to the `options` parameter in your `preview.js` file.
+Out of the box, Storybook sorts stories based on the order in which they are imported. However, you can customize this pattern to suit your needs and provide a more intuitive experience by adding sorters to [`storySorts`](https://storybook.js.org/docs/api/main-config/main-config-story-sorts.md) in your `.storybook/main.js|ts` file.
 
 ```ts
-// .storybook/preview.ts|tsx — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-const preview: Preview = {
-  parameters: {
-    options: {
-      // The `a` and `b` arguments in this function have a type of `import('storybook/internal/types').IndexEntry`. Remember that the function is executed in a JavaScript environment, so use JSDoc for IntelliSense to introspect it.
-      storySort: (a, b) =>
-        a.id === b.id ? 0 : a.id.localeCompare(b.id, undefined, { numeric: true }),
-    },
-  },
-};
-
-export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
+// .storybook/main.ts — CSF 4
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
-export default definePreview({
-  parameters: {
-    options: {
-      // The `a` and `b` arguments in this function have a type of `import('storybook/internal/types').IndexEntry`. Remember that the function is executed in a JavaScript environment, so use JSDoc for IntelliSense to introspect it.
-      storySort: (a, b) =>
-        a.id === b.id ? 0 : a.id.localeCompare(b.id, undefined, { numeric: true }),
-    },
-  },
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    (a, b) => (a.id === b.id ? 0 : a.id.localeCompare(b.id, undefined, { numeric: true })),
+  ],
 });
 ```
 
-Asides from the unique story identifier, you can also use the `title`, `name`, and import path to sort your stories using the `storySort` function.
-
-The `storySort` can also accept a configuration object.
-
 ```ts
-// .storybook/preview.ts|tsx — CSF 3
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
-const preview: Preview = {
-  parameters: {
-    options: {
-      storySort: {
-        method: '',
-        order: [],
-        locales: '',
-      },
-    },
-  },
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    (a, b) => (a.id === b.id ? 0 : a.id.localeCompare(b.id, undefined, { numeric: true })),
+  ],
 };
 
-export default preview;
+export default config;
+```
+
+Asides from the unique story identifier, you can also use the `title`, `name`, and import path to sort your stories using a sort function.
+
+A sorter can also be a configuration object.
+
+```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      method: '',
+      order: [],
+      locales: '',
+    },
+  ],
+});
 ```
 
 ```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
-export default definePreview({
-  parameters: {
-    options: {
-      storySort: {
-        method: '',
-        order: [],
-        locales: '',
-      },
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      method: '',
+      order: [],
+      locales: '',
     },
-  },
-});
+  ],
+};
+
+export default config;
 ```
 
 | Field            | Type    | Description                                              | Required | Default Value           | Example                   |
@@ -255,35 +257,36 @@ To sort your stories alphabetically, set `method` to `'alphabetical'` and option
 The `order` array can accept a nested array to sort 2nd-level story kinds. For example:
 
 ```ts
-// .storybook/preview.ts|tsx — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
-const preview: Preview = {
-  parameters: {
-    options: {
-      storySort: {
-        order: ['Intro', 'Pages', ['Home', 'Login', 'Admin'], 'Components'],
-      },
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      order: ['Intro', 'Pages', ['Home', 'Login', 'Admin'], 'Components'],
     },
-  },
-};
-
-export default preview;
+  ],
+});
 ```
 
 ```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
-export default definePreview({
-  parameters: {
-    options: {
-      storySort: {
-        order: ['Intro', 'Pages', ['Home', 'Login', 'Admin'], 'Components'],
-      },
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      order: ['Intro', 'Pages', ['Home', 'Login', 'Admin'], 'Components'],
     },
-  },
-});
+  ],
+};
+
+export default config;
 ```
 
 Which would result in this story ordering:
@@ -300,37 +303,68 @@ Which would result in this story ordering:
 If you want specific categories to sort to the end of the list, you can insert a `*` into your `order` array to indicate where "all other stories" should go:
 
 ```ts
-// .storybook/preview.ts|tsx — CSF 3
-// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
-
-const preview: Preview = {
-  parameters: {
-    options: {
-      storySort: {
-        order: ['Intro', 'Pages', ['Home', 'Login', 'Admin'], 'Components', '*', 'WIP'],
-      },
-    },
-  },
-};
-
-export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
+// .storybook/main.ts — CSF 4
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
-export default definePreview({
-  parameters: {
-    options: {
-      storySort: {
-        order: ['Intro', 'Pages', ['Home', 'Login', 'Admin'], 'Components', '*', 'WIP'],
-      },
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      order: ['Intro', 'Pages', ['Home', 'Login', 'Admin'], 'Components', '*', 'WIP'],
     },
-  },
+  ],
 });
 ```
 
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
+
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      order: ['Intro', 'Pages', ['Home', 'Login', 'Admin'], 'Components', '*', 'WIP'],
+    },
+  ],
+};
+
+export default config;
+```
+
 In this example, the `WIP` category would be displayed at the end of the list.
+
+### Combining sorters
+
+When `storySorts` lists several sorters, each one only decides the order of the stories that the sorters before it consider equal.
+The following configuration shows `Intro` and `Components` first and sorts all other stories alphabetically:
+
+```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [{ order: ['Intro', 'Components'] }, { method: 'alphabetical' }],
+});
+```
+
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
+
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [{ order: ['Intro', 'Components'] }, { method: 'alphabetical' }],
+};
+
+export default config;
+```
 
 Note that the `order` option is independent of the `method` option; stories are sorted first by the `order` array and then by either the `method: 'alphabetical'` or the default `configure()` import order.

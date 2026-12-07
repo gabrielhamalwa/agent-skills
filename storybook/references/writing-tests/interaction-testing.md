@@ -13,7 +13,37 @@ You can simulate user behavior and assert on functional aspects like DOM structu
 In this example, the EmptyForm story tests the render of the LoginForm component and the FilledForm story tests the form submission:
 
 ```ts
+// LoginForm.stories.ts|tsx — CSF 4
+
+const meta = preview.meta({
+  component: LoginForm,
+});
+
+export const EmptyForm = meta.story();
+
+export const FilledForm = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    // 👇 Simulate interactions with the component
+    await userEvent.type(canvas.getByTestId('email'), 'email@provider.com');
+
+    await userEvent.type(canvas.getByTestId('password'), 'a-random-password');
+
+    // See https://storybook.js.org/docs/essentials/actions#automatically-matching-args to learn how to setup logging in the Actions panel
+    await userEvent.click(canvas.getByRole('button'));
+
+    // 👇 Assert DOM structure
+    await expect(
+      canvas.getByText(
+        'Everything is perfect. Your account is ready and we should probably get you started!',
+      ),
+    ).toBeInTheDocument();
+  },
+});
+```
+
+```ts
 // LoginForm.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 const meta = {
@@ -43,35 +73,6 @@ export const FilledForm: Story = {
     ).toBeInTheDocument();
   },
 };
-```
-
-```ts
-// LoginForm.stories.ts|tsx — CSF Next 🧪
-
-const meta = preview.meta({
-  component: LoginForm,
-});
-
-export const EmptyForm = meta.story();
-
-export const FilledForm = meta.story({
-  play: async ({ canvas, userEvent }) => {
-    // 👇 Simulate interactions with the component
-    await userEvent.type(canvas.getByTestId('email'), 'email@provider.com');
-
-    await userEvent.type(canvas.getByTestId('password'), 'a-random-password');
-
-    // See https://storybook.js.org/docs/essentials/actions#automatically-matching-args to learn how to setup logging in the Actions panel
-    await userEvent.click(canvas.getByRole('button'));
-
-    // 👇 Assert DOM structure
-    await expect(
-      canvas.getByText(
-        'Everything is perfect. Your account is ready and we should probably get you started!',
-      ),
-    ).toBeInTheDocument();
-  },
-});
 ```
 
 ![Storybook with a LoginForm component and passing interactions in the Interactions panel](../_assets/writing-tests/interaction-test-pass.png)
@@ -173,7 +174,31 @@ When your component calls a function, you can spy on that function to make asser
 Most of the time, you will use `fn` as an `arg` value when writing your story, then access that `arg` in your test:
 
 ```ts
+// LoginForm.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: LoginForm,
+  args: {
+    // 👇 Use `fn` to spy on the onSubmit arg
+    onSubmit: fn(),
+  },
+});
+
+export const FilledForm = meta.story({
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText('Email'), 'email@provider.com');
+    await userEvent.type(canvas.getByLabelText('Password'), 'a-random-password');
+    await userEvent.click(canvas.getByRole('button', { name: 'Log in' }));
+
+    // 👇 Now we can assert that the onSubmit arg was called
+    await expect(args.onSubmit).toHaveBeenCalled();
+  },
+});
+```
+
+```ts
 // LoginForm.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the name of your framework (e.g. react-vite, vue3-vite, etc.)
 
 const meta = {
@@ -199,29 +224,6 @@ export const FilledForm: Story = {
 };
 ```
 
-```ts
-// LoginForm.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: LoginForm,
-  args: {
-    // 👇 Use `fn` to spy on the onSubmit arg
-    onSubmit: fn(),
-  },
-});
-
-export const FilledForm = meta.story({
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText('Email'), 'email@provider.com');
-    await userEvent.type(canvas.getByLabelText('Password'), 'a-random-password');
-    await userEvent.click(canvas.getByRole('button', { name: 'Log in' }));
-
-    // 👇 Now we can assert that the onSubmit arg was called
-    await expect(args.onSubmit).toHaveBeenCalled();
-  },
-});
-```
-
 ### Run code before the component gets rendered
 
 You can execute code before rendering by using the `mount` function in the `play` method.
@@ -229,22 +231,7 @@ You can execute code before rendering by using the `mount` function in the `play
 Here's an example of using the [`mockdate`](https://github.com/boblauer/MockDate) package to mock the [`Date`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date), a useful way to make your story render in a consistent state.
 
 ```ts
-// Page.stories.ts — CSF 3
-
-// ...rest of story file
-
-export const ChristmasUI: Story = {
-  async play({ mount }) {
-    MockDate.set('2024-12-25');
-    // 👇 Render the component with the mocked date
-    await mount();
-    // ...rest of test
-  },
-};
-```
-
-```ts
-// Page.stories.ts — CSF Next 🧪
+// Page.stories.ts — CSF 4
 
 const meta = preview.meta({
   component: Page,
@@ -260,6 +247,22 @@ export const ChristmasUI = meta.story({
 });
 ```
 
+```ts
+// Page.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+
+// ...rest of story file
+
+export const ChristmasUI: Story = {
+  async play({ mount }) {
+    MockDate.set('2024-12-25');
+    // 👇 Render the component with the mocked date
+    await mount();
+    // ...rest of test
+  },
+};
+```
+
 There are two requirements to use the `mount` function:
 
 1. You _must_ destructure the mount property from the `context` (the argument passed to your play function). This makes sure that Storybook does not start rendering the story before the play function begins.
@@ -270,7 +273,36 @@ There are two requirements to use the `mount` function:
 You can also use `mount` to create mock data that you want to pass to the component. To do so, first create your data in the play function and then call the `mount` function with a component configured with that data. In this example, we create a mock `note` and pass its `id` to the Page component, which we call `mount` with.
 
 ```tsx
+// Page.stories.tsx — CSF 4
+
+// 👇 Automocked module resolves to '../lib/__mocks__/db'
+
+const meta = preview.meta({ component: Page });
+
+export const Basic = meta.story({
+  play: async ({ mount, args, userEvent }) => {
+    const note = await db.note.create({
+      data: { title: 'Mount inside of play' },
+    });
+
+    const canvas = await mount(
+      // 👇 Pass data that is created inside of the play function to the component
+      //   For example, a just-generated UUID
+      ,
+    );
+
+    await userEvent.click(await canvas.findByRole('menuitem', { name: /login to add/i }));
+  },
+  argTypes: {
+    // 👇 Make the params prop un-controllable, as the value is always overridden in the play function.
+    params: { control: { disable: true } },
+  },
+});
+```
+
+```tsx
 // Page.stories.tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g., react-vite, nextjs, nextjs-vite, etc.
 
 // 👇 Automocked module resolves to '../lib/__mocks__/db'
@@ -301,35 +333,7 @@ export const Basic: Story = {
 };
 ```
 
-```tsx
-// Page.stories.tsx — CSF Next 🧪
-
-// 👇 Automocked module resolves to '../lib/__mocks__/db'
-
-const meta = preview.meta({ component: Page });
-
-export const Basic = meta.story({
-  play: async ({ mount, args, userEvent }) => {
-    const note = await db.note.create({
-      data: { title: 'Mount inside of play' },
-    });
-
-    const canvas = await mount(
-      // 👇 Pass data that is created inside of the play function to the component
-      //   For example, a just-generated UUID
-      ,
-    );
-
-    await userEvent.click(await canvas.findByRole('menuitem', { name: /login to add/i }));
-  },
-  argTypes: {
-    // 👇 Make the params prop un-controllable, as the value is always overridden in the play function.
-    params: { control: { disable: true } },
-  },
-});
-```
-
-When you call `mount()` with no arguments, the component is rendered using the story’s render function, whether the [implicit default](https://storybook.js.org/docs/api/csf/index.md#default-render-functions) or the [explicit custom definition](https://storybook.js.org/docs/api/csf/index.md#custom-render-functions).
+When you call `mount()` with no arguments, the component is rendered using the story’s render function, whether the implicit default or the [explicit custom definition](https://storybook.js.org/docs/writing-stories/csf/index.md#custom-render-functions).
 
 When you mount a specific component inside the `mount` function like in the example above, the story’s render function will be ignored. This is why you must forward the `args` to the component.
 
@@ -342,7 +346,31 @@ You can return a cleanup function from the `beforeEach` function, which will run
 Generally, you should reset component and module state in the [preview file's `beforeAll` or `beforeEach` functions](#set-up-or-reset-state-for-all-tests), to ensure it applies to your entire project. However, if a component's needs are particularly unique, you can use the returned cleanup function in the component meta `beforeEach` to reset the state as needed.
 
 ```ts
+// Page.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Page,
+  // 👇 Set the value of Date for every story in the file
+  async beforeEach() {
+    MockDate.set('2024-02-14');
+
+    // 👇 Reset the Date after each story
+    return () => {
+      MockDate.reset();
+    };
+  },
+});
+
+export const Basic = meta.story({
+  async play({ canvas }) {
+    // ... This will run with the mocked Date
+  },
+});
+```
+
+```ts
 // Page.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -366,29 +394,6 @@ export const Basic: Story = {
     // ... This will run with the mocked Date
   },
 };
-```
-
-```ts
-// Page.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Page,
-  // 👇 Set the value of Date for every story in the file
-  async beforeEach() {
-    MockDate.set('2024-02-14');
-
-    // 👇 Reset the Date after each story
-    return () => {
-      MockDate.reset();
-    };
-  },
-});
-
-export const Basic = meta.story({
-  async play({ canvas }) {
-    // ... This will run with the mocked Date
-  },
-});
 ```
 
 ### Set up or reset state for all tests
@@ -404,7 +409,20 @@ The `beforeAll` function in the preview file (`.storybook/preview.*`) will run o
 You can return a cleanup function from the `beforeAll` function, which will run before re-running the `beforeAll` function or during the teardown process in the test runner.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  async beforeAll() {
+    await init();
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -414,17 +432,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  async beforeAll() {
-    await init();
-  },
-});
 ```
 
 #### `beforeEach`
@@ -434,7 +441,20 @@ Unlike `beforeAll`, which runs only once, the `beforeEach` function in the previ
 You can return a cleanup function from the `beforeEach` function, which will run **after** each story, when the story is remounted or navigated away from.
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [/* ... */],
+  async beforeEach() {
+    MockDate.reset();
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -444,17 +464,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  async beforeEach() {
-    MockDate.reset();
-  },
-});
 ```
 
 It is _not_ necessary to restore `fn()` mocks, as Storybook will already do that automatically before rendering a story. See the [`parameters.test.restoreMocks` API](https://storybook.js.org/docs/api/parameters.md#restoremocks) for more information.
@@ -470,7 +479,26 @@ Sometimes, you may need to make assertions or run code after the component has b
 Like the `play` function, `afterEach` receives the `context` object, which contains the `args`, `canvas`, and other properties related to the story. You can use this to make assertions or run code after the story has been rendered.
 
 ```ts
+// Page.stories.ts — CSF 4
+
+const meta = preview.meta({
+  component: Page,
+  // 👇 Runs after each story in this file
+  async afterEach(context) {
+    console.log(`✅ Tested ${context.name} story`);
+  },
+});
+
+export const Basic = meta.story({
+  async play({ canvas }) {
+    // ...
+  },
+});
+```
+
+```ts
 // Page.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const meta = {
@@ -491,24 +519,6 @@ export const Basic: Story = {
 };
 ```
 
-```ts
-// Page.stories.ts — CSF Next 🧪
-
-const meta = preview.meta({
-  component: Page,
-  // 👇 Runs after each story in this file
-  async afterEach(context) {
-    console.log(`✅ Tested ${context.name} story`);
-  },
-});
-
-export const Basic = meta.story({
-  async play({ canvas }) {
-    // ...
-  },
-});
-```
-
 You should not use `afterEach` to reset state in your tests. Because it runs after the story, resetting state here could prevent you from seeing the correct end state of your story. Instead, use the [`beforeEach`'s returned cleanup function](#beforeeach) to reset state, which will run only when navigating between stories to preserve the end state.
 
 ### Group interactions with the step function
@@ -516,25 +526,7 @@ You should not use `afterEach` to reset state in your tests. Because it runs aft
 For complex flows, it can be worthwhile to group sets of related interactions together using the step function. This allows you to provide a custom label that describes a set of interactions:
 
 ```ts
-// MyComponent.stories.ts — CSF 3
-// ...rest of story file
-
-export const Submitted: Story = {
-  play: async ({ args, canvas, step, userEvent }) => {
-    await step('Enter email and password', async () => {
-      await userEvent.type(canvas.getByTestId('email'), 'hi@example.com');
-      await userEvent.type(canvas.getByTestId('password'), 'supersecret');
-    });
-
-    await step('Submit form', async () => {
-      await userEvent.click(canvas.getByRole('button'));
-    });
-  },
-};
-```
-
-```ts
-// MyComponent.stories.ts — CSF Next 🧪
+// MyComponent.stories.ts — CSF 4
 
 const meta = preview.meta({
   component: MyComponent,
@@ -554,6 +546,25 @@ export const Submitted = meta.story({
 });
 ```
 
+```ts
+// MyComponent.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// ...rest of story file
+
+export const Submitted: Story = {
+  play: async ({ args, canvas, step, userEvent }) => {
+    await step('Enter email and password', async () => {
+      await userEvent.type(canvas.getByTestId('email'), 'hi@example.com');
+      await userEvent.type(canvas.getByTestId('password'), 'supersecret');
+    });
+
+    await step('Submit form', async () => {
+      await userEvent.click(canvas.getByRole('button'));
+    });
+  },
+};
+```
+
 This will show your interactions nested in a collapsible group:
 
 ![Interaction testing with labeled steps](../_assets/writing-tests/storybook-addon-interactions-steps.png)
@@ -564,7 +575,32 @@ If your component depends on modules that are imported into the component file, 
 You can then import the mocked module (which has all of the helpful methods of a [Vitest mocked function](https://vitest.dev/api/mock.html)) into your story and use it to assert on the behavior of your component:
 
 ```ts
+// NoteUI.stories.ts — CSF 4
+
+// 👇 Automocked module resolves to '../app/__mocks__/actions'
+
+const meta = preview.meta({ component: NoteUI });
+
+const notes = createNotes();
+
+export const SaveFlow = meta.story({
+  name: 'Save Flow ▶',
+  args: {
+    isEditing: true,
+    note: notes[0],
+  },
+  play: async ({ canvas, userEvent }) => {
+    const saveButton = canvas.getByRole('menuitem', { name: /done/i });
+    await userEvent.click(saveButton);
+    // 👇 This is the mock function, so you can assert its behavior
+    await expect(saveNote).toHaveBeenCalled();
+  },
+});
+```
+
+```ts
 // NoteUI.stories.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 // 👇 Automocked module resolves to '../app/__mocks__/actions'
@@ -591,30 +627,6 @@ export const SaveFlow: Story = {
 };
 ```
 
-```ts
-// NoteUI.stories.ts — CSF Next 🧪
-
-// 👇 Automocked module resolves to '../app/__mocks__/actions'
-
-const meta = preview.meta({ component: NoteUI });
-
-const notes = createNotes();
-
-export const SaveFlow = meta.story({
-  name: 'Save Flow ▶',
-  args: {
-    isEditing: true,
-    note: notes[0],
-  },
-  play: async ({ canvas, userEvent }) => {
-    const saveButton = canvas.getByRole('menuitem', { name: /done/i });
-    await userEvent.click(saveButton);
-    // 👇 This is the mock function, so you can assert its behavior
-    await expect(saveNote).toHaveBeenCalled();
-  },
-});
-```
-
 ## Running interaction tests
 
 If you're using the [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md), you can run your interaction tests in these ways:
@@ -627,8 +639,6 @@ If you're using the [Vitest addon](https://storybook.js.org/docs/writing-tests/i
 In the Storybook UI, you can run interaction tests by clicking the **Run component tests** button in the expanded testing widget in the sidebar or by opening the context menu (three dots) on a story or folder and selecting **Run component tests**.
 
 ![Test widget, expanded, hovering run component tests button](../_assets/writing-tests/test-widget-run-component-tests.png)
-
-If you're using the [test-runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md), you can run your interaction tests in the terminal or in CI environments.
 
 ## Debugging interaction tests
 
@@ -648,7 +658,7 @@ Streamline interaction testing further by automatically [publishing Storybook](h
 
 When you run your tests with the Vitest addon, automating those tests is as simple as running your tests in your CI environment. Please see the [testing in CI guide](https://storybook.js.org/docs/writing-tests/in-ci.md) for more information.
 
-If you cannot use the Vitest addon, you can still run your tests in CI using the [test-runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md).
+The Vitest addon requires a Vite-based framework. If your project uses Webpack, [migrate to Vite](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/migration-guide.md#what-if-i-am-using-storybook-with-webpack-or-rspack) first.
 
 ## Troubleshooting
 
@@ -671,4 +681,3 @@ Interaction tests integrate Vitest and Testing Library into Storybook. The bigge
 - [CI](https://storybook.js.org/docs/writing-tests/in-ci.md) for running tests in your CI/CD pipeline
 - [End-to-end testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-end-to-end-tests.md) for simulating real user scenarios
 - [Unit testing](https://storybook.js.org/docs/writing-tests/integrations/stories-in-unit-tests.md) for functionality
-- [Test runner](https://storybook.js.org/docs/writing-tests/integrations/test-runner.md) to automate test execution

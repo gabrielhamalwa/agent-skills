@@ -25,14 +25,11 @@ The following code block demonstrates how to structure a code snippet in the Sto
 
 //👇 Imports the Button stories
 
-const meta = {
+const meta = preview.meta({
   component: ButtonGroup,
-}} satisfies Meta<typeof ButtonGroup>;
+});
 
-export default meta;
-type Story = StoryObj<typeof meta>;
-
-export const Pair: Story = {
+export const Pair = meta.story({
   render: (args) => ({
     components: { ButtonGroup },
     setup() {
@@ -41,10 +38,10 @@ export const Pair: Story = {
     template: '',
   }),
   args: {
-    buttons: [{ ...ButtonStories.Primary.args }, { ...ButtonStories.Secondary.args }],
+    buttons: [{ ...ButtonStories.Primary.input.args }, { ...ButtonStories.Secondary.input.args }],
     orientation: 'horizontal',
   },
-};
+});
 ```
 ````
 
@@ -128,7 +125,23 @@ Browse the documentation and look for the code snippets you want to contribute. 
 
 ```mdx title="docs/get-started/setup.mdx"
 ```ts
+// YourComponent.stories.ts|tsx — CSF 4
+
+//👇 This default export determines where your story goes in the story list
+const meta = preview.meta({
+  component: YourComponent,
+});
+
+export const Basic = meta.story({
+  args: {
+    //👇 The args you need here will depend on your component
+  },
+});
+```
+
+```ts
 // YourComponent.stories.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, nextjs-vite, etc.
 
 //👇 This default export determines where your story goes in the story list
@@ -145,41 +158,22 @@ export const Basic: Story = {
   },
 };
 ```
-
-```ts
-// YourComponent.stories.ts|tsx — CSF Next 🧪
-
-//👇 This default export determines where your story goes in the story list
-const meta = preview.meta({
-  component: YourComponent,
-});
-
-export const Basic = meta.story({
-  args: {
-    //👇 The args you need here will depend on your component
-  },
-});
-```
 ```
 
 Open the file inside the `docs/_snippets` directory and adjust the content to match the code snippet you're willing to contribute. For example:
 
 ````md title="docs/_snippets/your-component.md"
-```ts filename="YourComponent.stories.ts" renderer="qwik" language="ts"
+```ts filename="YourComponent.stories.ts" renderer="react" language="ts"
 
-//👇 This default export determines where your story goes in the story list
-const meta = {
+const meta = preview.meta({
   component: YourComponent,
-} satisfies Meta<YourComponentProps>;
+});
 
-export default meta;
-type Story = StoryObj<YourComponentProps>;
-
-export const FirstStory: Story = {
+export const FirstStory = meta.story({
   args: {
     //👇 The args you need here will depend on your component
   },
-};
+});
 ```
 ````
 

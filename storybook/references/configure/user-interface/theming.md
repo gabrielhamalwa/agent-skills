@@ -37,7 +37,22 @@ addons.setConfig({
 Here's how you'd specify the same theme for docs in [`.storybook/preview.js`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering):
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [addonDocs()],
+  parameters: {
+    docs: {
+      theme: themes.dark,
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -49,20 +64,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  addons: [addonDocs()],
-  parameters: {
-    docs: {
-      theme: themes.dark,
-    },
-  },
-});
 ```
 
 Continue to read if you want to learn how to create your theme.
@@ -183,7 +184,24 @@ If you're using MDX for docs, there's one more level of "themability". MDX allow
 Here's how you might insert a custom code renderer for `code` blocks on the page, in [`.storybook/preview.js`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering):
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [addonDocs()],
+  parameters: {
+    docs: {
+      components: {
+        code: CodeBlock,
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -197,22 +215,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  addons: [addonDocs()],
-  parameters: {
-    docs: {
-      components: {
-        code: CodeBlock,
-      },
-    },
-  },
-});
 ```
 
 You can even override a Storybook block component.
@@ -220,7 +222,24 @@ You can even override a Storybook block component.
 Here's how you might insert a custom `` block:
 
 ```ts
+// .storybook/preview.tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+
+export default definePreview({
+  addons: [addonDocs()],
+  parameters: {
+    docs: {
+      components: {
+        Canvas: MyCanvas,
+      },
+    },
+  },
+});
+```
+
+```ts
 // .storybook/preview.ts|tsx — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
 
 const preview: Preview = {
@@ -234,22 +253,6 @@ const preview: Preview = {
 };
 
 export default preview;
-```
-
-```ts
-// .storybook/preview.tsx — CSF Next 🧪
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
-
-export default definePreview({
-  addons: [addonDocs()],
-  parameters: {
-    docs: {
-      components: {
-        Canvas: MyCanvas,
-      },
-    },
-  },
-});
 ```
 
 ## Addons and theme creation
