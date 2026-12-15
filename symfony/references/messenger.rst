@@ -926,6 +926,8 @@ Doctrine.
     To properly stop a worker, throw an instance of
     :class:`Symfony\\Component\\Messenger\\Exception\\StopWorkerException`.
 
+.. _messenger-deploying-to-production:
+
 Deploying to Production
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -944,6 +946,18 @@ time. So, instead of allowing your worker to run forever, use a flag like
 ``messenger:consume --limit=10`` to tell your worker to only handle 10 messages
 before exiting (then the process manager will create a new process). There are
 also other options like ``--memory-limit=128M`` and ``--time-limit=3600``.
+
+If you run the :class:`Symfony\\Component\\Messenger\\Worker` class in your own
+code instead of using the ``messenger:consume`` command, set the time limit with
+the ``time_limit`` option::
+
+    // the time limit is defined in seconds
+    $worker->run(['time_limit' => 3600]);
+
+.. deprecated:: 8.1
+
+    The :class:`Symfony\\Component\\Messenger\\EventListener\\StopWorkerOnTimeLimitListener`
+    class was deprecated in Symfony 8.1 in favor of the ``time_limit`` option.
 
 **Handle the Pending Messages and Exit**
 
@@ -2490,7 +2504,8 @@ The transport has a number of options:
     Path to the client key in PEM format.
 
 ``login``
-    Username to use to connect to the AMQP service
+    Username to use to connect to the AMQP service. You can also define it
+    with the ``user`` option; if you define both, ``login`` takes precedence.
 
 ``password``
     Password to use to connect to the AMQP service
@@ -2539,8 +2554,17 @@ The transport has a number of options:
 ``retry``
     (no description available)
 
+``rpc_timeout``
+    Maximum time in seconds to wait for synchronous AMQP operations (e.g.
+    declaring a queue or closing a channel). It doesn't apply to publisher confirmations, which use
+    ``confirm_timeout``. Note: 0 or greater seconds. May be fractional.
+
 ``sasl_method``
-    (no description available)
+    The SASL mechanism used to authenticate with the AMQP service: ``0``
+    (``AMQP_SASL_METHOD_PLAIN``, the default) uses the ``login`` and
+    ``password`` options; ``1`` (``AMQP_SASL_METHOD_EXTERNAL``) uses the TLS
+    client certificate defined in the ``cert`` and ``key`` options (the server
+    must support this mechanism).
 
 ``connection_name``
     For custom connection names (requires at least version 1.10 of the PHP AMQP
@@ -3196,7 +3220,7 @@ Use the :class:`Symfony\\Component\\Messenger\\Bridge\\Beanstalkd\\Transport\\Be
 and pass a number to specify the priority (default = ``1024``; lower numbers mean higher priority)::
 
     use App\Message\SomeMessage;
-    use Symfony\Component\Messenger\Stamp\BeanstalkdPriorityStamp;
+    use Symfony\Component\Messenger\Bridge\Beanstalkd\Transport\BeanstalkdPriorityStamp;
 
     $this->bus->dispatch(new SomeMessage('some data'), [
         // 0 = highest priority
@@ -3366,7 +3390,7 @@ The Redis transport DSN may look like this:
     # .env
     MESSENGER_TRANSPORT_DSN=redis://localhost:6379/messages
     # Full DSN Example (the path sets the stream, the group and the consumer name)
-    MESSENGER_TRANSPORT_DSN=redis://password@localhost:6379/messages/symfony/consumer?auto_setup=true&serializer=1&stream_max_entries=0&dbindex=0
+    MESSENGER_TRANSPORT_DSN=redis://password@localhost:6379/messages/symfony/consumer?auto_setup=true&stream_max_entries=0&dbindex=0
     # Redis Cluster Example
     MESSENGER_TRANSPORT_DSN=redis://host-01:6379,redis://host-02:6379,redis://host-03:6379,redis://host-04:6379
     # Redis Cluster with automatic node discovery
@@ -3433,8 +3457,18 @@ the value from the DSN is used:
 ``lazy`` (default: ``false``)
     Connect only when a connection is really needed
 
-``serializer`` (default: ``Redis::SERIALIZER_PHP``)
-    How to serialize the final payload in Redis (the ``Redis::OPT_SERIALIZER`` option)
+``serializer`` (default: ``Redis::SERIALIZER_NONE``)
+    How to serialize the final payload in Redis (the ``Redis::OPT_SERIALIZER``
+    option). The transport already stores messages as JSON strings, so it
+    doesn't need the serializer of the Redis extension. The transport ignores
+    the ``Redis::SERIALIZER_PHP`` value (``1``) and still consumes the messages
+    queued with it. If you use any other value, consume all queued messages
+    before removing this option; otherwise, the transport can't decode them.
+
+    .. deprecated:: 8.3
+
+        Setting the ``serializer`` option to a value other than
+        ``Redis::SERIALIZER_NONE`` was deprecated in Symfony 8.3.
 
 ``stream_max_entries`` (default: ``0``)
     The maximum number of entries which the stream will be trimmed to. Set it to
@@ -7160,10 +7194,29 @@ exactly in the format you need. Not all applications will return a JSON message
 with ``body`` and ``headers`` fields. In those cases, you'll need to create a
 new message serializer implementing the
 :class:`Symfony\\Component\\Messenger\\Transport\\Serialization\\SerializerInterface`.
-Let's say you want to create a message decoder::
 
+For example, if another application sends JSON messages with ``data`` and ``token``
+fields, first create a message class to hold those values::
+
+    // src/Message/MessageWithToken.php
+    namespace App\Message;
+
+    final class MessageWithToken
+    {
+        public function __construct(
+            public readonly array $data,
+            public readonly string $token,
+        ) {
+        }
+    }
+
+Then, create a serializer that decodes the received contents, validates them and
+wraps the message in an envelope::
+
+    // src/Messenger/Serializer/MessageWithTokenDecoder.php
     namespace App\Messenger\Serializer;
 
+    use App\Message\MessageWithToken;
     use Symfony\Component\Messenger\Envelope;
     use Symfony\Component\Messenger\Exception\MessageDecodingFailedException;
     use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
@@ -7172,19 +7225,18 @@ Let's say you want to create a message decoder::
     {
         public function decode(array $encodedEnvelope): Envelope
         {
-            try {
-                // parse the data you received with your custom fields
-                $data = $encodedEnvelope['data'];
-                $data['token'] = $encodedEnvelope['token'];
+            // most transports pass the raw message contents in the 'body' key
+            $payload = json_decode($encodedEnvelope['body'] ?? '', true);
+            $data = $payload['data'] ?? null;
+            $token = $payload['token'] ?? null;
 
-                // other operations like getting information from stamps
-            } catch (\Throwable $e) {
+            if (!\is_array($data) || !\is_string($token)) {
                 // return (don't throw) a decoding failure that keeps the received
                 // payload, so the message can be retried and decoded again later
-                return MessageDecodingFailedException::wrap($encodedEnvelope, $e->getMessage(), 0, $e);
+                return MessageDecodingFailedException::wrap($encodedEnvelope, 'Invalid message body.');
             }
 
-            return new Envelope($data);
+            return new Envelope(new MessageWithToken($data, $token));
         }
 
         public function encode(Envelope $envelope): array

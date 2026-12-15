@@ -750,14 +750,6 @@ The service ID of the Doctrine DBAL connection to use as the default cache
 provider. The provider is available as the ``cache.default_doctrine_dbal_provider``
 service.
 
-default_doctrine_provider
-.........................
-
-**type**: ``string``
-
-The service name to use as your default Doctrine provider. The provider is
-available as the ``cache.default_doctrine_provider`` service.
-
 default_memcached_provider
 ..........................
 
@@ -828,7 +820,7 @@ service.
 directory
 .........
 
-**type**: ``string`` **default**: ``%kernel.cache_dir%/pools``
+**type**: ``string`` **default**: ``%kernel.share_dir%/pools/app``
 
 The path to the cache directory used by services inheriting from the
 ``cache.adapter.filesystem`` adapter (including ``cache.app``).
@@ -4553,6 +4545,20 @@ signs new data and all of them verify the signatures:
 secrets
 ~~~~~~~
 
+algorithm
+.........
+
+**type**: ``string`` **default**: ``x25519``
+
+.. versionadded:: 8.3
+
+    The ``algorithm`` option was introduced in Symfony 8.3.
+
+The algorithm used when generating new vault keys. The allowed values are
+``x25519`` and ``xwing`` (a post-quantum hybrid of X25519 and ML-KEM-768).
+Existing keys keep their algorithm until you rotate them. Read more about
+:ref:`using post-quantum keys <secrets-post-quantum-keys>`.
+
 decryption_env_var
 ..................
 
@@ -5083,21 +5089,21 @@ If not set, Symfony uses ``php.ini``'s `session.name`_ directive.
 save_path
 .........
 
-**type**: ``string`` | ``null`` **default**: ``%kernel.cache_dir%/sessions``
+**type**: ``string`` | ``null`` **default**: ``null``
 
-This option defines the directory where session files are stored when using
-the native file session handler (i.e. when ``handler_id`` is ``null`` and no
-DSN is configured). It overrides PHP's `session.save_path`_ directive.
+This option defines the directory where the native file session handler stores
+session files. It overrides PHP's `session.save_path`_ directive.
 
-By default, Symfony stores session files in ``%kernel.cache_dir%/sessions/``.
-If you set this option to ``null``, PHP's default path from ``php.ini`` will
-be used instead:
+When neither this option nor ``handler_id`` is set, Symfony uses the
+``session.save_path`` value from ``php.ini``. When ``handler_id`` is set to a
+session handler service (e.g. ``session.handler.native_file``) and this option
+is not set, Symfony stores session files in ``%kernel.share_dir%/sessions/``.
 
-.. note::
+When ``handler_id`` is set to a DSN (e.g. ``redis://localhost`` or
+``file://%kernel.project_dir%/var/sessions``), this option is ignored because
+the DSN already defines the storage location.
 
-    When ``handler_id`` is set to a DSN (e.g. ``redis://localhost`` or
-    ``file://%kernel.project_dir%/var/sessions``), this option is ignored
-    because the storage location is already part of the DSN.
+Set this option to ``null`` to use the path from ``php.ini``:
 
 .. configuration-block::
 
