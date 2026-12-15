@@ -30,7 +30,7 @@ yarn exec storybook automigrate skills
 
 Every install method adds the same files:
 
-- The skills: `/storybook-init`, [`/storybook-setup`](https://storybook.js.org/docs/ai/skills/setup.md), `/storybook-upgrade`, and the skills that the [Storybook section in `AGENTS.md`](https://storybook.js.org/docs/ai/agents-md.md) uses: [`/component-docs`](https://storybook.js.org/docs/ai/skills/component-docs.md), [`/write-stories`](https://storybook.js.org/docs/ai/skills/write-stories.md), [`/test-stories`](https://storybook.js.org/docs/ai/skills/test-stories.md), and [`/ui-review`](https://storybook.js.org/docs/ai/skills/ui-review.md). They're installed for Claude Code (`.claude/skills/`) and for other agents (`.agents/skills/`).
+- The skills: [`/storybook-setup`](https://storybook.js.org/docs/ai/skills/setup.md), `/storybook-upgrade`, and the skills that the [Storybook section in `AGENTS.md`](https://storybook.js.org/docs/ai/agents-md.md) uses: [`/component-docs`](https://storybook.js.org/docs/ai/skills/component-docs.md), [`/write-stories`](https://storybook.js.org/docs/ai/skills/write-stories.md), [`/test-stories`](https://storybook.js.org/docs/ai/skills/test-stories.md), and [`/ui-review`](https://storybook.js.org/docs/ai/skills/ui-review.md). They're installed for Claude Code (`.claude/skills/`) and for other agents (`.agents/skills/`).
 - `skills-lock.json`, which records the installed version.
 - A Storybook section in `AGENTS.md` (see below)
 
@@ -39,7 +39,7 @@ Commit these files so everyone on your team gets them. When you run [`storybook 
 <details>
 <summary>Plugins</summary>
 
-Storybook also has plugins for [Claude Code](https://github.com/storybookjs/storybook/tree/next/code/lib/claude-plugin#readme) and [Codex](https://github.com/storybookjs/storybook/tree/next/code/lib/codex-plugin#readme). A plugin installs the same skills once for every project on your machine. We recommend the skills in your repository instead, because they always match the Storybook version of each project, and your whole team gets them.
+Storybook also has plugins for [Claude Code](https://github.com/storybookjs/storybook/tree/next/code/lib/claude-plugin#readme) and [Codex](https://github.com/storybookjs/storybook/tree/next/code/lib/codex-plugin#readme). A plugin installs the same skills once for every project on your machine, and also `/storybook-init`, which adds Storybook to a project that doesn't have it. We recommend the skills in your repository instead, because they always match the Storybook version of each project, and your whole team gets them.
 
 </details>
 
@@ -101,7 +101,7 @@ Skills are available for these frameworks:
 Skills may also be supported in other community-maintained frameworks. Please check with those frameworks' maintainers for up-to-date support information.
 
 The AGENTS.md section column covers `/component-docs`, `/write-stories`, `/test-stories`, and `/ui-review`. The story tests also need the [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon.md), which needs the Vite builder.
-The `/storybook-init` and `/storybook-upgrade` skills work with every framework in this table.
+The `/storybook-upgrade` skill and the `/storybook-init` skill of the plugins work with every framework in this table.
 The [MCP server](https://storybook.js.org/docs/ai/reference/mcp-server.md) supports the same renderers.
 
 **More AI resources**

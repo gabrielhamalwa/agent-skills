@@ -9,8 +9,18 @@ Type:
   check?: boolean;
   checkOptions?: CheckOptions;
   docgenSpecifier?: string;
+  docgenTsconfig?: string;
   reactDocgen?: 'react-docgen' | 'react-docgen-typescript' | false;
   reactDocgenTypescriptOptions?: ReactDocgenTypescriptOptions;
+  skipCompiler?: boolean;
+}
+```
+
+```ts
+{
+  check?: boolean;
+  checkOptions?: CheckOptions;
+  docgenTsconfig?: string;
   skipCompiler?: boolean;
 }
 ```
@@ -107,7 +117,7 @@ Type: `string`
 
 Default: `'typescript'`
 
-The TypeScript package that Storybook loads to read your component types for Controls and the Docs args table. Storybook resolves it as if your main config imported it, so the value is a package name, a `file:` URL, or a path to the package's folder, absolute or relative to the config directory. Do not include a subpath such as `/sync`. For Angular, `@storybook/angular-vite` reads this option.
+The TypeScript package that Storybook loads to read your component types for Controls and the Docs args table. Storybook resolves it as if your main config imported it, so the value is a package name, a `file:` URL, or a path to the package's folder, absolute or relative to the config directory. Do not include a subpath such as `/sync`. For Angular, `@storybook/angular-vite` reads this option. Only server-side docgen (`features.docgenServer`, on by default) reads it. Builder docgen ignores it.
 
 Storybook reads the package's version and uses the API that version has: the compiler API of TypeScript 5.9 and 6, or the API of TypeScript 7.1 and newer, which is faster. TypeScript 7.0 has neither.
 
@@ -145,6 +155,43 @@ const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   typescript: {
     docgenSpecifier: '@typescript/native',
+  },
+};
+
+export default config;
+```
+
+## `docgenTsconfig`
+
+Type: `string`
+
+The tsconfig that Storybook uses to read your component types for Controls and the Docs args table. The value is a path, absolute or relative to the config directory. Storybook uses it in place of the closest `tsconfig.json` for every file. A file that the tsconfig and its project references do not list joins its program, so it still gets docs, read with this tsconfig's compiler options. If Storybook cannot read the file, docgen reports an error instead of falling back to the closest `tsconfig.json`. For Vue, `@storybook/vue3-vite` sets this option from `framework.options.docgen.tsconfig` when you do not set it. For Angular, `@storybook/angular-vite` reads this option. Only server-side docgen (`features.docgenServer`, on by default) reads it. Builder docgen ignores it.
+
+By default, Storybook builds a TypeScript program from the closest `tsconfig.json`, which often includes the whole app. Set this option to give docgen a smaller program, for example a tsconfig that includes only your components and their stories, or one that maps app modules to stub declarations with `paths`. A smaller program uses less time and memory.
+
+```ts
+// .storybook/main.ts — CSF 4
+// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
+
+export default defineMain({
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  typescript: {
+    docgenTsconfig: '../tsconfig.docgen.json',
+  },
+});
+```
+
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+// Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
+
+const config: StorybookConfig = {
+  framework: '@storybook/your-framework',
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  typescript: {
+    docgenTsconfig: '../tsconfig.docgen.json',
   },
 };
 

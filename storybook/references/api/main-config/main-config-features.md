@@ -75,7 +75,7 @@ Enable the [Backgrounds](https://storybook.js.org/docs/essentials/backgrounds.md
 
 Type: `boolean`
 
-Default: `true` for React, Angular Vite, Vue 3 Vite, Svelte, and `storybook-solidjs-vite`
+Default: `true` for React, Angular Vite, Vue 3 Vite, Svelte, Web Components Vite, and `storybook-solidjs-vite`
 
 Generate [manifests](https://storybook.js.org/docs/ai/reference/manifests.md), used by the [MCP server](https://storybook.js.org/docs/ai/reference/mcp-server.md).
 
@@ -238,7 +238,7 @@ export default config;
 ```
 
 Server-side docgen replaces React's `typescript.reactDocgen`, and the `framework.options.docgen` option of Vue and Svelte.
-There is no translation for `reactDocgenTypescriptOptions`, including `propFilter`, or for a custom Vue docgen `tsconfig`.
+There is no translation for `reactDocgenTypescriptOptions`, including `propFilter`. A custom Vue docgen `tsconfig` carries over as [`typescript.docgenTsconfig`](https://storybook.js.org/docs/api/main-config/main-config-typescript.md#docgentsconfig).
 Set `docgenServer: false` if your project depends on those settings.
 
 On `@storybook/angular-vite`, `framework.options.compodoc: false` only prevents Compodoc from running on the legacy path. It does not turn off `docgenServer`; use the feature option for that.
