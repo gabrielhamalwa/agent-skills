@@ -46,6 +46,8 @@ jsxFragment = "Fragment"
 jsxImportSource = "react"
 ```
 
+A field that you set here [takes precedence](/runtime/jsx#configuration) over the same field in your project's `tsconfig.json`, so set only the fields that you want to change. In `bun build`, the [mode](/bundler#development) chooses between `"react-jsx"` and `"react-jsxDEV"`.
+
 Refer to the tsconfig docs for more information on these fields.
 
 - [`jsx`](https://www.typescriptlang.org/tsconfig#jsx)
@@ -99,6 +101,8 @@ Bun supports the following loaders:
 - `ts`
 - `tsx`
 - `css`
+- `local-css`
+- `global-css`
 - `file`
 - `json`
 - `toml`
@@ -106,6 +110,9 @@ Bun supports the following loaders:
 - `napi`
 - `base64`
 - `dataurl`
+- `binary`
+- `empty`
+- `copy`
 - `text`
 
 ### `telemetry`

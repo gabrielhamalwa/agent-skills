@@ -34,7 +34,7 @@ plugin({
 
         const result = compile(source, {
           filename: path,
-          generate: "dom",
+          generate: "client",
           dev: false,
         });
 
@@ -43,7 +43,7 @@ plugin({
           loader: "js",
         };
       } catch (err) {
-        throw new Error(`Failed to compile Svelte component: ${err.message}`);
+        throw new Error(`Failed to compile Svelte component: ${err}`);
       }
     });
   },

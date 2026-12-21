@@ -101,7 +101,7 @@ When the proxy answers `CONNECT` with anything but a 2xx status, `fetch` rejects
 ```ts
 try {
   await fetch("https://example.com", { proxy: "http://proxy.com" });
-} catch (error) {
+} catch (error: any) {
   if (error.code === "ERR_PROXY_TUNNEL") {
     console.log(error.status, error.headers.get("proxy-authenticate"));
   }
@@ -151,7 +151,7 @@ You can use async iterators to stream the response body.
 ```ts
 const response = await fetch("http://example.com");
 
-for await (const chunk of response.body) {
+for await (const chunk of response.body!) {
   console.log(chunk);
 }
 ```
@@ -161,7 +161,7 @@ You can also access the `ReadableStream` directly.
 ```ts
 const response = await fetch("http://example.com");
 
-const stream = response.body;
+const stream = response.body!;
 
 const reader = stream.getReader();
 const { value, done } = await reader.read();

@@ -1649,7 +1649,7 @@ The client provides typed errors for different failure scenarios. Errors are dat
 ### Error Classes
 
 ```ts
-import { SQL } from "bun";
+import { sql, SQL } from "bun";
 
 try {
   await sql`SELECT * FROM users`;
@@ -1824,6 +1824,8 @@ Errors that Bun raises itself have `errno` `0`: `ERR_SQLITE_CONNECTION_CLOSED`, 
 Example error handling:
 
 ```ts
+import { SQL } from "bun";
+
 const sqlite = new SQL("sqlite://app.db");
 
 try {
@@ -1864,6 +1866,8 @@ A `number` parameter is an integer (`int4` or `int8` on PostgreSQL, `INT` or `BI
 To get large numbers as `BigInt` instead of strings, set the `bigint` option to `true` when creating the SQL client:
 
 ```ts
+import { SQL } from "bun";
+
 const sql = new SQL({
   bigint: true,
 });
@@ -1946,6 +1950,8 @@ Queries that share a connection go out without waiting for each other's replies,
 MySQL can return multiple result sets from multi-statement queries:
 
 ```ts
+import { SQL } from "bun";
+
 const mysql = new SQL("mysql://user:pass@localhost/mydb");
 
 // Multi-statement queries with simple() method
@@ -2084,6 +2090,10 @@ const uuid = await mysql`SELECT UUID() AS id`;
 ### MySQL Error Handling
 
 ```ts
+import { SQL } from "bun";
+
+const mysql = new SQL("mysql://user:pass@localhost/mydb");
+
 try {
   await mysql`INSERT INTO users (email) VALUES (${"duplicate@email.com"})`;
 } catch (error) {
