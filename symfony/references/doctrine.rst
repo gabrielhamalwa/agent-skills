@@ -987,6 +987,41 @@ repository as arguments. It can return a single entity or a list of entities
 
     Support for using closures in the ``expr`` option was introduced in Symfony 8.2.
 
+The closure also receives a
+:class:`Symfony\\Bridge\\Doctrine\\Attribute\\MapEntityContext` object as its
+third argument. Use its ``getUser()`` method to fetch only the entities that
+belong to the logged-in user::
+
+    use App\Entity\Post;
+    use App\Repository\PostRepository;
+    use Symfony\Bridge\Doctrine\Attribute\MapEntityContext;
+    use Symfony\Component\HttpFoundation\Request;
+    // ...
+
+    #[Route('/my-posts/{id}')]
+    public function editPost(
+        #[MapEntity(
+            expr: static function (
+                Request $request,
+                PostRepository $repository,
+                MapEntityContext $context,
+            ): ?Post {
+                return $repository->findOneBy([
+                    'id' => $request->attributes->get('id'),
+                    // the user is loaded only when calling getUser(); it
+                    // returns null for anonymous users
+                    'author' => $context->getUser(),
+                ]);
+            },
+        )]
+        Post $post
+    ): Response {
+    }
+
+.. versionadded:: 8.3
+
+    The ``MapEntityContext`` argument of closures was introduced in Symfony 8.3.
+
 .. note::
 
     When using the ``{param:argument}`` route syntax, the request attribute
@@ -1368,7 +1403,7 @@ Learn more
 .. _`Query Builder`: https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/query-builder.html
 .. _`Doctrine Query Language`: https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/dql-doctrine-query-language.html
 .. _`Reserved SQL keywords documentation`: https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/basic-mapping.html#quoting-reserved-words
-.. _`DoctrineMongoDBBundle docs`: https://symfony.com/doc/current/bundles/DoctrineMongoDBBundle/index.html
+.. _`DoctrineMongoDBBundle docs`: https://www.doctrine-project.org/projects/doctrine-mongodb-bundle/en/current/index.html
 .. _`Transactions and Concurrency`: https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/transactions-and-concurrency.html
 .. _`DoctrineMigrationsBundle`: https://github.com/doctrine/DoctrineMigrationsBundle
 .. _`NativeQuery`: https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/native-sql.html

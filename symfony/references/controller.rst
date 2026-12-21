@@ -151,7 +151,9 @@ and ``redirect()`` methods::
 
     The ``redirect()`` method does not check its destination in any way. If you
     redirect to a URL provided by end-users, your application may be open
-    to the `unvalidated redirects security vulnerability`_.
+    to the `unvalidated redirects security vulnerability`_. Read
+    :ref:`how to check those URLs <controller-redirect-user-provided-urls>`
+    before redirecting to them.
 
 .. _controller-redirect-caching:
 
@@ -161,11 +163,13 @@ redirects (``301`` and ``308``) don't include it, so browsers can cache them as
 the HTTP specification allows. Set the ``Cache-Control`` header yourself to
 change this::
 
+    use Symfony\Component\HttpFoundation\Response;
+
     // browsers can cache this permanent HTTP 308 redirect
-    return $this->redirectToRoute('homepage', [], 308);
+    return $this->redirectToRoute('homepage', [], Response::HTTP_PERMANENT_REDIRECT);
 
     // caches must revalidate this permanent redirect with your application
-    $response = $this->redirectToRoute('homepage', [], 308);
+    $response = $this->redirectToRoute('homepage', [], Response::HTTP_PERMANENT_REDIRECT);
     $response->headers->set('Cache-Control', 'no-cache, private');
 
     return $response;
@@ -173,6 +177,62 @@ change this::
 .. versionadded:: 8.2
 
     Browser caching of ``308`` redirects was introduced in Symfony 8.2.
+
+.. versionadded:: 8.3
+
+    The ``Response::HTTP_PERMANENT_REDIRECT`` constant was introduced
+    in Symfony 8.3.
+
+.. deprecated:: 8.3
+
+    The ``Response::HTTP_PERMANENTLY_REDIRECT`` constant was deprecated
+    in Symfony 8.3.
+
+.. _controller-redirect-user-provided-urls:
+
+Redirecting to URLs Provided by Users
+.....................................
+
+Applications often redirect users back to the page they came from, passing that
+page in the query string (e.g. ``/vouchers/42/edit?return=/companies/7``). Before
+redirecting to such a value, use the static
+:method:`Symfony\\Component\\HttpFoundation\\UrlHelper::isLocalUrl` method to
+check that it's a path of your own site::
+
+    use Symfony\Component\HttpFoundation\Request;
+    use Symfony\Component\HttpFoundation\Response;
+    use Symfony\Component\HttpFoundation\UrlHelper;
+
+    // ...
+    public function edit(Request $request): Response
+    {
+        // ...
+
+        $returnPath = $request->query->getString('return');
+        // redirect to a default page when the value is missing or not local
+        if (!UrlHelper::isLocalUrl($returnPath)) {
+            return $this->redirectToRoute('voucher_index');
+        }
+
+        return $this->redirect($returnPath);
+    }
+
+Checking only that the value starts with ``/`` is not enough, because browsers
+resolve some of those values to another host::
+
+    UrlHelper::isLocalUrl('/companies/7?tab=notes'); // true
+    UrlHelper::isLocalUrl('companies/7');            // false (relative path)
+    UrlHelper::isLocalUrl('https://example.com/');   // false (absolute URL)
+    UrlHelper::isLocalUrl('//example.com');          // false (protocol-relative URL)
+    UrlHelper::isLocalUrl('/\example.com');          // false (browsers read "\" as "/")
+    UrlHelper::isLocalUrl("/\t/example.com");        // false (browsers remove tabs)
+
+This method only checks the format of the value; it doesn't check that the path
+matches a route of your application.
+
+.. versionadded:: 8.3
+
+    The ``UrlHelper::isLocalUrl()`` method was introduced in Symfony 8.3.
 
 .. _controller-forwarding:
 
@@ -844,6 +904,24 @@ changing the rest of the application, set the ``request.serializer``
 
     The ``request.serializer`` option was introduced in Symfony 8.2.
 
+To use a different serializer for a single controller argument, set the
+``serializer`` argument of the ``#[MapRequestPayload]`` or ``#[MapQueryString]``
+attribute. This overrides the ``request.serializer`` option::
+
+    public function dashboard(
+        // use the name of the named serializer, not its service ID
+        // (e.g. 'api' instead of 'serializer.api')
+        #[MapRequestPayload(serializer: 'api')] UserDto $userDto
+    ): Response
+    {
+        // ...
+    }
+
+.. versionadded:: 8.3
+
+    The ``serializer`` argument of the ``#[MapRequestPayload]`` and
+    ``#[MapQueryString]`` attributes was introduced in Symfony 8.3.
+
 You can also customize the validation groups used, the status code to return if
 the validation fails as well as the supported payload formats::
 
@@ -1025,6 +1103,9 @@ uploaded files::
     {
        public ?string $name = null;
        public ?UploadedFile $image = null;
+
+       /** @var list<UploadedFile> */
+       public array $gallery = [];
     }
 
 And map it directly in a controller action::
@@ -1038,6 +1119,7 @@ And map it directly in a controller action::
     {
         // $data->name contains request parameters
         // $data->image contains the uploaded file as an UploadedFile instance
+        // $data->gallery contains a list of UploadedFile instances
 
         return new Response('OK');
     }
@@ -1047,6 +1129,24 @@ And map it directly in a controller action::
     Uploaded files are resolved from ``$request->files`` and merged with request
     parameters before deserialization. This works with standard form submissions
     and multipart requests.
+
+Uploaded files are only mapped to properties typed for files:
+:class:`Symfony\\Component\\HttpFoundation\\File\\UploadedFile`,
+:class:`Symfony\\Component\\HttpFoundation\\File\\File`, :phpclass:`SplFileInfo`
+or a collection of them declared with PHPDoc (e.g. ``list<UploadedFile>``).
+Any other property (untyped, ``mixed``, ``string``, ``array`` without PHPDoc,
+etc.) receives an internal object that isn't a file and can't be cast to a
+string. This prevents an upload from being mapped as the path of its temporary
+file: string constraints report a type violation and casting the value throws
+an error.
+
+.. note::
+
+    Nested objects, renamed properties and collections of files require the
+    :doc:`PropertyInfo component </components/property_info>`. If you use
+    ``#[MapRequestPayload]`` outside of the Symfony framework, also register the
+    :class:`Symfony\\Component\\HttpKernel\\Controller\\ArgumentResolver\\UploadedFileDenormalizer`
+    in your serializer.
 
 Mapping Empty Data
 ~~~~~~~~~~~~~~~~~~
@@ -1519,6 +1619,9 @@ The ``#[Serialize]`` attribute accepts the following arguments:
     Whether to stream the returned value as JSON with the
     :doc:`JsonStreamer component </serializer/streaming_json>` instead of
     serializing it (default: ``false``; see :ref:`controller_serialize_stream`).
+``serializer``
+    The name of the :ref:`named serializer <serializer-named-serializers>` to
+    use instead of the one configured in the ``response.serializer`` option.
 
 The response format is determined by the request format (``$request->getRequestFormat()``),
 which defaults to ``json``. The ``Content-Type`` header is set automatically
@@ -1578,6 +1681,32 @@ ID in the ``response.serializer``
 .. versionadded:: 8.2
 
     The ``response.serializer`` option was introduced in Symfony 8.2.
+
+To use a different serializer for a single action, set the ``serializer``
+argument of the ``#[Serialize]`` attribute. This overrides the
+``response.serializer`` option::
+
+    use Symfony\Component\HttpKernel\Attribute\Serialize;
+
+    class ProductController
+    {
+        // use the name of the named serializer, not its service ID
+        // (e.g. 'api' instead of 'serializer.api')
+        #[Serialize(serializer: 'api')]
+        public function show(): Product
+        {
+            return new Product(1, 'Asus UX550');
+        }
+    }
+
+The ``serializer`` argument can't be combined with ``stream: true``, because
+streamed responses use the :doc:`JsonStreamer component </serializer/streaming_json>`
+instead of the Serializer.
+
+.. versionadded:: 8.3
+
+    The ``serializer`` argument of the ``#[Serialize]`` attribute was
+    introduced in Symfony 8.3.
 
 .. _controller_serialize_map:
 
