@@ -137,7 +137,7 @@ package:
                         # this package uses its own manifest (the default file is ignored)
                         json_manifest_path: "%kernel.project_dir%/public/build/a_different_manifest.json"
                         # Throws an exception when an asset is not found in the manifest
-                        strict_mode: %kernel.debug%
+                        strict_mode: '%kernel.debug%'
                     bar_package:
                         # this package uses the global manifest (the default file is used)
                         base_path: '/images'
@@ -3595,6 +3595,21 @@ about :ref:`prioritized transports <messenger-prioritized-transports>`.
 .. versionadded:: 8.2
 
     The ``priority`` option was introduced in Symfony 8.2.
+
+consumable
+""""""""""
+
+**type**: ``boolean`` **default**: ``true``
+
+Whether the ``messenger:consume`` command can consume this transport without
+passing its exact name (e.g. when using the ``--all`` option or a regular
+expression as the receiver's name). Set it to ``false`` when only another
+application must consume this transport. Read more about
+:ref:`consuming messages <messenger-worker>`.
+
+.. versionadded:: 8.3
+
+    The ``consumable`` option was introduced in Symfony 8.3.
 
 retry_strategy
 """"""""""""""
