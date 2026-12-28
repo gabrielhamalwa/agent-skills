@@ -11,8 +11,8 @@ For a step-by-step guide on enabling and customizing the table of contents, see 
 Enable the table of contents globally in your Storybook preview configuration:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],
@@ -129,8 +129,8 @@ Type: `object`
 Provides additional configuration options passed directly to the underlying [`Tocbot`](https://tscanlin.github.io/tocbot/) library. These options are not guaranteed to remain available in future versions of Storybook.
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],

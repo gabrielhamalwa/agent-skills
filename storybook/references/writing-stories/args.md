@@ -147,8 +147,8 @@ export default meta;
 You can also define args at the global level; they will apply to every component's stories unless you overwrite them. To do so, define the `args` property in the default export of `preview.*`:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],

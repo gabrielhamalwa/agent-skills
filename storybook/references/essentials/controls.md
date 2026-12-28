@@ -155,8 +155,8 @@ Controls can automatically be inferred from arg's name with [regex](https://deve
 If you haven't used the CLI to set the configuration, or if you want to define your patterns, use the `matchers` property in the `controls` parameter:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],
@@ -566,8 +566,8 @@ Since Controls is built on the same engine as Storybook Docs, it can also show p
 To enable expanded mode globally, add the following to [`.storybook/preview.ts|tsx`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering):
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],
@@ -600,8 +600,8 @@ Here's what the resulting UI looks like:
 For `color` controls, you can specify an array of `presetColors`, either on the `control` in `argTypes`, or as a parameter under the `controls` namespace:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],

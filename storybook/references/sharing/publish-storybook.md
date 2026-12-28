@@ -32,7 +32,7 @@ pnpm dlx http-server ./path/to/build
 
 ### Customizing the build for performance
 
-By default, Storybook's production build will encapsulate all stories and documentation into the production bundle. This is ideal for small projects but can cause performance issues for larger projects or when decreased build times are a priority (e.g., testing, CI/CD). If you need, you can customize the production build with the [`test` option](https://storybook.js.org/docs/api/main-config/main-config-build.md#test) in your `main.js|ts` configuration file and adjust your build script to enable the optimizations with the `--test` [flag](https://storybook.js.org/docs/api/cli-options.md#build).
+By default, Storybook's production build will encapsulate all stories and documentation into the production bundle. This is ideal for small projects but can cause performance issues for larger projects or when decreased build times are a priority (e.g., testing, CI/CD). If you need, you can customize the production build with the [`test` option](https://storybook.js.org/docs/api/main-config/main-config-build.md#test) in your `main.js|mjs|ts` configuration file and adjust your build script to enable the optimizations with the `--test` [flag](https://storybook.js.org/docs/api/cli-options.md#build).
 
 ```shell
 npm run build-storybook -- --test

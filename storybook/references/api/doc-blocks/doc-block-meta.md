@@ -47,7 +47,7 @@ Specifies which CSF file is [attached](#attached-vs-unattached) to this MDX file
 
 Attaching an MDX file to a component’s stories with the `of` prop serves two purposes:
 
-1. Ensures the MDX content appears in the sidebar inside the component’s story list. By default, it will be named whatever the `docs.defaultName` (which defaults to `"Docs"`) option is set to in `main.js`. But this can be overridden with the [`name` prop](#name).
+1. Ensures the MDX content appears in the sidebar inside the component’s story list. By default, it will be named whatever the `docs.defaultName` (which defaults to `"Docs"`) option is set to in `main.js|mjs|ts`. But this can be overridden with the [`name` prop](#name).
 2. Attaches the component and its stories to the MDX file, allowing you to use other doc blocks in “attached” mode (for instance to use the `Stories` block).
 
 The `of` prop is optional. If you don’t want to attach a specific CSF file to this MDX file, you can either use the `title` prop to control the location, or emit `Meta` entirely, and let [autotitle](https://storybook.js.org/docs/configure/user-interface/sidebar-and-urls.md#csf-30-auto-titles) decide where it goes.
@@ -62,7 +62,7 @@ Sets the title of an [unattached](#attached-vs-unattached) MDX file.
 
 ```
 
-If you want to change the sorting of the docs entry with the component’s stories, use [Story Sorting](https://storybook.js.org/docs/writing-stories/naming-components-and-hierarchy.md#sorting-stories), or add specific MDX files to your `stories` field in `main.js` in order.
+If you want to change the sorting of the docs entry with the component’s stories, use [Story Sorting](https://storybook.js.org/docs/writing-stories/naming-components-and-hierarchy.md#sorting-stories), or add specific MDX files to your `stories` field in `main.js|mjs|ts` in order.
 
 ## Attached vs. unattached
 

@@ -409,8 +409,8 @@ The `beforeAll` function in the preview file (`.storybook/preview.*`) will run o
 You can return a cleanup function from the `beforeAll` function, which will run before re-running the `beforeAll` function or during the teardown process in the test runner.
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],
@@ -441,8 +441,8 @@ Unlike `beforeAll`, which runs only once, the `beforeEach` function in the previ
 You can return a cleanup function from the `beforeEach` function, which will run **after** each story, when the story is remounted or navigated away from.
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],

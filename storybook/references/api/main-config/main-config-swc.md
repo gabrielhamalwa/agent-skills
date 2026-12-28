@@ -1,6 +1,6 @@
 # swc
 
-Parent: [main.js|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
+Parent: [main.js|mjs|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
 
 Type: `(config: swc.Options, options: Options) => swc.Options | Promise<swc.Options>`
 

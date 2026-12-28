@@ -16,7 +16,7 @@ Set up Storybook for me with npm create storybook@latest (or pnpm --allow-build=
 
 The agent runs [`storybook init`](https://storybook.js.org/docs/api/cli-options.md#init), which adds Storybook and [installs the skills](https://storybook.js.org/docs/ai/connect.md#install-the-skills). Then the agent follows the instructions from the `/storybook-setup` skill to configure Storybook for your project.
 
-If Storybook is already installed, ask your agent to "Use the /storybook-setup skill". If your project uses a version of Storybook older than 11, the agent asks you before it upgrades.
+If Storybook is already installed, ask your agent to "Use the /storybook-setup skill". If your project uses a version of Storybook older than 11, the agent upgrades it first.
 
 ## What the agent does
 

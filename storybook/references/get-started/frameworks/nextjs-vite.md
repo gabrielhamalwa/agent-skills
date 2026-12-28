@@ -880,9 +880,9 @@ Calls to `getConfig` would return the following object when called within Storyb
 
 ### Custom Vite configuration
 
-You can customize the [Vite configuration](https://storybook.js.org/docs/builders/vite.md#configuration) used by Storybook in your `.storybook/main.js|ts` file. By default, Storybook's configuration extends the Vite configuration used by your project, but you can configure it to not do so.
+You can customize the [Vite configuration](https://storybook.js.org/docs/builders/vite.md#configuration) used by Storybook in your `.storybook/main.js|mjs|ts` file. By default, Storybook's configuration extends the Vite configuration used by your project, but you can configure it to not do so.
 
-Not all Vite modifications are copy/paste-able between `next.config.js` and `.storybook/main.js|ts`. It is recommended to do your research on how to properly make your modification to Storybook's Vite config and on how [Vite works](https://vitejs.dev/guide/).
+Not all Vite modifications are copy/paste-able between `next.config.js` and `.storybook/main.js|mjs|ts`. It is recommended to do your research on how to properly make your modification to Storybook's Vite config and on how [Vite works](https://vitejs.dev/guide/).
 
 ### Typescript
 
@@ -905,7 +905,7 @@ Storybook handles most [Typescript](https://www.typescriptlang.org/) configurati
 
 If your app uses [React Server Components (RSC)](https://nextjs.org/docs/app/building-your-application/rendering/server-components), Storybook can render them in stories in the browser.
 
-To enable this set the `experimentalRSC` feature flag in your `.storybook/main.js|ts` config:
+To enable this set the `experimentalRSC` feature flag in your `.storybook/main.js|mjs|ts` config:
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -994,7 +994,7 @@ The Storybook 10 builder-based docgen is still available, but it is deprecated. 
 
 When a docgen package is missing, Storybook stops and prints the install command. To run without docgen instead, set `typescript.reactDocgen: false`.
 
-Projects on TypeScript 7.0 cannot use server-side docgen. Projects on TypeScript 7.1 or newer can. See [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
+Projects on TypeScript 7.0 cannot use server-side docgen. Upgrade to TypeScript 7.1 or newer, as described in [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
 
 ## FAQ
 
@@ -1011,10 +1011,10 @@ npx storybook automigrate nextjs-to-nextjs-vite
 This automigration tool performs the following actions:
 
 1. Updates `package.json` files to replace `@storybook/nextjs` with `@storybook/nextjs-vite`
-2. Updates `.storybook/main.js|ts` to change the framework property
+2. Updates `.storybook/main.js|mjs|ts` to change the framework property
 3. Scans and updates import statements in your story files and configuration files
 
-If your project has custom Webpack configurations in `.storybook/main.js|ts` (via `webpackFinal`), you'll need to migrate those to Vite configuration (via `viteFinal`) after running this automigration. See the [Vite builder documentation](https://storybook.js.org/docs/builders/vite.md#migrating-from-webpack) for more information.
+If your project has custom Webpack configurations in `.storybook/main.js|mjs|ts` (via `webpackFinal`), you'll need to migrate those to Vite configuration (via `viteFinal`) after running this automigration. See the [Vite builder documentation](https://storybook.js.org/docs/builders/vite.md#migrating-from-webpack) for more information.
 
 Direct `.md` imports also need Vite's [`?raw` suffix](https://storybook.js.org/docs/builders/vite.md#importing-markdown-files-as-strings), which Webpack applied for you.
 
@@ -1034,7 +1034,7 @@ pnpm add --save-dev @storybook/nextjs-vite
 yarn add --dev @storybook/nextjs-vite
 ```
 
-Then, update your `.storybook/main.js|ts` to change the framework property:
+Then, update your `.storybook/main.js|mjs|ts` to change the framework property:
 
 ```diff
 // .storybook/main.ts — CSF 4

@@ -148,7 +148,7 @@ export const WithCustomProvider = meta.story({
 
 The easiest way to install the Angular framework is to run the upgrade command, but you can also set it up manually. First, install the framework:
 
-Then, update your `.storybook/main.js|ts` to change the framework property:
+Then, update your `.storybook/main.js|mjs|ts` to change the framework property:
 
 Finally, update your `angular.json` to include the Storybook builder:
 

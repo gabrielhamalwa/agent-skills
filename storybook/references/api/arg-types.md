@@ -68,8 +68,8 @@ export default meta;
 They can apply to all stories when specified at the project (global) level, in the `preview.*` configuration file:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],

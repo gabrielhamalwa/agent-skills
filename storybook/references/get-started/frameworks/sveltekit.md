@@ -228,7 +228,7 @@ Projects on TypeScript 7 get no docgen, because both server-side and builder-bas
 
 First, install the framework:
 
-Then, update your `.storybook/main.js|ts` to change the framework property and remove `@storybook/addon-svelte-csf` from `addons`:
+Then, update your `.storybook/main.js|mjs|ts` to change the framework property and remove `@storybook/addon-svelte-csf` from `addons`:
 
 Next, if you used `@storybook/addon-svelte-csf`, import `defineMeta` from `@storybook/sveltekit` in your `.stories.svelte` files:
 

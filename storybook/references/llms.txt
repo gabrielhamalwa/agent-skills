@@ -2,7 +2,7 @@
 
 > Storybook is a frontend workshop for building UI components and pages in isolation. It helps with UI development, testing, documentation, and review.
 
-Current version: Version 11 (11.0)
+Current version: Version 11.1 (11.1)
 
 ## Documentation
 

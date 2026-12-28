@@ -124,8 +124,8 @@ An async function to dynamically transform the source before being rendered, bas
 If both [`code`](#code) and `transform` are specified, `transform` will be ignored.
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using, e.g., nextjs, nextjs-vite, react-vite, etc.
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 const preview = definePreview({
   addons: [/* ... */],

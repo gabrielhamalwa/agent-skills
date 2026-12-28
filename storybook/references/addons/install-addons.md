@@ -24,7 +24,7 @@ If you're attempting to install multiple addons at once, it will only install th
 
 ### Manual installation
 
-Storybook addons are always added through the [`addons`](https://storybook.js.org/docs/api/main-config/main-config-addons.md) configuration array in [`.storybook/main.js|ts`](https://storybook.js.org/docs/configure.md). The following example shows how to manually add the [Accessibility addon](https://storybook.js.org/addons/@storybook/addon-a11y) to Storybook.
+Storybook addons are always added through the [`addons`](https://storybook.js.org/docs/api/main-config/main-config-addons.md) configuration array in [`.storybook/main.js|mjs|ts`](https://storybook.js.org/docs/configure.md). The following example shows how to manually add the [Accessibility addon](https://storybook.js.org/addons/@storybook/addon-a11y) to Storybook.
 
 Run the following command with your package manager of choice to install the addon.
 
@@ -40,7 +40,7 @@ pnpm add --save-dev @storybook/addon-a11y
 yarn add --dev @storybook/addon-a11y
 ```
 
-Next, update `.storybook/main.js|ts` to the following:
+Next, update `.storybook/main.js|mjs|ts` to the following:
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -79,7 +79,7 @@ When you run Storybook, the accessibility testing addon will be enabled.
 
 ### Removing addons
 
-To remove an addon from Storybook, you can choose to manually uninstall it and remove it from the configuration file (i.e., [`.storybook/main.js|ts`](https://storybook.js.org/docs/configure.md)) or opt-in to do it automatically via the CLI with the [`remove`](https://storybook.js.org/docs/api/cli-options.md#remove) command. For example, to remove the [Accessibility addon](https://storybook.js.org/addons/@storybook/addon-a11y) from Storybook with the CLI, run the following command:
+To remove an addon from Storybook, you can choose to manually uninstall it and remove it from the configuration file (i.e., [`.storybook/main.js|mjs|ts`](https://storybook.js.org/docs/configure.md)) or opt-in to do it automatically via the CLI with the [`remove`](https://storybook.js.org/docs/api/cli-options.md#remove) command. For example, to remove the [Accessibility addon](https://storybook.js.org/addons/@storybook/addon-a11y) from Storybook with the CLI, run the following command:
 
 ```shell
 npx storybook@latest remove @storybook/addon-a11y

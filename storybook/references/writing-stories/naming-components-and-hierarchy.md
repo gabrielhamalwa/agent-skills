@@ -173,7 +173,7 @@ Because story exports are automatically "start cased" (`myStory` becomes `"My St
 
 ## Sorting stories
 
-Out of the box, Storybook sorts stories based on the order in which they are imported. However, you can customize this pattern to suit your needs and provide a more intuitive experience by adding sorters to [`storySorts`](https://storybook.js.org/docs/api/main-config/main-config-story-sorts.md) in your `.storybook/main.js|ts` file.
+Out of the box, Storybook sorts stories based on the order in which they are imported. However, you can customize this pattern to suit your needs and provide a more intuitive experience by adding sorters to [`storySorts`](https://storybook.js.org/docs/api/main-config/main-config-story-sorts.md) in your `.storybook/main.js|mjs|ts` file.
 
 ```ts
 // .storybook/main.ts — CSF 4

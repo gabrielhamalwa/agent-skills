@@ -1,6 +1,6 @@
 # webpackFinal
 
-Parent: [main.js|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
+Parent: [main.js|mjs|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
 
 Type: `async (config: Config, options: WebpackOptions) => Config`
 

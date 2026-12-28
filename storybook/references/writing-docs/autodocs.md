@@ -13,8 +13,8 @@ Autodocs is configured through [tags](https://storybook.js.org/docs/writing-stor
 To enable automatic documentation for all stories in a project, add it to `tags` in your `.storybook/preview.jsx|tsx` file:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],
@@ -125,7 +125,7 @@ export const UndocumentedStory: Story = {
 
 ### Configure
 
-In addition to enabling the feature with `tags`, you can extend your Storybook configuration file (i.e., `.storybook/main.js|ts|cjs`) and provide additional options to control how documentation gets created. Listed below are the available options and examples of how to use them.
+In addition to enabling the feature with `tags`, you can extend your Storybook configuration file (i.e., `.storybook/main.js|mjs|ts|cjs`) and provide additional options to control how documentation gets created. Listed below are the available options and examples of how to use them.
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -174,7 +174,7 @@ To replace the default documentation template used by Storybook, you can extend 
 ```tsx
 // .storybook/preview.tsx — CSF 4
 
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
   Controls,
   Description,
@@ -282,8 +282,8 @@ Listed below are additional variations of the component.
 Then you can use it in your `.storybook/preview.jsx|tsx` or an individual story file by importing it:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],
@@ -318,8 +318,8 @@ If you only need to override the documentation page for a single component, we r
 Storybook's auto-generated documentation pages can be quite long and difficult to navigate. To help with this, you can enable the table of contents feature to provide a quick overview of the documentation page and allow users to jump to a specific section. To enable it, extend your Storybook UI configuration file (i.e., `.storybook/preview.jsx|tsx`) and provide a `docs` [parameter](https://storybook.js.org/docs/writing-stories/parameters.md#global-parameters) with a `toc` property.
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],
@@ -363,8 +363,8 @@ By default, the table of contents on the documentation page will only show the `
 The `contentsSelector`, `headingSelector`, and `ignoreSelector` properties allow additional customization. For more information on using them, see the [`Tocbot` documentation](https://tscanlin.github.io/tocbot/).
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],
@@ -519,7 +519,7 @@ The Docs Container is the component that wraps up the documentation page. It's r
 ```tsx
 // .storybook/preview.tsx — CSF 4
 
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 const ExampleContainer = ({ children, ...props }) => {
   return {children};
@@ -573,8 +573,8 @@ export default preview;
 By default, Storybook provides two themes for the UI: `light` and `dark`. If you need to customize the theme used by the documentation to match the existing one, you can update your Storybook UI configuration file (i.e., `.storybook/preview.jsx|tsx`) and apply it.
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],
@@ -621,7 +621,7 @@ Out of the box, Storybook has a set of components that you can use to customize 
 ```tsx
 // .storybook/preview.tsx — CSF 4
 
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export const MyDocsContainer = (props) => (
   
@@ -680,7 +680,7 @@ This is not a Storybook issue but a detail of how MDX works. From their [migrati
 
 ### Addon options
 
-The docs addon accepts options to customize the behavior of the documentation page. You can add them to your Storybook UI configuration file (i.e., `.storybook/main.js|ts`), as part of registering the addon. The following options are available:
+The docs addon accepts options to customize the behavior of the documentation page. You can add them to your Storybook UI configuration file (i.e., `.storybook/main.js|mjs|ts`), as part of registering the addon. The following options are available:
 
 | Option             | Description                                                                                                                                                    |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -716,7 +716,7 @@ export default config;
 ```
 
 ```js
-// .storybook/main.js — CSF 3
+// .storybook/main.mjs — CSF 3
 // ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 export default {
   // Replace your-framework with the framework you are using, e.g. react-vite, nextjs, vue3-vite, etc.
@@ -825,7 +825,7 @@ const meta = {
 export default meta;
 ```
 
-Additionally, if you're developing using TypeScript, you may need to update Storybook's configuration file (i.e., `.storybook/main.js|ts`) to include the following:
+Additionally, if you're developing using TypeScript, you may need to update Storybook's configuration file (i.e., `.storybook/main.js|mjs|ts`) to include the following:
 
 ```ts
 // .storybook/main.ts — CSF 4

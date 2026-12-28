@@ -4,7 +4,7 @@
 
 While this feature is experimental, it must be specified by the `experimental_indexers` property of [`StorybookConfig`](https://storybook.js.org/docs/api/main-config/main-config.md).
 
-Parent: [main.js|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
+Parent: [main.js|mjs|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
 
 Type: `(existingIndexers: Indexer[]) => Promise<Indexer[]>`
 
@@ -605,9 +605,9 @@ export default defineConfig({
 });
 ```
 
-Update your Storybook configuration (i.e., `.storybook/main.js|ts`) to include the custom indexer.
+Update your Storybook configuration (i.e., `.storybook/main.js|mjs|ts`) to include the custom indexer.
 
-```ts title=".storybook/main.js|ts"
+```ts title=".storybook/main.js|mjs|ts"
 // Replace your-framework with the framework you are using, e.g. sveltekit or svelte-vite
 
 const urlIndexer: Indexer = {

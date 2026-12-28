@@ -129,7 +129,7 @@ Then they'll be hardcoded to the static version of your Storybook.
 
 ## Using Storybook configuration
 
-Additionally, you can extend your Storybook configuration file (i.e., [`.storybook/main.js|.ts`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering)) and provide a configuration field that you can use to define specific variables (e.g., API URLs). For example:
+Additionally, you can extend your Storybook configuration file (i.e., [`.storybook/main.js|mjs|ts`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering)) and provide a configuration field that you can use to define specific variables (e.g., API URLs). For example:
 
 ```ts
 // .storybook/main.ts — CSF 4

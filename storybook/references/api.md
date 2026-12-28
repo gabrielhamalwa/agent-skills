@@ -13,7 +13,7 @@ An overview of all available API references for Storybook.
 
   <tbody>
     
-      <code>main.js|ts</code>
+      <code>main.js|mjs|ts</code>
 
       
         Storybook's primary configuration file, which specifies your Storybook project's behavior,

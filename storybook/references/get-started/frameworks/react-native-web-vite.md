@@ -125,7 +125,7 @@ The Storybook 10 builder-based docgen is still available, but it is deprecated. 
 
 When a docgen package is missing, Storybook stops and prints the install command. To run without docgen instead, set `typescript.reactDocgen: false`.
 
-Projects on TypeScript 7.0 cannot use server-side docgen. Projects on TypeScript 7.1 or newer can. See [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
+Projects on TypeScript 7.0 cannot use server-side docgen. Upgrade to TypeScript 7.1 or newer, as described in [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
 
 ## FAQ
 
@@ -163,10 +163,23 @@ pnpm add --save-dev @storybook/react-native-web-vite vite
 yarn add --dev @storybook/react-native-web-vite vite
 ```
 
-Update your `.storybook/main.js|ts` to change the framework property and remove the `@storybook/addon-react-native-web` addon:
+Update your `.storybook/main.js|mjs|ts` to change the framework property and remove the `@storybook/addon-react-native-web` addon:
 
 ```ts
-// .storybook/main.ts
+// .storybook/main.ts — CSF 4
+
+export default defineMain({
+  addons: [
+    '@storybook/addon-react-native-web', // 👈 Remove the addon
+  ],
+  // Replace @storybook/react-webpack5 with the Vite framework
+  framework: '@storybook/react-native-web-vite',
+});
+```
+
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const config: StorybookConfig = {
   addons: [
@@ -187,29 +200,48 @@ Finally, remove the addon and similar packages (i.e., `@storybook/react-webpack5
 
 You can pass an options object for additional configuration if needed:
 
-```ts title=".storybook/main.ts"
+```ts
+// .storybook/main.ts — CSF 4
+
+export default defineMain({
+  framework: {
+    name: '@storybook/react-native-web-vite',
+    options: {
+      // Add libraries that are not transpiled for web by default
+      modulesToTranspile: ['my-library'],
+      // Apply Babel plugins/presets (e.g. reanimated) or JSX options (e.g. nativewind)
+      pluginReactOptions: {
+        jsxRuntime: 'automatic', // 'automatic' | 'classic'
+        jsxImportSource: 'react',
+        babel: {
+          plugins: [],
+          presets: [],
+        },
+      },
+    },
+  },
+});
+```
+
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
 const config: StorybookConfig = {
   framework: {
     name: '@storybook/react-native-web-vite',
     options: {
-      modulesToTranspile: ['my-library'], // add libraries that are not transpiled for web by default
-
-      // You should apply babel plugins and presets here for your project that you want to apply to your code
-      // for example put the reanimated preset here if you are using reanimated
-      // or the nativewind jsxImportSource for example
+      // Add libraries that are not transpiled for web by default
+      modulesToTranspile: ['my-library'],
+      // Apply Babel plugins/presets (e.g. reanimated) or JSX options (e.g. nativewind)
       pluginReactOptions: {
-        jsxRuntime: 'automatic' | 'classic', // default: 'automatic'
-        jsxImportSource: string, // default: 'react'
-        babel:{
-          plugins: Array<string | [string, any]>,
-          presets: Array<string | [string, any]>,
-          // ... other compatible babel options
-        }
-        include: Array<string|RegExp>,
-        exclude: Array<string|RegExp>,
-        // ... other compatible @vitejs/plugin-react options
-      }
+        jsxRuntime: 'automatic', // 'automatic' | 'classic'
+        jsxImportSource: 'react',
+        babel: {
+          plugins: [],
+          presets: [],
+        },
+      },
     },
   },
 };
@@ -217,12 +249,60 @@ const config: StorybookConfig = {
 export default config;
 ```
 
-#### Example configuration for reanimated
+The available options are:
 
-```ts title=".storybook/main.ts"
+#### `modulesToTranspile`
+
+Type: `string[]`
+
+Add packages that are not transpiled for the web by default (`react-native`, `@react-native`, `expo`, and `@expo` are included automatically).
+
+```ts
+// .storybook/main.ts — CSF 4
+
+export default defineMain({
+  // ... rest of config
+  framework: {
+    name: '@storybook/react-native-web-vite',
+    options: {
+      modulesToTranspile: ['my-library'],
+    },
+  },
+});
+```
+
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+
 const config: StorybookConfig = {
   // ... rest of config
+  framework: {
+    name: '@storybook/react-native-web-vite',
+    options: {
+      modulesToTranspile: ['my-library'],
+    },
+  },
+};
 
+export default config;
+```
+
+#### `pluginReactOptions`
+
+Type: `Record<string, any>`
+
+Options forwarded to `vite-plugin-rnw` / React JSX and Babel transformation, including `jsxRuntime` (`'automatic' | 'classic'`, default `'automatic'`), `jsxImportSource` (default `'react'`), `babel` (`plugins`, `presets`, and other compatible Babel options), `include`, and `exclude`.
+
+##### React Native Reanimated configuration
+
+To enable support for the React Native [Reanimated](https://docs.swmansion.com/react-native-reanimated/) library, add the following configuration to the `pluginReactOptions` option:
+
+```ts
+// .storybook/main.ts — CSF 4
+
+export default defineMain({
+  // ... rest of config
   framework: {
     name: '@storybook/react-native-web-vite',
     options: {
@@ -236,17 +316,59 @@ const config: StorybookConfig = {
       },
     },
   },
-
-  // ... rest of config
-};
+});
 ```
 
-#### Example configuration for nativewind
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
 
-```ts title=".storybook/main.ts"
 const config: StorybookConfig = {
   // ... rest of config
+  framework: {
+    name: '@storybook/react-native-web-vite',
+    options: {
+      pluginReactOptions: {
+        babel: {
+          plugins: [
+            '@babel/plugin-proposal-export-namespace-from',
+            'react-native-reanimated/plugin',
+          ],
+        },
+      },
+    },
+  },
+};
 
+export default config;
+```
+
+##### NativeWind configuration
+
+If you're using the [NativeWind](https://www.nativewind.dev/) library for styling, you can enable support by adding the following configuration to the `pluginReactOptions` option:
+
+```ts
+// .storybook/main.ts — CSF 4
+
+export default defineMain({
+  // ... rest of config
+  framework: {
+    name: '@storybook/react-native-web-vite',
+    options: {
+      pluginReactOptions: {
+        jsxImportSource: 'nativewind',
+      },
+    },
+  },
+});
+```
+
+```ts
+// .storybook/main.ts — CSF 3
+// ⚠️ CSF versions 1, 2, and 3 will be removed in a future version of Storybook. Upgrade to CSF 4: https://storybook.js.org/docs/11/writing-stories/csf/upgrade
+
+const config: StorybookConfig = {
+  // ... rest of config
   framework: {
     name: '@storybook/react-native-web-vite',
     options: {
@@ -256,24 +378,8 @@ const config: StorybookConfig = {
     },
   },
 };
-```
 
-#### Example configuration to transpile additional node_modules
-
-Let's say you need to transpile a library called `my-library` that is not transpiled for web by default.
-You can add it to the `modulesToTranspile` option.
-
-```ts title=".storybook/main.ts"
-const config: StorybookConfig = {
-  // ... rest of config
-
-  framework: {
-    name: '@storybook/react-native-web-vite',
-    options: {
-      modulesToTranspile: ['my-library'],
-    },
-  },
-};
+export default config;
 ```
 
 #### `builder`

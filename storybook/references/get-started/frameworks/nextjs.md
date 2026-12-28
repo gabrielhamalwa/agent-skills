@@ -933,15 +933,14 @@ Calls to `getConfig` would return the following object when called within Storyb
 
 Next.js comes with a lot of things for free out of the box like Sass support, but sometimes you add [custom Webpack config modifications to Next.js](https://nextjs.org/docs/pages/api-reference/next-config-js/webpack). This framework takes care of most of the Webpack modifications you would want to add. If Next.js supports a feature out of the box, then that feature will work out of the box in Storybook. If Next.js doesn't support something out of the box, but makes it easy to configure, then this framework will do the same for that thing for Storybook.
 
-Any Webpack modifications desired for Storybook should be made in [`.storybook/main.js|ts`](https://storybook.js.org/docs/builders/webpack.md#override-the-default-configuration).
+Any Webpack modifications desired for Storybook should be made in [`.storybook/main.js|mjs|ts`](https://storybook.js.org/docs/builders/webpack.md#override-the-default-configuration).
 
-Note: Not all Webpack modifications are copy/paste-able between `next.config.js` and `.storybook/main.js|ts`. It is recommended to do your research on how to properly make your modification to Storybook's Webpack config and on how [Webpack works](https://webpack.js.org/concepts/).
+Note: Not all Webpack modifications are copy/paste-able between `next.config.js` and `.storybook/main.js|mjs|ts`. It is recommended to do your research on how to properly make your modification to Storybook's Webpack config and on how [Webpack works](https://webpack.js.org/concepts/).
 
 Below is an example of how to add SVGR support to Storybook with this framework.
 
 ```ts
 // .storybook/main.ts — CSF 4
-// Replace your-framework with nextjs or nextjs-vite
 
 export default defineMain({
   // ...
@@ -949,11 +948,17 @@ export default defineMain({
     config.module = config.module || {};
     config.module.rules = config.module.rules || [];
 
-    // This modifies the existing image rule to exclude .svg files
-    // since you want to handle those files with @svgr/webpack
-    const imageRule = config.module.rules.find((rule) => rule?.['test']?.test('.svg'));
-    if (imageRule) {
-      imageRule['exclude'] = /\.svg$/;
+    // Exclude .svg files from the existing image rule so SVGR can handle them.
+    for (const rule of config.module.rules) {
+      if (
+        rule &&
+        typeof rule === 'object' &&
+        rule.test instanceof RegExp &&
+        rule.test.test('.svg')
+      ) {
+        rule.exclude = /\.svg$/;
+        break;
+      }
     }
 
     // Configure .svg files to be loaded with @svgr/webpack
@@ -977,11 +982,17 @@ const config: StorybookConfig = {
     config.module = config.module || {};
     config.module.rules = config.module.rules || [];
 
-    // This modifies the existing image rule to exclude .svg files
-    // since you want to handle those files with @svgr/webpack
-    const imageRule = config.module.rules.find((rule) => rule?.['test']?.test('.svg'));
-    if (imageRule) {
-      imageRule['exclude'] = /\.svg$/;
+    // Exclude .svg files from the existing image rule so SVGR can handle them.
+    for (const rule of config.module.rules) {
+      if (
+        rule &&
+        typeof rule === 'object' &&
+        rule.test instanceof RegExp &&
+        rule.test.test('.svg')
+      ) {
+        rule.exclude = /\.svg$/;
+        break;
+      }
     }
 
     // Configure .svg files to be loaded with @svgr/webpack
@@ -1018,7 +1029,7 @@ Storybook handles most [Typescript](https://www.typescriptlang.org/) configurati
 
 If your app uses [React Server Components (RSC)](https://nextjs.org/docs/app/building-your-application/rendering/server-components), Storybook can render them in stories in the browser.
 
-To enable this set the `experimentalRSC` feature flag in your `.storybook/main.js|ts` config:
+To enable this set the `experimentalRSC` feature flag in your `.storybook/main.js|mjs|ts` config:
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -1118,7 +1129,7 @@ The Storybook 10 builder-based docgen is still available, but it is deprecated. 
 
 When a docgen package is missing, Storybook stops and prints the install command. To run without docgen instead, set `typescript.reactDocgen: false`.
 
-Projects on TypeScript 7.0 cannot use server-side docgen. Projects on TypeScript 7.1 or newer can. See [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
+Projects on TypeScript 7.0 cannot use server-side docgen. Upgrade to TypeScript 7.1 or newer, as described in [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
 
 ## FAQ
 
@@ -1138,7 +1149,7 @@ pnpm add --save-dev @storybook/nextjs
 yarn add --dev @storybook/nextjs
 ```
 
-Then, update your `.storybook/main.js|ts` to change the framework property:
+Then, update your `.storybook/main.js|mjs|ts` to change the framework property:
 
 ```diff
 // .storybook/main.ts — CSF 4

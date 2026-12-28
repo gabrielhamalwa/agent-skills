@@ -79,7 +79,7 @@ The Storybook 10 builder-based docgen is still available, but it is deprecated. 
 
 When a docgen package is missing, Storybook stops and prints the install command. To run without docgen instead, set `typescript.reactDocgen: false`.
 
-Projects on TypeScript 7.0 cannot use server-side docgen. Projects on TypeScript 7.1 or newer can. See [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
+Projects on TypeScript 7.0 cannot use server-side docgen. Upgrade to TypeScript 7.1 or newer, as described in [TypeScript 7](https://storybook.js.org/docs/configure/integration/typescript.md#typescript-7).
 
 ## FAQ
 
@@ -117,7 +117,7 @@ pnpm add --save-dev @storybook/react-vite
 yarn add --dev @storybook/react-vite
 ```
 
-Then, update your `.storybook/main.js|ts` to change the framework property:
+Then, update your `.storybook/main.js|mjs|ts` to change the framework property:
 
 ```ts
 // .storybook/main.ts — CSF 4

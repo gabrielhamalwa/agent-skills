@@ -79,8 +79,8 @@ In both use cases (MDX and automatic docs), many of the doc blocks can be custom
 For example, you can filter out the `style` prop from all [`Controls`](https://storybook.js.org/docs/api/doc-blocks/doc-block-controls.md) tables through your Storybook:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],

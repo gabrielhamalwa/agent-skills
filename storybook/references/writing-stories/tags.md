@@ -78,8 +78,8 @@ A tag can be any static (i.e. not created dynamically) string, either the [built
 For example, to apply the `autodocs` tag to all stories in your project, you can use `.storybook/preview.*`:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],

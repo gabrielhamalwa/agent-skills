@@ -8,14 +8,30 @@ We publish releases on two channels. You can install a specific channel via npm 
 
 - **Stable channel** (`latest`): Installs the latest stable release.
 
-```bash
+```shell
 npm create storybook@latest
+```
+
+```shell
+pnpm --allow-build=esbuild create storybook@latest
+```
+
+```shell
+yarn create storybook@latest
 ```
 
 - **Pre-release channel** (`next`): Installs the latest [pre-release](#pre-release).
 
-```bash
+```shell
 npm create storybook@next
+```
+
+```shell
+pnpm --allow-build=esbuild create storybook@next
+```
+
+```shell
+yarn create storybook@next
 ```
 
 ## Supported Versions

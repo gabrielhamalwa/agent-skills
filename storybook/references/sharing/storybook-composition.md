@@ -15,7 +15,7 @@ You’ll see the composed Storybook’s stories in the sidebar alongside your ow
 
 ## Compose published Storybooks
 
-In your [`.storybook/main.js|ts`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering) file add a `refs` field with information about the reference Storybook. Pass in a URL to a statically built Storybook.
+In your [`.storybook/main.js|mjs|ts`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering) file add a `refs` field with information about the reference Storybook. Pass in a URL to a statically built Storybook.
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -60,7 +60,7 @@ Addons in composed Storybooks will not work as they normally do in a non-compose
 
 ## Compose local Storybooks
 
-You can also compose multiple Storybooks that are running locally. For instance, if you have a React Storybook and an Angular Storybook running on different ports, you can update your configuration file (i.e., `.storybook/main.js|ts`) and reference them as follows:
+You can also compose multiple Storybooks that are running locally. For instance, if you have a React Storybook and an Angular Storybook running on different ports, you can update your configuration file (i.e., `.storybook/main.js|mjs|ts`) and reference them as follows:
 
 ```ts
 // .storybook/main.ts — CSF 4

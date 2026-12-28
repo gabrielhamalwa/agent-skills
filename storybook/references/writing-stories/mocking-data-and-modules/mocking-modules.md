@@ -58,8 +58,8 @@ For most cases, you should register a mocked module as spy-only, by setting the 
 For example, if you want to spy on the `getUserFromSession` function and the `uuidv4` function from the `uuid` package, you can call the `sb.mock` utility function in your `.storybook/preview.*` file:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 // 👇 Automatically spies on all exports from the `lib/session` local module
 sb.mock(import('../lib/session.ts'), { spy: true });
@@ -98,8 +98,8 @@ You can then [control the behavior of these modules](#using-automocked-modules-i
 For cases where you need to prevent the original module's functionality from executing, set the `spy` option to `false` (or omit it, because that is the default value). This will automatically replace all exports from the module with [Vitest mock functions](https://vitest.dev/api/mock.html), allowing you to control their behavior and make assertions while being certain that the original functionality never runs.
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 // 👇 Automatically replaces all exports from the `lib/session` local module with mock functions
 sb.mock(import('../lib/session.ts'));
@@ -172,8 +172,8 @@ They must export the same named exports as the original module. If you want to m
 You can then use the `sb.mock` utility to register these mock files in your `preview.*` file:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 // 👇 Replaces imports of this module with imports to `../lib/__mocks__/session.ts`
 sb.mock(import('../lib/session.ts'));

@@ -323,7 +323,7 @@ React generates one either way. See [Components manifest](#components-manifest).
 
 Vue setups other than `@storybook/vue3-vite` and `@storybook-vue/nuxt` (11 or later) generate no components manifest.
 
-To turn the components manifest on or off, set [`componentsManifest`](https://storybook.js.org/docs/api/main-config/main-config-features.md#componentsmanifest) in your `.storybook/main.js|ts`:
+To turn the components manifest on or off, set [`componentsManifest`](https://storybook.js.org/docs/api/main-config/main-config-features.md#componentsmanifest) in your `.storybook/main.js|mjs|ts`:
 
 ```ts
 // .storybook/main.ts — CSF 4

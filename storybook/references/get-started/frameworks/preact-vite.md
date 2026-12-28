@@ -75,7 +75,7 @@ You will find the output in the configured `outputDir` (default is `storybook-st
 
 First, install the framework:
 
-Then, update your `.storybook/main.js|ts` to change the framework property:
+Then, update your `.storybook/main.js|mjs|ts` to change the framework property:
 
 ## API
 

@@ -9,8 +9,8 @@ Code executed in the preview file (`.storybook/preview.ts|tsx`) runs for every s
 Here's an example of how you might use the preview file to initialize a library that must run before your components render:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using, e.g. nextjs, nextjs-vite, react-vite, etc.
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 initialize();
 
@@ -57,7 +57,7 @@ If you need to add extra elements to the `head` of the preview iframe, for insta
 
 Storybook will inject these tags into the _preview iframe_ where your components render, not the Storybook application UI.
 
-However, it's also possible to modify the preview head HTML programmatically using a preset defined in the `main.js` file. Read the [presets documentation](https://storybook.js.org/docs/addons/writing-presets.md#ui-configuration) for more information.
+However, it's also possible to modify the preview head HTML programmatically using a preset defined in the `main.js|mjs|ts` file. Read the [presets documentation](https://storybook.js.org/docs/addons/writing-presets.md#ui-configuration) for more information.
 
 ## Adding to \<body>
 

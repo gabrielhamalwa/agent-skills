@@ -23,7 +23,7 @@ pnpm add --save-dev @storybook/builder-vite
 yarn add --dev @storybook/builder-vite
 ```
 
-Update your Storybook configuration (in `.storybook/main.js|ts`) to include the builder.
+Update your Storybook configuration (in `.storybook/main.js|mjs|ts`) to include the builder.
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -58,9 +58,9 @@ export default config;
 
 Out of the box, Storybook's Vite builder includes a set of configuration defaults for the supported frameworks, which are merged alongside your existing configuration file. For an optimal experience when using the Vite builder, we recommend applying any configuration directly inside Vite's configuration file (i.e., [`vite.config.js|ts`](https://vitejs.dev/config/)).
 
-Storybook does not inherit most of Vite's [`build`](https://vite.dev/config/build-options) options from `vite.config.js|ts`. It only carries over `build.target`. To customize Storybook's production build with options such as `build.chunkSizeWarningLimit` or `build.commonjsOptions`, set them in the [`viteFinal`](https://storybook.js.org/docs/api/main-config/main-config-vite-final.md) function in `.storybook/main.js|ts`.
+Storybook does not inherit most of Vite's [`build`](https://vite.dev/config/build-options) options from `vite.config.js|ts`. It only carries over `build.target`. To customize Storybook's production build with options such as `build.chunkSizeWarningLimit` or `build.commonjsOptions`, set them in the [`viteFinal`](https://storybook.js.org/docs/api/main-config/main-config-vite-final.md) function in `.storybook/main.js|mjs|ts`.
 
-When Storybook loads, it automatically merges the configuration into its own. However, since different projects may have specific requirements, you may need to provide a custom configuration for Storybook. In such cases, you can modify your configuration file (`.storybook/main.js|ts`) and add the `viteFinal` configuration function as follows:
+When Storybook loads, it automatically merges the configuration into its own. However, since different projects may have specific requirements, you may need to provide a custom configuration for Storybook. In such cases, you can modify your configuration file (`.storybook/main.js|mjs|ts`) and add the `viteFinal` configuration function as follows:
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -256,7 +256,7 @@ Check `vite`'s [documentation](https://vite.dev/config/) for valid `configLoader
 
 ### TypeScript
 
-If you need, you can also configure Storybook's Vite builder using TypeScript. Rename your `.storybook/main.js` to `.storybook/main.ts` and adjust it as follows:
+If you need, you can also configure Storybook's Vite builder using TypeScript. Rename your `.storybook/main.js` or `.storybook/main.mjs` to `.storybook/main.ts` and adjust it as follows:
 
 ```ts
 // .storybook/main.ts — CSF 4

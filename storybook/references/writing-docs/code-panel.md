@@ -11,8 +11,8 @@ The Code panel renders a story’s source code when viewing that story in the ca
 The Code panel is enabled by default when `@storybook/addon-docs` is installed. To disable it for all stories, set `parameters.docs.codePanel` to `false` in `.storybook/preview.*`.
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],

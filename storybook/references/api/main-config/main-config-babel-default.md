@@ -1,6 +1,6 @@
 # babelDefault
 
-Parent: [main.js|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
+Parent: [main.js|mjs|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
 
 Type: `(config: Babel.Config, options: Options) => Babel.Config | Promise<Babel.Config>`
 

@@ -37,8 +37,8 @@ addons.setConfig({
 Here's how you'd specify the same theme for docs in [`.storybook/preview.js`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering):
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],
@@ -184,8 +184,8 @@ If you're using MDX for docs, there's one more level of "themability". MDX allow
 Here's how you might insert a custom code renderer for `code` blocks on the page, in [`.storybook/preview.js`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering):
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],
@@ -222,8 +222,8 @@ You can even override a Storybook block component.
 Here's how you might insert a custom `` block:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [addonDocs()],

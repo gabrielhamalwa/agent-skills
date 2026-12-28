@@ -248,7 +248,7 @@ The definition above will generate the following controls:
 
 #### Keep a custom `vue-component-meta` configuration
 
-If you're working with a project that relies on [`tsconfig references`](https://www.typescriptlang.org/docs/handbook/project-references.html) to link to other existing configuration files (e.g., `tsconfig.app.json`, `tsconfig.node.json`), we recommend that you update your [`.storybook/main.js|ts`](https://storybook.js.org/docs/configure.md) configuration file and add the following:
+If you're working with a project that relies on [`tsconfig references`](https://www.typescriptlang.org/docs/handbook/project-references.html) to link to other existing configuration files (e.g., `tsconfig.app.json`, `tsconfig.node.json`), we recommend that you update your [`.storybook/main.js|mjs|ts`](https://storybook.js.org/docs/configure.md) configuration file and add the following:
 
 ```ts title=".storybook/main.ts"
 
@@ -282,7 +282,7 @@ Otherwise, you might face missing component types/descriptions or unresolvable i
 
 First, install the framework:
 
-Then, update your `.storybook/main.js|ts` to change the framework property:
+Then, update your `.storybook/main.js|mjs|ts` to change the framework property:
 
 ### Storybook doesn't work with my Vue 2 project
 

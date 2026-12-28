@@ -1,6 +1,6 @@
 # features
 
-Parent: [main.js|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
+Parent: [main.js|mjs|ts configuration](https://storybook.js.org/docs/api/main-config/main-config.md)
 
 Type:
 
@@ -295,7 +295,7 @@ Type: `boolean`
 Enable the [experimental `.test` method with the CSF 4 format](https://storybook.js.org/docs/writing-stories/csf/api.md#storytest).
 
 ```ts
-// .storybook/main.js|ts
+// .storybook/main.js|mjs|ts
 // Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
 
 export default defineMain({

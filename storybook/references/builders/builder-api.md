@@ -8,7 +8,7 @@ Storybook is architected to support multiple builders, including [Webpack](https
 
 In Storybook, a builder is responsible for compiling your components and stories into JS bundles that run in the browser. A builder also provides a development server for interactive development and a production mode for optimized bundles.
 
-To opt into a builder, the user must add it as a dependency and then edit their configuration file (`.storybook/main.js`) to enable it. For example, with the Vite builder:
+To opt into a builder, the user must add it as a dependency and then edit their configuration file (`.storybook/main.js|mjs|ts`) to enable it. For example, with the Vite builder:
 
 ```shell
 npm install @storybook/builder-vite --save-dev
@@ -95,7 +95,7 @@ The `stories` configuration field enables story loading in Storybook. It defines
 
 ### Provide configuration options
 
-By default, Storybook's configuration is handled in a dedicated file (`storybook/main.js|ts`), giving the user the option to customize it to suit its needs. The builder should also provide its own configuration support through additional fields or some other builder-appropriate mechanism. For example:
+By default, Storybook's configuration is handled in a dedicated file (`storybook/main.js|mjs|ts`), giving the user the option to customize it to suit its needs. The builder should also provide its own configuration support through additional fields or some other builder-appropriate mechanism. For example:
 
 ```ts
 // vite-server.ts

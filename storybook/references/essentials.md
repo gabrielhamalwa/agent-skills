@@ -18,7 +18,7 @@ Many of the features above can be configured via [parameters](https://storybook.
 
 ## Disabling features
 
-If you need to disable any of the essential features, you can do it by changing your [`.storybook/main.js|ts`](https://storybook.js.org/docs/configure/index.md#configure-your-storybook-project) file.
+If you need to disable any of the essential features, you can do it by changing your [`.storybook/main.js|mjs|ts`](https://storybook.js.org/docs/configure/index.md#configure-your-storybook-project) file.
 
 For example, if you wanted to disable the [backgrounds feature](https://storybook.js.org/docs/essentials/backgrounds.md), you would apply the following change to your Storybook configuration:
 

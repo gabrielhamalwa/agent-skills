@@ -6,7 +6,7 @@ Note that you can change the folder that Storybook uses by setting the `-c` flag
 
 ## Configure your Storybook project
 
-Storybook's main configuration (i.e., the `main.js|ts`) defines your Storybook project's behavior, including the location of your stories, the addons you use, feature flags and other project-specific settings. This file should be in the `.storybook` folder in your project's root directory. You can author this file in either JavaScript or [TypeScript](https://storybook.js.org/docs/configure/integration/typescript.md). Listed below are the available options and examples of how to use them.
+Storybook's main configuration (i.e., the `main.js|mjs|ts`) defines your Storybook project's behavior, including the location of your stories, the addons you use, feature flags and other project-specific settings. This file should be in the `.storybook` folder in your project's root directory. You can author this file in either JavaScript (`main.js` or `main.mjs`) or [TypeScript](https://storybook.js.org/docs/configure/integration/typescript.md) (`main.ts`). For JavaScript projects, `storybook init` creates `main.mjs`, because Node always loads a `.mjs` file as ESM, whatever the `type` field in `package.json` says. Listed below are the available options and examples of how to use them.
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -43,7 +43,7 @@ This configuration file is a [preset](https://storybook.js.org/docs/addons/addon
 
 | Configuration element | Description                                                                                                                                                                                                                       |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stories`             | The array of globs that indicates the [location of your story files](#configure-story-loading), relative to `main.js`                                                                                                             |
+| `stories`             | The array of globs that indicates the [location of your story files](#configure-story-loading), relative to the main configuration file                                                                                           |
 | `staticDirs`          | Sets a list of directories of [static files](https://storybook.js.org/docs/configure/integration/images-and-assets.md#serving-static-files-via-storybook-configuration) to be loaded by Storybook <br /> `staticDirs: ['../public']`                                   |
 | `addons`              | Sets the list of [addons](https://storybook.js.org/integrations) loaded by Storybook <br /> `addons: ['@storybook/addon-docs']`                                                                                                   |
 | `typescript`          | Configures how Storybook handles [TypeScript files](https://storybook.js.org/docs/configure/integration/typescript.md) <br /> `typescript: { check: false, checkOptions: {} }`                                                                                         |
@@ -60,7 +60,7 @@ This configuration file is a [preset](https://storybook.js.org/docs/addons/addon
 
 ## Configure story loading
 
-By default, Storybook will load stories from your project based on a glob (pattern matching string) in `.storybook/main.js|ts` that matches all files in your project with extension `.stories.*`. The intention is for you to colocate a story file along with the component it documents.
+By default, Storybook will load stories from your project based on a glob (pattern matching string) in `.storybook/main.js|mjs|ts` that matches all files in your project with extension `.stories.*`. The intention is for you to colocate a story file along with the component it documents.
 
 ```
 •

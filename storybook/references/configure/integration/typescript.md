@@ -8,11 +8,11 @@ Storybook requires TypeScript 5.9 or newer.
 
 TypeScript 7.0 does not include an API that Storybook can use to read your component types for Controls and the Docs args table. TypeScript 7.1 and newer include one.
 
-React projects can use TypeScript 7.1 or newer as their `typescript` package.
+React projects can use TypeScript 7.1 or newer as their `typescript` package. If your project is on TypeScript 7.0, upgrade to `typescript@^7.1`. `storybook init` and `storybook upgrade` offer to do that for you.
 
-`storybook init` and `storybook upgrade` add `react-docgen` to React projects on TypeScript 7.0, so that they keep their docs. Once your project is on TypeScript 7.1, Storybook no longer uses it, and you can remove it from your devDependencies.
+Earlier Storybook 11 releases added `react-docgen` to React projects on TypeScript 7.0, so that they kept their docs. Once your project is on TypeScript 7.1, Storybook no longer uses it, and you can remove it from your devDependencies. Keep it if you turned [`docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features.md#docgenserver) off: builder docgen still needs it.
 
-If your project stays on TypeScript 7.0, or another tool in it needs the compiler API of TypeScript 6, such as typescript-eslint, install TypeScript 7 and TypeScript 6 side by side as described below. When the TypeScript 7 package is 7.1 or newer, set [`typescript.docgenSpecifier`](https://storybook.js.org/docs/api/main-config/main-config-typescript.md#docgenspecifier) to `'@typescript/native'`, so Storybook reads your component types with it.
+If another tool in your project needs the compiler API of TypeScript 6, such as typescript-eslint, install TypeScript 7 and TypeScript 6 side by side as described below. Then set [`typescript.docgenSpecifier`](https://storybook.js.org/docs/api/main-config/main-config-typescript.md#docgenspecifier) to `'@typescript/native'`, so Storybook reads your component types with TypeScript 7.
 
 Storybook's docgen for your framework needs the compiler API of TypeScript 6. Other tools that import `typescript`, such as typescript-eslint, need it too.
 
@@ -21,7 +21,7 @@ To keep `tsc` on TypeScript 7, install TypeScript 7 and TypeScript 6 side by sid
 ```json
 {
   "devDependencies": {
-    "@typescript/native": "npm:typescript@^7",
+    "@typescript/native": "npm:typescript@^7.1.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

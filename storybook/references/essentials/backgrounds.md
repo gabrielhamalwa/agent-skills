@@ -13,8 +13,8 @@ But you're not restricted to these backgrounds. You can configure your own set o
 You can define the available background colors using the [`options` property](#options) and set the initial background color using the `initialGlobals` property:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],

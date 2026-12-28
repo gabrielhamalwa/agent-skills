@@ -216,7 +216,7 @@ Or via the `STORYBOOK_DISABLE_TELEMETRY` environment variable.
 STORYBOOK_DISABLE_TELEMETRY=true yarn storybook
 ```
 
-There is a `boot` event containing no metadata (used to ensure the telemetry is working). It is sent prior to evaluating your [Storybook configuration file](https://storybook.js.org/docs/api/main-config/main-config.md) (i.e., `main.js|ts`), so it is unaffected by the `disableTelemetry` option. If you want to ensure that the event is not sent, use the `STORYBOOK_DISABLE_TELEMETRY` environment variable.
+There is a `boot` event containing no metadata (used to ensure the telemetry is working). It is sent prior to evaluating your [Storybook configuration file](https://storybook.js.org/docs/api/main-config/main-config.md) (i.e., `main.js|mjs|ts`), so it is unaffected by the `disableTelemetry` option. If you want to ensure that the event is not sent, use the `STORYBOOK_DISABLE_TELEMETRY` environment variable.
 
 ## Crash reports (disabled by default)
 

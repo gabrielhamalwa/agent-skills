@@ -8,7 +8,7 @@ Storybook can be set up for both single-project and multi-project Angular worksp
 
 ## How can I opt-out of Angular Ivy?
 
-In case you are having trouble with Angular Ivy you can deactivate it in your `main.js|ts`:
+In case you are having trouble with Angular Ivy you can deactivate it in your `main.js|mjs|ts`:
 
 ## How can I opt-out of Angular ngcc?
 
@@ -64,7 +64,7 @@ WARN   Failed to load preset: "@storybook/react-webpack5/preset"
 Required package: @storybook/react-webpack5 (via "@storybook/react-webpack5/preset")
 ```
 
-To fix this, you can wrap the package name inside your Storybook configuration file (i.e., `.storybook/main.js|ts`) as follows:
+To fix this, you can wrap the package name inside your Storybook configuration file (i.e., `.storybook/main.js|mjs|ts`) as follows:
 
 ```ts
 // .storybook/main.ts — CSF 4
@@ -119,7 +119,7 @@ Storybook requires explicit extensions in config imports to avoid this deprecati
 
 To fix the issue, just make sure to include the extension of the file (TypeScript or Javascript) you're importing:
 
-```ts title=".storybook/main.<js|ts>"
+```ts title=".storybook/main.<js|mjs|ts>"
 // Change from this 👇
 
 // To this 👇
@@ -168,7 +168,7 @@ We're working on overcoming this limitation, and soon you'll be able to use them
 
 ## Can I have a Storybook with no local stories?
 
-Storybook does not work unless you have at least one local story (or docs page) defined in your project. In this context, local means a `.stories.*` or `.mdx` file that is referenced in your project's `.storybook/main.js` config.
+Storybook does not work unless you have at least one local story (or docs page) defined in your project. In this context, local means a `.stories.*` or `.mdx` file that is referenced in your project's `.storybook/main.js|mjs|ts` config.
 
 If you're in a [Storybook composition](https://storybook.js.org/docs/sharing/storybook-composition.md) scenario, where you have multiple Storybooks, and want to have an extra Storybook with no stories of its own, that serves as a "glue" for all the other Storybooks in a project for demo/documentation purposes, you can do the following steps:
 
@@ -460,6 +460,6 @@ This is a known issue with Storybook. If you're interested in getting it fixed, 
 
 Storybook has built-in support for [environment variables](https://storybook.js.org/docs/configure/environment-variables.md). By default, environment variables are only available in Node.js code and are not available in the browser as some variables should be kept secret (e.g., API keys) and **not** exposed to anyone visiting the published Storybook.
 
-To expose a variable, you must preface its name with `STORYBOOK_`. So `STORYBOOK_API_URL` will be available in browser code but `API_KEY` will not. Additionally you can also customize which variables are exposed by setting the [`env`](https://storybook.js.org/docs/configure/environment-variables.md#using-storybook-configuration) field in the `.storybook/main.js` file.
+To expose a variable, you must preface its name with `STORYBOOK_`. So `STORYBOOK_API_URL` will be available in browser code but `API_KEY` will not. Additionally you can also customize which variables are exposed by setting the [`env`](https://storybook.js.org/docs/configure/environment-variables.md#using-storybook-configuration) field in the `.storybook/main.js|mjs|ts` file.
 
 Variables are set when JavaScript is compiled so when the development server is started or you build your Storybook. Environment variable files should not be committed to Git as they often contain secrets which are not safe to add to Git. Instead, add `.env.*` to your `.gitignore` file and set up the environment variables manually on your hosting provider (e.g., [GitHub](https://docs.github.com/en/actions/security-guides/encrypted-secrets#creating-encrypted-secrets-for-a-repository)).

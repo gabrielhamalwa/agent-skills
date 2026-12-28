@@ -7,8 +7,8 @@ The `layout` [parameter](https://storybook.js.org/docs/writing-stories/parameter
 You can add the parameter to your [`./storybook/preview.js`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering), like so:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],

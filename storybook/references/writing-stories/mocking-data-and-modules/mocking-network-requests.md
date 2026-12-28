@@ -74,8 +74,8 @@ export default config;
 Finally, initialize the addon and register it for all stories with a [project-level loader](https://storybook.js.org/docs/writing-stories/loaders.md#global-loaders) (if using CSF 3) or by adding the addon to `preview.ts` (if using CSF 4):
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   /*

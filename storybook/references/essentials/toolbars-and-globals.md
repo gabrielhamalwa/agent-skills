@@ -15,8 +15,8 @@ When the globals change, the story re-renders and the decorators rerun with the 
 Storybook has a simple, declarative syntax for configuring toolbar menus. In your [`.storybook/preview.*`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering), you can add your own toolbars by creating `globalTypes` with a `toolbar` annotation:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],
@@ -222,8 +222,8 @@ Now, let's take a look at a more complex example. Suppose we wanted to implement
 In your [`.storybook/preview.*`](https://storybook.js.org/docs/configure/index.md#configure-story-rendering), add the following:
 
 ```ts
-// .storybook/preview.tsx — CSF 4
-// Replace your-framework with the framework you are using (e.g., react-vite, nextjs, nextjs-vite)
+// .storybook/preview.ts|tsx — CSF 4
+// Replace your-framework with the framework you are using (e.g., react-vite, vue3-vite, angular, sveltekit, etc.)
 
 export default definePreview({
   addons: [/* ... */],
